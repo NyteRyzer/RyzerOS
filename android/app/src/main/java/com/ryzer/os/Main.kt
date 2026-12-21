@@ -866,6 +866,7 @@ class MainActivity : Activity() {
         a.stack.clear()
         a.stack.add(if (a.cfg.boot) BootScreen(a, homeScreen) else homeScreen)
         if (!hasStorageAccess(this)) a.push(PermissionScreen(a))
+        else if (SetupRules.needsWizard(configExisted = true, setupDone = a.cfg.setupDone)) a.push(SetupWizard(a))
         Crash.pending(this)?.let { report ->
             a.cfg.boot = false   // skip the boot animation after a crash, to get to Home faster
             a.push(Message(a, "Ryzer closed unexpectedly", "Sorry about that. The error is below and saved in crash.txt; " +

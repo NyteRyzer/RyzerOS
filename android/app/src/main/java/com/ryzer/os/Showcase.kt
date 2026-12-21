@@ -57,6 +57,7 @@ object Showcase {
                 "icons" -> app.push(IconSheet(app))
                 "info" -> sys?.games?.firstOrNull()?.let { app.push(GameInfo(app, it)) }
                 "album" -> app.push(AlbumScreen(app))
+                "wizard" -> app.push(SetupWizard(app).apply { rerun = true })
                 "bulk" -> (app.current as? GameList)?.showSelect(arg.toIntOrNull() ?: 3)
                 "widgets" -> { app.cfg.topScreen = "widgets"; Widgets.randomPick = app.allGames().firstOrNull() }
                 "thor" -> thorShots(app, arg.ifEmpty { "screen" })

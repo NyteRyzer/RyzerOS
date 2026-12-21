@@ -118,3 +118,8 @@ class BulkSelection {
     /** The ticked keys whose files may be deleted: never the paused game's. */
     fun deletable(paused: String?): List<String> = ticked.filter { it != paused }
 }
+
+/** Who sees the first-start setup wizard: anyone who hasn't finished it. Configs from before 3.3 load as done. */
+object SetupRules {
+    fun needsWizard(configExisted: Boolean, setupDone: Boolean): Boolean = !setupDone   // configExisted decides the loaded default (see Config)
+}

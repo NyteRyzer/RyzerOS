@@ -309,6 +309,8 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("Look & feel", "Layout, live wallpaper, effects, sizes and fonts.", select = { app.push(look()) }),
         Item("Sound & music", select = { app.push(sound()) }),
         Item("Swap screens now", select = { app.ctx.toggleSwap() }),
+        Item("Run setup again", "The first-start setup: name, game folders, emulators, Home layout and theme.",
+            select = { app.push(SetupWizard(app).apply { rerun = true }) }),
     )) }
 
     return Menu(app, "Settings", listOf(
