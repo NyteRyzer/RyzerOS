@@ -53,6 +53,10 @@ SHOTS = [
     ("weather", "weather", "tab:1", "", 6),
     ("stats-systems", "stats", "stats", "right", 0),
     ("search-fuzzy", "home", "search:metrod fusion", "", 0),
+    ("info-info", "games", "info:gba", "", 2),
+    ("info-shots", "games", "info:gba", "r", 10),
+    ("info-activity", "games", "info:gba", "r r", 2),
+    ("album", "home", "album", "", 2),
 ]
 LANDSCAPE = [
     ("land-home", "land-home", "", "right", 0),
@@ -108,7 +112,7 @@ def perf_check(demo: Path, out: Path):
 THOR = [   # (name, config, showcase steps) drawn at the AYN Thor's two screen sizes
     ("home", "home", "tab:0"), ("systems", "home", "tab:1"), ("collections", "home-neon", "tab:2"), ("tools", "home", "tab:3"),
     ("games", "games", "games:gba"), ("settings", "home", "settings"), ("themes", "themes", "themes"),
-    ("stats", "stats", "stats"), ("icons", "home", "icons"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
+    ("stats", "stats", "stats"), ("icons", "home", "icons"), ("info", "games", "info:gba"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
 ]
 
 

@@ -41,3 +41,29 @@ object SplitArt {
         return slice(topW, y0, ySplit) to slice(botW, ySplit, y0 + visH)
     }
 }
+
+/** One game's play history for the Activity tab. */
+object Activity {
+    /** Minutes played per day for [key] over the last [days] days, oldest first; a session counts on the day it started. */
+    fun daily(sessions: List<Triple<String, Long, Long>>, key: String, now: Long, days: Int): IntArray {
+        val tz = java.util.TimeZone.getDefault()
+        fun dayOf(ms: Long) = (ms + tz.getOffset(ms)).floorDiv(86_400_000L)   // Kotlin's, not java.lang.Math (Android 7+ only)
+        val today = dayOf(now)
+        val out = IntArray(days)
+        for ((k, start, secs) in sessions) {
+            if (k != key) continue
+            val i = (days - 1) - (today - dayOf(start)).toInt()
+            if (i in 0 until days) out[i] += (secs / 60).toInt()
+        }
+        return out
+    }
+}
+
+/** Which game a screenshot belongs to: the one you were playing when it was saved. */
+object ShotMatch {
+    private const val GRACE_MS = 60_000L   // emulators often save a moment after you leave the game
+
+    fun gameFor(shotTime: Long, sessions: List<Triple<String, Long, Long>>): String? =
+        sessions.filter { (_, start, secs) -> shotTime >= start && shotTime <= start + secs * 1000 + GRACE_MS }
+            .maxByOrNull { it.second }?.first
+}

@@ -146,6 +146,27 @@ object Scraper {
         }
     }
 
+    // ----- extra pictures for the game info page -----
+
+    /** Where a game's downloaded gameplay ("snap") or title screen ("title") picture is kept. */
+    fun extraFile(app: Ryzer, g: Game, type: String) =
+        File(File(File(coversDir(app), g.system.id), "extra"), "${g.file.nameWithoutExtension}-$type.webp")
+
+    /** Downloads one extra picture for [g] on the scraper's own thread; [done] gets the file (or null) on the main thread. */
+    fun fetchExtra(app: Ryzer, g: Game, type: String, done: (File?) -> Unit) {
+        val out = extraFile(app, g, type)
+        if (out.isFile) { done(out); return }
+        if (!supports(g.system) || (app.cfg.artWifiOnly && !app.wifiConnected())) { done(null); return }
+        worker.execute {
+            val ok = runCatching {
+                val sysName = SYSTEMS[g.system.id] ?: return@runCatching false
+                val db = loadDb(app, g.system)
+                candidates(g, db).take(4).any { name -> download(sysName, folder(type), name)?.let { save(it, out) } == true }
+            }.getOrDefault(false)
+            main.post { done(if (ok) out else null) }
+        }
+    }
+
     // ----- one game -----
 
     private fun scrapeOne(app: Ryzer, g: Game, db: Db?, type: String, force: Boolean): Boolean {

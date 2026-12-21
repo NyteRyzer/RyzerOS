@@ -568,6 +568,7 @@ fun toolsMenu(app: Ryzer) = Menu(app, "Tools", listOf(
     Item("Play calendar", "See the days you played, month by month.", select = { app.push(PlayCalendar(app)) }),
     Item("Ryzer Wrapped", "Your month or year in games: totals, top games, best day.", select = { app.push(WrappedScreen(app)) }),
     Item("System icons", "The console icon Ryzer draws for each system.", select = { app.push(IconSheet(app)) }),
+    Item("Screenshot album", "Screenshots you took while playing, filed under each game.", select = { app.push(AlbumScreen(app)) }),
     Item("Export library (CSV)", "Your games and play history as spreadsheets, in RyzerOS/exports.",
         select = { runCatching { Export.run(app) }.onFailure { app.notify("Couldn't export: ${it.message?.take(60)}") } }),
     Item("Share my stats", "Makes a stats card picture and opens the share menu.", select = { runCatching { Sharing.statsCard(app) }.onFailure { app.notify("Couldn't make the card") } }),

@@ -510,7 +510,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
                 runCatching { app.ctx.startActivity(Launcher.anyAppIntent(g, null)) } }, help = "Pick any installed app for just this launch.")
         }
         items += viewItems()
-        items += Item("Game info", select = { app.push(Message(app, app.title(g), info(g))) })
+        items += Item("Game info", "Details, screenshots and your play history for this game.", select = { app.pop(); app.push(GameInfo(app, g)) })
         items += Item("View cover", "The box art, full screen.", select = { app.push(CoverViewer(app, g)) })
         if (g.system.id !in DualPlay.DUAL_SYSTEMS && app.ctx.secondaryDisplays().isNotEmpty()) items += Item("Opens on (dual screen)",
             "Which screen this game opens on. 'System default' follows the system's setting.",
@@ -528,19 +528,6 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
             })
         })
         app.push(Menu(app, app.title(g), items))
-    }
-
-    private fun info(g: Game): String {
-        val st = app.state
-        return "System: ${g.system.name}\nFile: ${g.file.name}\nFolder: ${g.file.parent}\nSize: ${"%.1f".format(g.file.length() / 1e6)} MB\n" +
-            "Play time: ${formatDuration(st.playtime(g.key))}\nLaunches: ${st.launches[g.key] ?: 0}\n" +
-            "Rating: ${ListView.stars(st.ratings[g.key] ?: 0)}\nStatus: ${ListView.label(st.status[g.key] ?: "")}\n" +
-            (st.lastPlayed[g.key]?.let { "Last played: ${agoText(it)}\n" } ?: "") +
-            (st.notes[g.key]?.let { "Notes: $it\n" } ?: "") +
-            (Library.meta[g.key]?.let { m -> listOf("Released" to m.year, "Developer" to m.developer, "Publisher" to m.publisher,
-                "Genre" to m.genre, "Players" to m.players).filter { it.second.isNotEmpty() }.joinToString("") { "${it.first}: ${it.second}\n" } +
-                (if (m.desc.isNotEmpty()) "\n${m.desc}\n" else "") } ?: "") +
-            "Emulator: ${Launcher.label(app, st.gameEmu[g.key] ?: Launcher.chosen(app, g.system))}\n\n${g.system.demand}. ${g.system.note}"
     }
 
     private val sysBackground by lazy {
