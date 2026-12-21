@@ -175,6 +175,37 @@ class Ryzer(val ctx: MainActivity) {
     fun endPreview() { preview = null }
 
     // ----- library -----
+    /** Logical size of the main screen as last drawn (the launch splash spans both screens with it). */
+    var lastMainW = 0f
+    var lastMainH = 0f
+
+    /** The paused game, when Home should offer it (see [Suspend]). */
+    fun suspendedGame(): Game? {
+        val k = state.suspendedKey ?: return null
+        val g = Library.find(systems, k)
+        return if (Suspend.shows(k, state.suspendedAt, System.currentTimeMillis(), g != null)) g else null
+    }
+
+    fun resumeSuspended() {
+        val g = suspendedGame() ?: return
+        sounds.play("select")
+        launchNow(g, resume = true)   // no splash: you're going back, not starting
+    }
+
+    /** Asks, then closes the paused game's emulator (it's in the background, so Android lets Ryzer stop it). */
+    fun quitSuspended() {
+        val g = suspendedGame() ?: return
+        val pkg = state.suspendedPkg
+        push(Confirm(this, "Quit ${title(g)}? Unsaved progress will be lost.", yes = "Quit game") {
+            if (pkg != null) runCatching {
+                (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).killBackgroundProcesses(pkg)
+            }
+            state.clearSuspended(); state.save()
+            notify("Closed ${title(g)}. If it still shows in Android's recent apps, swipe it away there.", 4f)
+            current?.onResume()
+        })
+    }
+
     /** Emulator id for the next launch only (game options > Play with...). */
     var playOnceWith: String? = null
 
@@ -234,15 +265,21 @@ class Ryzer(val ctx: MainActivity) {
         if (cfg.launchAnim && animationsOn && current !is LaunchSplash) push(LaunchSplash(this, game)) else launchNow(game)
     }
 
-    fun launchNow(game: Game) {
+    /**
+     * Starts [game]. With [resume] it goes back to the paused game instead: the same emulator and the game's own
+     * intent without the "start fresh" flags, so a running emulator returns exactly where you left it.
+     */
+    fun launchNow(game: Game, resume: Boolean = false) {
         val sys = game.system
         // "Play with..." picks an emulator for this one launch only
-        val choice = playOnceWith?.also { playOnceWith = null } ?: state.gameEmu[game.key] ?: Launcher.chosen(this, sys)
+        val choice = (if (resume) state.suspendedEmu else null)
+            ?: playOnceWith?.also { playOnceWith = null } ?: state.gameEmu[game.key] ?: Launcher.chosen(this, sys)
+        val fresh = !resume
         val intents: List<Intent> = when {
             choice == null -> emptyList()
             choice == Launcher.CHOOSER -> listOf(Launcher.anyAppIntent(game, null))
-            choice.startsWith(Launcher.ANY_APP_PREFIX) -> listOf(Launcher.anyAppIntent(game, choice.removePrefix(Launcher.ANY_APP_PREFIX)))
-            else -> Launcher.emulator(this, choice)?.let { Launcher.candidates(this, it, game) } ?: emptyList()
+            choice.startsWith(Launcher.ANY_APP_PREFIX) -> listOf(Launcher.anyAppIntent(game, choice.removePrefix(Launcher.ANY_APP_PREFIX), fresh))
+            else -> Launcher.emulator(this, choice)?.let { Launcher.candidates(this, it, game, fresh) } ?: emptyList()
         }
         if (intents.isEmpty()) {
             sounds.play("error")
@@ -268,6 +305,9 @@ class Ryzer(val ctx: MainActivity) {
         val start = Runnable {
             var lastError: Throwable? = null
             state.startPlay(game.key)
+            state.pendingEmu = choice; state.pendingPkg = target
+            state.clearSuspended()   // you're playing it (again), or another game took its place
+            state.save()
             if (state.upNext.remove(game.key)) state.save()   // played: off the Up Next list
             music.pause()
             var gameOptions: android.os.Bundle? = null

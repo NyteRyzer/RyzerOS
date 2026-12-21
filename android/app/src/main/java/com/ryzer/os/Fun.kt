@@ -37,21 +37,54 @@ class LaunchSplash(app: Ryzer, private val game: Game) : Screen(app) {
 
     override fun update(dt: Float) { t += dt; if (t > 0.6f) finish() }
 
+    /** Size of the top screen as last drawn, so the main screen can draw the matching lower slice. */
+    private var topW = 0f
+    private var topH = 0f
+
+    /** Both screens show: the box art spans them as one picture (top slice above, bottom slice below). */
+    private fun split() = topW > 0 && SystemClock.uptimeMillis() - app.topShownAt < 600
+
+    private fun ease(x: Float) = 1 - (1 - x) * (1 - x) * (1 - x)
+
+    private fun drawSlice(c: Canvas, w: Float, h: Float, art: android.graphics.Bitmap, src: FloatArray) {
+        val p = ease(min(1f, t / 0.45f))
+        G.rect(c, RectF(0f, 0f, w, h), mix(th.c("bg_bottom"), game.system.color, 0.35f))
+        val dx = (1 - p) * w * 0.6f   // sweeps in from the right
+        c.drawBitmap(art, android.graphics.Rect(src[0].toInt(), src[1].toInt(), src[2].toInt(), src[3].toInt()),
+            RectF(dx, 0f, w + dx, h), G.bitmapPaint)
+        G.rect(c, RectF(0f, 0f, w, h), withAlpha(0xFF000000.toInt(), 0.25f * (1 - p)))
+    }
+
     /** The top screen shows the game as well, instead of jumping to the clock. */
     override fun drawTop(c: Canvas, w: Float, h: Float) {
-        G.rect(c, RectF(0f, 0f, w, h), withAlpha(game.system.color, 0.5f))
+        topW = w; topH = h
         val art = G.image(game.image())
+        if (art != null && app.lastMainW > 0) {
+            val (top, _) = SplitArt.halves(art.width, art.height, w, h, app.lastMainW, app.lastMainH)
+            drawSlice(c, w, h, art, top)
+            Skin.text(c, app.title(game).uppercase(), w / 2, h - 70, 34f, th.c("text"), align = 'c', maxW = w - 40)
+            return
+        }
+        G.rect(c, RectF(0f, 0f, w, h), withAlpha(game.system.color, 0.5f))
         val box = RectF(w / 2 - 140, 40f, w / 2 + 140, h - 90)
         if (art != null) G.drawImageFit(c, art, box)
         G.text(c, game.system.name, w / 2, h - 70, 24f, th.c("text"), align = 'c', isBold = true, maxW = w - 40)
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
+        app.lastMainW = w; app.lastMainH = h
+        val art = G.image(game.image())
+        if (art != null && split()) {
+            val (_, bottom) = SplitArt.halves(art.width, art.height, topW, topH, w, h)
+            drawSlice(c, w, h, art, bottom)
+            G.text(c, "Starting ${Launcher.label(app, app.state.gameEmu[game.key] ?: Launcher.chosen(app, game.system))}...",
+                w / 2, h - 60, 20f, th.c("text"), align = 'c')
+            return
+        }
         val p = min(1f, t / 0.45f)
         G.rect(c, RectF(0f, 0f, w, h), withAlpha(game.system.color, 0.35f + 0.4f * p))
         val size = 120 + 160 * p
         val box = RectF(w / 2 - size / 2, h / 2 - size / 2 - 20, w / 2 + size / 2, h / 2 + size / 2 - 20)
-        val art = G.image(game.image())
         if (art != null) G.drawImageFit(c, art, box) else SystemIcons.draw(c, game.system.id, game.system.color, box)
         G.text(c, app.title(game), w / 2, box.bottom + 14, 30f, th.c("text"), align = 'c', isBold = true, maxW = w - 40)
         G.text(c, "Starting ${Launcher.label(app, app.state.gameEmu[game.key] ?: Launcher.chosen(app, game.system))}...", w / 2, box.bottom + 50, 20f, th.c("text_dim"), align = 'c')

@@ -7,5 +7,5 @@ object LaunchRules {
      * emulators.json entry says "keep_task". Without this, picking a second game while the emulator is
      * still open in the background just brings the first game back.
      */
-    fun startsFresh(emuFlags: List<String>): Boolean = "keep_task" !in emuFlags
+    fun startsFresh(emuFlags: List<String>, resume: Boolean = false): Boolean = !resume && "keep_task" !in emuFlags
 }

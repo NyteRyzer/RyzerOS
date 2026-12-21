@@ -118,14 +118,20 @@ fun tileEditor(app: Ryzer) = Menu(app, "Home tiles", EDITABLE_TILES.map { (k, na
 }, "Choose which tiles appear on Home. Systems are shown or hidden in Settings > Library.")
 
 /** Everything Home shows, in order. Shared by the 3DS, ribbon and grid layouts. */
-fun homeTiles(app: Ryzer): List<Tile> = buildTiles(app).filter { it.kind == "system" || it.kind == "pinned" || it.kind !in app.cfg.hiddenTiles }
+fun homeTiles(app: Ryzer): List<Tile> = buildTiles(app).filter { it.kind == "system" || it.kind == "pinned" || it.kind == "suspended" || it.kind !in app.cfg.hiddenTiles }
 
 private fun buildTiles(app: Ryzer): List<Tile> {
     val kid = app.cfg.kidMode
     val st = app.state
     val out = ArrayList<Tile>()
     val recent = app.visible(st.recent.mapNotNull { Library.find(app.systems, it) })
-    recent.firstOrNull()?.let { g ->
+    // The game you left open comes first, as a paused card: A resumes it, START quits it
+    val paused = app.suspendedGame()
+    paused?.let { g ->
+        out += Tile("suspended", app.title(g), app.title(g), g.system.color, g.system, g,
+            note = "${Suspend.label(st.suspendedAt, System.currentTimeMillis())}. A: resume  ·  START: quit the game.")
+    }
+    recent.firstOrNull()?.takeIf { it != paused }?.let { g ->
         out += Tile("continue", "Continue", app.title(g), game = g, system = g.system,
             note = "Resume ${app.title(g)} (${g.system.short}). Played ${formatDuration(st.playtime(g.key))}.")
     }
@@ -168,6 +174,7 @@ private fun buildTiles(app: Ryzer): List<Tile> {
 fun openTile(app: Ryzer, t: Tile) {
     when (t.kind) {
         "continue", "pinned", "gotd" -> t.game?.let { app.launch(it) }
+        "suspended" -> app.resumeSuspended()
         "system" -> t.system?.let { app.push(GameList(app, it.name, it.games, it)) }
         "favorites" -> app.push(GameList(app, "Favorites", null, source = "favorites"))
         "recent" -> app.push(GameList(app, "Recently Played", null, source = "recent"))
@@ -229,7 +236,7 @@ class HomeScreen(app: Ryzer) : Screen(app) {
             "a" -> { app.sounds.play("select"); open(tiles[sel]) }
             "y" -> app.openSearch()
             "x" -> app.openRandom()
-            "start" -> if (kid) KidMode.unlock(app) else app.push(settingsMenu(app))
+            "start" -> if (tiles.getOrNull(sel)?.kind == "suspended") app.quitSuspended() else if (kid) KidMode.unlock(app) else app.push(settingsMenu(app))
             "select" -> if (!kid) app.push(ThemePicker(app))
         }
     }
@@ -289,7 +296,7 @@ class HomeScreen(app: Ryzer) : Screen(app) {
         val info = RectF(16f, cy + selH / 2 + 16, w - 16, h - 46)
         val tint = tile.game?.image()?.let { G.image(it) }?.takeIf { app.cfg.artTint }?.let { G.dominant(it) }
         G.panel(c, info, th, fillColor = tint?.let { withAlpha(mix(th.c("panel"), it, 0.3f), G.panelAlpha) })
-        val title = when (tile.kind) { "system" -> tile.system!!.name; "continue", "gotd" -> tile.sub; else -> tile.label }
+        val title = when (tile.kind) { "system" -> tile.system!!.name; "continue", "gotd", "suspended" -> tile.sub; else -> tile.label }
         G.text(c, title, info.left + 14, info.top + 10, 28f, th.c("text"), isBold = true, maxW = info.width() - 40, theme = th)
         G.wrap(tile.note, 20f, info.width() - 28).take(max(1, ((info.height() - 46) / 21).toInt())).forEachIndexed { i, l ->
             G.text(c, l, info.left + 14, info.top + 42 + i * 21, 20f, th.c("text_dim")) }

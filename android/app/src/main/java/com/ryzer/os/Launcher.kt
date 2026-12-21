@@ -98,7 +98,8 @@ object Launcher {
      */
     enum class Style { DEFAULT, PROVIDER, PATH }
 
-    fun buildIntent(app: Ryzer, emu: Emulator, game: Game, style: Style = Style.DEFAULT): Intent? {
+    /** [fresh] false (Resume) leaves the emulator's task as it is, so a paused game comes back where it was. */
+    fun buildIntent(app: Ryzer, emu: Emulator, game: Game, style: Style = Style.DEFAULT, fresh: Boolean = true): Intent? {
         val (pkg, cls) = installedComponent(app.ctx, emu) ?: return null
         fun adapt(t: String, isData: Boolean) = when (style) {
             Style.DEFAULT -> t
@@ -116,7 +117,7 @@ object Launcher {
             if (k.startsWith("bool:")) i.putExtra(k.removePrefix("bool:"), value.toBoolean()) else i.putExtra(k, value)
         }
         var flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        if (LaunchRules.startsFresh(emu.flags)) flags = flags or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        if (LaunchRules.startsFresh(emu.flags, resume = !fresh)) flags = flags or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         // Only grant access to links Ryzer itself serves. Asking Android to grant a storage-framework
         // link Ryzer doesn't own makes it reject the whole launch with a SecurityException.
         val usesProvider = (data?.contains("{provider}") == true) || extras.values.any { "{provider}" in it }
@@ -134,7 +135,7 @@ object Launcher {
     /** Every way to start this game with this emulator, best first. */
     private val MULTI_FILE = setOf("cue", "m3u", "gdi", "ccd", "toc", "mds", "cdi")
 
-    fun candidates(app: Ryzer, emu: Emulator, game: Game): List<Intent> {
+    fun candidates(app: Ryzer, emu: Emulator, game: Game, fresh: Boolean = true): List<Intent> {
         // Ryzer's own link works without any setup in the emulator, but multi-file discs
         // (.cue/.m3u...) need the emulator's own folder access, so those try the folder link first.
         val providerFirst = when (app.cfg.romAccess) {
@@ -143,19 +144,19 @@ object Launcher {
             else -> game.file.extension.lowercase() !in MULTI_FILE
         }
         val order = if (providerFirst) listOf(Style.PROVIDER, Style.DEFAULT, Style.PATH) else listOf(Style.DEFAULT, Style.PROVIDER, Style.PATH)
-        val list = order.mapNotNull { buildIntent(app, emu, game, it) }
+        val list = order.mapNotNull { buildIntent(app, emu, game, it, fresh) }
             .distinctBy { it.toUri(0) + it.extras?.keySet()?.joinToString { k -> "$k=${it.extras?.get(k)}" } }
         val pkg = installedComponent(app.ctx, emu)?.first
-        return if (pkg != null && emu.core == null) list + anyAppIntent(game, pkg) else list
+        return if (pkg != null && emu.core == null) list + anyAppIntent(game, pkg, fresh) else list
     }
 
     /** Open the ROM with any app ("Open with..."), for emulators Ryzer doesn't know. */
-    fun anyAppIntent(game: Game, pkg: String?): Intent {
+    fun anyAppIntent(game: Game, pkg: String?, fresh: Boolean = true): Intent {
         val uri = providerUri(game.file)
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, RomProvider.mime(game.file))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         // A chosen app starts fresh too, so a second game doesn't just bring back the first (see LaunchRules)
-        if (pkg != null) i.setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (pkg != null) { i.setPackage(pkg); if (fresh) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP) }
         return if (pkg == null) Intent.createChooser(i, "Open ${game.name} with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else i
     }
 

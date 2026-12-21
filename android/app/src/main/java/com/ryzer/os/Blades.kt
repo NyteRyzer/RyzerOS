@@ -108,7 +108,7 @@ class BladesHome(app: Ryzer) : Screen(app) {
             "a" -> { current()?.let { app.sounds.play("select"); open(it) }; return }
             "x" -> { app.openRandom(); return }
             "y" -> { app.openSearch(); return }
-            "start" -> { if (kid) KidMode.unlock(app) else app.push(settingsMenu(app)); return }
+            "start" -> { if (current()?.kind == "suspended") app.quitSuspended() else if (kid) KidMode.unlock(app) else app.push(settingsMenu(app)); return }
             "select" -> { if (!kid) app.push(ThemePicker(app)); return }
             else -> return
         }
@@ -123,7 +123,7 @@ class BladesHome(app: Ryzer) : Screen(app) {
 
     /** Box art for game tiles; for systems RyzerOS/tiles/<system>, else the cover of that system's most-played game. */
     private fun artFile(tile: Tile): java.io.File? {
-        tile.game?.let { if (tile.kind == "pinned" || tile.kind == "gotd" || tile.kind == "continue") return it.image() }
+        tile.game?.let { if (tile.kind == "pinned" || tile.kind == "gotd" || tile.kind == "continue" || tile.kind == "suspended") return it.image() }
         val s = tile.system?.takeIf { tile.kind == "system" } ?: return null
         customTile(tile)?.let { return it }
         return app.visible(s.games).maxByOrNull { app.state.playtime(it.key) }?.takeIf { app.state.playtime(it.key) > 0 }?.image()
@@ -170,11 +170,15 @@ class BladesHome(app: Ryzer) : Screen(app) {
         c.drawBitmap(bmp, null, coverR, G.bitmapPaint)
     }
 
-    private fun bandColor(tile: Tile) = if (tile.kind == "system") tile.color ?: th.c("accent") else th.c("accent")
+    private fun bandColor(tile: Tile) = when (tile.kind) {
+        "system" -> tile.color ?: th.c("accent")
+        "suspended" -> th.c("warn")   // the paused game stands out from the rest
+        else -> th.c("accent")
+    }
 
     private fun bannerTitle(tile: Tile) = when (tile.kind) {
         "system" -> tile.system!!.name
-        "continue", "gotd" -> tile.sub
+        "continue", "gotd", "suspended" -> tile.sub
         else -> tile.label
     }
 
@@ -352,6 +356,7 @@ class BladesHome(app: Ryzer) : Screen(app) {
         val band = RectF(-20f, h - 62, w + 20, h - 26)
         Skin.parallelogram(c, band, withAlpha(th.c("bg_bottom"), 0.75f), 14f)
         val line = when {
+            tile.kind == "suspended" -> "A  RESUME  ·  START  QUIT  ·  ${Suspend.label(app.state.suspendedAt, System.currentTimeMillis())}"
             tile.kind == "continue" -> "A  RESUME  ·  ${tile.note}"
             tile.kind == "system" && tile.system != null && ConsoleFacts.pick(tile.system.id, System.currentTimeMillis() / 86_400_000L) != null ->
                 ConsoleFacts.pick(tile.system.id, System.currentTimeMillis() / 86_400_000L)!!

@@ -291,6 +291,15 @@ class PlayState(private val file: File) {
     val upNext = mutableListOf<String>()          // games you queued to play next (front of Continue)
     @Volatile var pendingKey: String? = null      // read by background work that waits while a game runs
     var pendingStart = 0L
+    var pendingEmu: String? = null                // emulator id the running game was started with
+    var pendingPkg: String? = null                // and its Android package
+    // The game you left to come back to Ryzer: Home shows it as paused (Resume / Quit)
+    var suspendedKey: String? = null
+    var suspendedEmu: String? = null
+    var suspendedPkg: String? = null
+    var suspendedAt = 0L
+
+    fun clearSuspended() { suspendedKey = null; suspendedEmu = null; suspendedPkg = null; suspendedAt = 0L }
     private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     init {
@@ -320,6 +329,9 @@ class PlayState(private val file: File) {
             if (lastPlayed.isEmpty()) for ((k, t, _) in sessions) if (k !in lastPlayed) lastPlayed[k] = t   // from older versions
             pendingKey = j.optString("pendingKey").ifEmpty { null }
             pendingStart = j.optLong("pendingStart", 0)
+            pendingEmu = j.optStr("pendingEmu"); pendingPkg = j.optStr("pendingPkg")
+            suspendedKey = j.optStr("suspendedKey"); suspendedEmu = j.optStr("suspendedEmu")
+            suspendedPkg = j.optStr("suspendedPkg"); suspendedAt = j.optLong("suspendedAt", 0)
         }
     }
 
@@ -346,6 +358,9 @@ class PlayState(private val file: File) {
         put("lastPlayed", JSONObject(lastPlayed as Map<*, *>)); put("gameScreen", JSONObject(gameScreen as Map<*, *>))
         put("tags", JSONObject().apply { tags.forEach { (k, v) -> if (v.isNotEmpty()) put(k, JSONArray(v)) } }); put("upNext", JSONArray(upNext))
         put("pendingKey", pendingKey ?: ""); put("pendingStart", pendingStart)
+        put("pendingEmu", pendingEmu ?: ""); put("pendingPkg", pendingPkg ?: "")
+        put("suspendedKey", suspendedKey ?: ""); put("suspendedEmu", suspendedEmu ?: "")
+        put("suspendedPkg", suspendedPkg ?: ""); put("suspendedAt", suspendedAt)
     }
 
     fun isFavorite(k: String) = k in favorites
@@ -380,6 +395,8 @@ class PlayState(private val file: File) {
         pendingKey = null
         val ok = secs in 1..(12 * 3600)
         if (ok) {
+            // You came back to Ryzer with the game still open (or just closed it): Home offers Resume / Quit
+            suspendedKey = k; suspendedEmu = pendingEmu; suspendedPkg = pendingPkg; suspendedAt = System.currentTimeMillis()
             times[k] = (times[k] ?: 0) + secs
             daily[today()] = (daily[today()] ?: 0) + secs
             sessions.add(0, Triple(k, pendingStart, secs))
@@ -391,6 +408,7 @@ class PlayState(private val file: File) {
 
     fun forget(k: String) {
         lastPlayed.remove(k); gameScreen.remove(k); tags.remove(k); upNext.remove(k)
+        if (suspendedKey == k) clearSuspended()
         favorites.remove(k); recent.remove(k); times.remove(k); launches.remove(k); ratings.remove(k)
         status.remove(k); titles.remove(k); gameEmu.remove(k); hidden.remove(k); notes.remove(k); pins.remove(k)
         collections.values.forEach { it.remove(k) }

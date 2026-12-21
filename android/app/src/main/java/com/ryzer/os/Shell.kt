@@ -11,7 +11,7 @@ import kotlin.math.sin
 
 /** Picture for a Home tile: box art for games, RyzerOS/tiles/<system>.png for systems. */
 fun tileArt(app: Ryzer, tile: Tile): Bitmap? {
-    tile.game?.let { if (tile.kind == "pinned" || tile.kind == "gotd" || tile.kind == "continue") return G.image(it.image()) }
+    tile.game?.let { if (tile.kind == "pinned" || tile.kind == "gotd" || tile.kind == "continue" || tile.kind == "suspended") return G.image(it.image()) }
     val s = tile.system ?: return null
     if (tile.kind != "system") return null
     val dir = File(app.home, "tiles")
@@ -113,7 +113,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
             "a" -> { app.sounds.play("select"); tiles.getOrNull(sel)?.let { openTile(app, it) }; return }
             "x" -> { app.openRandom(); return }
             "y" -> { app.openSearch(); return }
-            "start" -> { if (kid) KidMode.unlock(app) else app.push(settingsMenu(app)); return }
+            "start" -> { if (tiles.getOrNull(sel)?.kind == "suspended") app.quitSuspended() else if (kid) KidMode.unlock(app) else app.push(settingsMenu(app)); return }
             "select" -> { if (!kid) app.push(ThemePicker(app)); return }
             else -> return
         }
@@ -189,7 +189,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
 
     private fun bannerTitle(tile: Tile) = when (tile.kind) {
         "system" -> tile.system!!.name
-        "continue", "gotd" -> tile.sub
+        "continue", "gotd", "suspended" -> tile.sub
         else -> tile.label
     }
 

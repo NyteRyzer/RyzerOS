@@ -43,7 +43,7 @@ object BladeTabs {
     val NAMES = listOf("CONTINUE", "SYSTEMS", "COLLECTIONS", "TOOLS")
 
     fun tabOf(kind: String): Int = when (kind) {
-        "continue", "pinned", "gotd" -> 0
+        "suspended", "continue", "pinned", "gotd" -> 0
         "system" -> 1
         "favorites", "foryou", "smart", "collection", "recent", "played", "added" -> 2
         else -> 3

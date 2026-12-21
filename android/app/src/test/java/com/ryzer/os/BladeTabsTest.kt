@@ -6,6 +6,7 @@ import org.junit.Test
 class BladeTabsTest {
     @Test fun tabOfKinds() {
         assertEquals(0, BladeTabs.tabOf("continue"))
+        assertEquals(0, BladeTabs.tabOf("suspended"))   // the paused game leads CONTINUE
         assertEquals(0, BladeTabs.tabOf("pinned"))
         assertEquals(1, BladeTabs.tabOf("system"))
         assertEquals(2, BladeTabs.tabOf("smart"))
