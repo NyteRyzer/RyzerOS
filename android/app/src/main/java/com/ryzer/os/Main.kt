@@ -623,6 +623,7 @@ class Ryzer(val ctx: MainActivity) {
     fun handle(action: String) {
         lastInput = SystemClock.uptimeMillis()
         if (cfg.haptics) ctx.buzz()
+        if (Widgets.consumeWake(this, action)) return
         safely { current?.handle(action) }
         ctx.redraw()
     }

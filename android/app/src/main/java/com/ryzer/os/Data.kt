@@ -110,6 +110,9 @@ class Config(private val file: File) {
     var photoFrame = false       // screensaver shows pictures from RyzerOS/photos
     var resumePrompt = true      // "continue playing X?" at startup
     val hiddenTiles = mutableSetOf<String>()   // Home tiles switched off in the tile editor
+    // 3.3
+    var topScreen = "auto"       // auto | hero | widgets
+    val widgets = mutableListOf("clock", "last", "random", "today", "weather", "challenge", "picture")
     // 2.2
     var autoArt = true           // download missing artwork after each library scan
     var artWifiOnly = true
@@ -196,6 +199,8 @@ class Config(private val file: File) {
         bootMessage = j.optString("bootMessage", bootMessage); seasonal = j.optBoolean("seasonal", seasonal)
         photoFrame = j.optBoolean("photoFrame", photoFrame); resumePrompt = j.optBoolean("resumePrompt", resumePrompt)
         hiddenTiles.clear(); hiddenTiles += j.optJSONArray("hiddenTiles").strings()
+        topScreen = j.optString("topScreen", topScreen)
+        if (j.has("widgets")) { widgets.clear(); widgets += j.optJSONArray("widgets").strings().filter { it in Widgets.ALL } }
         autoArt = j.optBoolean("autoArt", autoArt); artWifiOnly = j.optBoolean("artWifiOnly", artWifiOnly)
         artType = j.optString("artType", artType)
         screenFor.clear(); screenFor.putAll(j.optJSONObject("screenFor").stringMap())
@@ -242,6 +247,7 @@ class Config(private val file: File) {
         put("launchAnim", launchAnim); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
         put("photoFrame", photoFrame); put("resumePrompt", resumePrompt); put("hiddenTiles", JSONArray(hiddenTiles.toList()))
+        put("topScreen", topScreen); put("widgets", JSONArray(widgets.toList()))
         put("autoArt", autoArt); put("artWifiOnly", artWifiOnly); put("artType", artType)
         put("screenFor", JSONObject(screenFor as Map<*, *>)); put("rememberSwap", rememberSwap)
         put("autoUpdate", autoUpdate); put("autoDownloadUpdate", autoDownloadUpdate); put("lastUpdateCheck", lastUpdateCheck)

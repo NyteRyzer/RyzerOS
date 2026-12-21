@@ -67,3 +67,28 @@ object ShotMatch {
         sessions.filter { (_, start, secs) -> shotTime >= start && shotTime <= start + secs * 1000 + GRACE_MS }
             .maxByOrNull { it.second }?.first
 }
+
+/** The top screen's widget dashboard: when it shows, and which widgets have something to say. */
+object TopScreenMode {
+    const val IDLE_MS = 10_000L
+
+    /** "widgets" always, "hero" never, "auto" after 10 s without a button press or touch. */
+    fun showWidgets(mode: String, idleMs: Long): Boolean = when (mode) {
+        "widgets" -> true
+        "hero" -> false
+        else -> idleMs >= IDLE_MS
+    }
+
+    /** [wanted] in order, minus widgets that would only be empty cards right now. */
+    fun usefulWidgets(wanted: List<String>, hasGames: Boolean, hasPlayed: Boolean, weatherSet: Boolean,
+                      hasPicture: Boolean, goalOn: Boolean): List<String> = wanted.filter {
+        when (it) {
+            "last" -> hasPlayed
+            "random" -> hasGames
+            "picture" -> hasPicture
+            "today" -> hasPlayed || goalOn
+            "weather" -> weatherSet
+            else -> true   // clock, challenge
+        }
+    }
+}

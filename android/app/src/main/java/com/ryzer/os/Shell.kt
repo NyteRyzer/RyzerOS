@@ -130,7 +130,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
         drawToolbar(c, w)
         val topVisible = SystemClock.uptimeMillis() - app.topShownAt < 600
         val gridTop = if (topVisible) 62f else 128f
-        if (!topVisible && tile != null) compactBanner(c, tile, RectF(16f, 58f, w - 16, 120f))
+        if (!topVisible && tile != null) { if (Widgets.active(app)) Widgets.strip(c, app, th, RectF(16f, 58f, w - 16, 120f)) else compactBanner(c, tile, RectF(16f, 58f, w - 16, 120f)) }
         drawGrid(c, w, gridTop, h - 54)
     }
 
@@ -307,6 +307,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
         val n = Notifs.unread()
         if (n > 0) G.text(c, "$n new", rr.left - 110, 12f, 19f, th.c("accent"), align = 'r', isBold = true)
         G.line(c, 12f, 42f, w - 12, 42f, th.c("panel_border"))
+        if (Widgets.active(app)) { Widgets.draw(c, app, th, w, h); return }
 
         // Banner with a gentle floating "3D" effect: layered shadow + parallax + glint
         val float = if (app.animationsOn) sin(t * 1.3f) * 4 else 0f

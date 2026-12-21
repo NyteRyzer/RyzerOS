@@ -191,7 +191,10 @@ class BladesHome(app: Ryzer) : Screen(app) {
         val topVisible = SystemClock.uptimeMillis() - app.topShownAt < 600
         var rowTop = 58f
         var scale = 1f
-        if (!topVisible && tile != null) { compactHero(c, tile, RectF(16f, 52f, w - 16, 112f)); rowTop = 122f; scale = 0.74f }
+        if (!topVisible && tile != null) {
+            if (Widgets.active(app)) Widgets.strip(c, app, th, RectF(16f, 52f, w - 16, 112f)) else compactHero(c, tile, RectF(16f, 52f, w - 16, 112f))
+            rowTop = 122f; scale = 0.74f
+        }
         if (items().isEmpty()) {
             Skin.text(c, "NO GAMES YET", w / 2, rowTop + 90, 34f, th.c("text"), align = 'c')
             G.text(c, "Put ROMs in ROMs/<system>, or add a folder in Settings > Library.", w / 2, rowTop + 136, 20f, th.c("text"), align = 'c', maxW = w - 40, theme = th)
@@ -312,6 +315,7 @@ class BladesHome(app: Ryzer) : Screen(app) {
         // dark diagonal wedge behind the text side
         Skin.parallelogram(c, RectF(w * 0.36f, 0f, w + 120, h), withAlpha(th.c("bg_bottom"), 0.5f), 120f)
         drawHud(c, w)
+        if (Widgets.active(app)) { Widgets.draw(c, app, th, w, h); return }
         if (tile == null) {
             Skin.text(c, "RYZER OS", w / 2, h / 2 - 40, 60f, th.c("text"), align = 'c')
             return
