@@ -105,3 +105,16 @@ object CoverFlowMath {
         return Slot(dx, -sign * 55f * near, 1f - 0.2f * near, 1000 - (a * 100).toInt())
     }
 }
+
+/** The games ticked in a list's select mode, in the order they were ticked. */
+class BulkSelection {
+    private val ticked = LinkedHashSet<String>()
+    val keys: Set<String> get() = ticked
+
+    fun toggle(key: String) { if (!ticked.remove(key)) ticked += key }
+    /** Ticks every one of [keys]; if they were all ticked already, clears instead. */
+    fun all(keys: List<String>) { if (keys.isNotEmpty() && ticked.containsAll(keys)) ticked.clear() else ticked += keys }
+    fun clear() = ticked.clear()
+    /** The ticked keys whose files may be deleted: never the paused game's. */
+    fun deletable(paused: String?): List<String> = ticked.filter { it != paused }
+}

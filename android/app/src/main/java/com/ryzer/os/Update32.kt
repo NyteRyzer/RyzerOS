@@ -171,3 +171,52 @@ fun storageLines(app: Ryzer): String {
     fun gb(b: Long) = if (b >= 1_000_000_000L) "%.1f GB".format(b / 1e9) else "%.0f MB".format(b / 1e6)
     return "\nStorage (${gb(total)} in total):\n" + per.joinToString("\n") { (s, b) -> "  ${s.name}: ${gb(b)}" } + "\n"
 }
+
+/** 3.3: what START does in a list's select mode, for every ticked game at once. [done] leaves select mode and refreshes. */
+fun bulkMenu(app: Ryzer, sel: BulkSelection, done: () -> Unit): Menu {
+    val st = app.state
+    val games = sel.keys.mapNotNull { Library.find(app.systems, it) }
+    val n = games.size
+    fun finish(msg: String) { st.save(); app.pop(); app.notify(msg); Milestones.check(app); done() }
+    val items = mutableListOf(
+        Item("Favorite", select = { games.forEach { if (!st.isFavorite(it.key)) st.favorites.add(it.key) }; finish("$n added to favorites") }),
+        Item("Unfavorite", select = { games.forEach { st.favorites.remove(it.key) }; finish("$n removed from favorites") }),
+        Item("Up Next", "Queue them, in the order you ticked them.", select = { games.forEach { if (it.key !in st.upNext) st.upNext.add(it.key) }; finish("$n queued in Up Next") }),
+        Item("Add tag", select = { app.push(Keyboard(app, "Tag for $n games", "", 24) { tag ->
+            val t = tag.trim()
+            if (t.isNotEmpty()) { games.forEach { g -> st.tags.getOrPut(g.key) { mutableListOf() }.let { if (t !in it) it.add(t) } }; finish("Tagged $n games '$t'") }
+        }) }),
+        Item("Set status", "Backlog, Playing, Beaten, Completed or none.", select = {
+            app.push(Menu(app, "Status for $n games", ListView.STATUSES.map { s ->
+                Item(if (s.isEmpty()) "None" else ListView.label(s), select = {
+                    games.forEach { g -> if (s.isEmpty()) st.status.remove(g.key) else st.status[g.key] = s }
+                    app.pop(); finish("Status set for $n games") })
+            }))
+        }),
+        Item("Add to collection", select = {
+            val names = st.collections.keys.toList()
+            fun addTo(name: String) {
+                val list = st.collections.getOrPut(name) { mutableListOf() }
+                games.forEach { if (it.key !in list) list.add(it.key) }
+                app.pop(); finish("Added $n to $name")
+            }
+            app.push(Menu(app, "Add $n to", names.map { name -> Item(name, select = { addTo(name) }) } +
+                Item("+ New collection", select = { app.push(Keyboard(app, "Collection name", maxLen = 24) { name ->
+                    if (name.isNotEmpty()) addTo(name) }) })))
+        }),
+    )
+    if (!app.cfg.kidMode) {
+        items += Item("Hide", select = { games.forEach { st.hidden.add(it.key) }; finish("$n hidden") })
+        items += Item("Unhide", select = { games.forEach { st.hidden.remove(it.key) }; finish("$n shown again") })
+        items += Item("Delete files", "Permanently deletes the ROM files. The game you have paused is never deleted.", select = {
+            app.push(Confirm(app, "Delete $n files permanently? This can't be undone.", yes = "Delete") {
+                val keys = sel.deletable(st.suspendedKey)
+                var deleted = 0
+                for (g in games) if (g.key in keys && g.file.delete()) { st.forget(g.key); deleted++ }
+                finish("Deleted $deleted, skipped ${n - deleted}")
+                app.rescan()
+            })
+        })
+    }
+    return Menu(app, "$n selected", items)
+}

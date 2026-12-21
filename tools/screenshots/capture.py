@@ -60,6 +60,7 @@ SHOTS = [
     ("widgets", "weather", "widgets", "", 0),
     ("coverflow", "coverflow", "tab:1", "right", 0),
     ("games-coverflow", "listflow", "games:gba", "right right", 0),
+    ("games-select", "home", "games:gba,bulk:3", "", 0),
 ]
 LANDSCAPE = [
     ("land-home", "land-home", "", "right", 0),

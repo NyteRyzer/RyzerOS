@@ -395,6 +395,8 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     fun current() = games.getOrNull(sel)
     private val grid get() = app.cfg.listView == "grid"
     private val flow get() = app.cfg.listView == "coverflow"
+    /** Select mode (3.3): A ticks, X all/none, START acts on the ticked games, B leaves. */
+    private var bulk: BulkSelection? = null
     private var flowScroll = 0f
 
     private fun letterJump(dir: Int) {
@@ -415,6 +417,15 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
 
     override fun handle(a: String) {
         val n = games.size
+        bulk?.let { b ->
+            when (a) {
+                "a" -> { current()?.let { b.toggle(it.key) }; app.sounds.play("move"); return }
+                "x" -> { b.all(games.map { it.key }); app.sounds.play("move"); return }
+                "start" -> { if (b.keys.isEmpty()) app.notify("Tick some games with A first") else app.push(bulkMenu(app, b) { bulk = null; refresh() }); return }
+                "b" -> { bulk = null; app.sounds.play("back"); return }
+                "select", "y" -> return
+            }
+        }
         when (a) {
             "up", "down" -> if (n > 0) {
                 val step = if (grid) cols else 1
@@ -474,6 +485,8 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
         val kid = app.cfg.kidMode
         val items = mutableListOf(
             Item("Play", select = { app.pop(); app.launch(g) }),
+            Item("Select several", "Tick games with A, then START to favorite, tag, hide, queue or delete them all at once.",
+                select = { app.pop(); bulk = BulkSelection().apply { toggle(g.key) } }),
             Item("Favorite", value = { if (st.isFavorite(g.key)) "Yes" else "No" }, change = { st.toggleFavorite(g.key); Milestones.check(app) }),
             Item("Rating", value = { ListView.stars(st.ratings[g.key] ?: 0) }, change = { d ->
                 val r = ((st.ratings[g.key] ?: 0) + d).coerceIn(0, 5)
@@ -543,7 +556,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     override fun draw(c: Canvas, w: Float, h: Float) {
         sysBackground?.let { G.wallpaper(c, th, it, w, h) }
         val tag = listOfNotNull(ListView.label(app.cfg.sort).takeIf { app.cfg.sort != "name" }, ListView.label(app.cfg.filter).takeIf { app.cfg.filter != "all" })
-        G.topBar(c, app, th, title + if (tag.isEmpty()) "" else "  (${tag.joinToString(", ")})", w)
+        G.topBar(c, app, th, bulk?.let { "${it.keys.size} selected" } ?: (title + if (tag.isEmpty()) "" else "  (${tag.joinToString(", ")})"), w)
         if (games.isEmpty()) {
             val msg = when {
                 app.cfg.filter != "all" -> "No games match the filter '${ListView.label(app.cfg.filter)}'. Press START to change it."
@@ -555,6 +568,18 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
             return
         }
         when { grid -> drawGrid(c, w, h); flow -> drawFlow(c, w, h); else -> drawList(c, w, h) }
+    }
+
+    /** Showcase: select mode with the first [n] games ticked. */
+    fun showSelect(n: Int) { bulk = BulkSelection().apply { games.take(n).forEach { toggle(it.key) } }; sel = min(n, games.size - 1).coerceAtLeast(0) }
+
+    /** The select-mode check chip: filled with a tick when [key] is ticked. */
+    private fun tick(c: Canvas, x: Float, y: Float, key: String) {
+        val on = bulk?.keys?.contains(key) == true
+        val r = RectF(x, y, x + 22, y + 20)
+        G.rect(c, r, if (on) th.c("accent") else withAlpha(th.c("panel"), 0.9f), 5f)
+        G.outline(c, r, if (on) th.c("accent") else th.c("text_dim"), 2f, 5f)
+        if (on) { G.line(c, r.left + 5, r.centerY(), r.left + 9, r.bottom - 5, th.c("highlight_text"), 3f); G.line(c, r.left + 9, r.bottom - 5, r.right - 4, r.top + 4, th.c("highlight_text"), 3f) }
     }
 
     private fun cycleView(d: Int) {
@@ -578,6 +603,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
                 else { G.rect(cv, r, mix(th.c("panel"), g.system.color, 0.6f)); SystemIcons.draw(cv, g.system.id, g.system.color, RectF(r).apply { inset(r.width() * 0.18f, r.width() * 0.18f) }) }
                 if (!on) G.rect(cv, r, withAlpha(0xFF000000.toInt(), 0.35f))
                 if (on) Skin.outlinePara(cv, r, th.c("accent"), 3f, 0f)
+                if (bulk != null) tick(cv, r.right - 30, r.top + 8, g.key)
             },
             tap = { i -> if (sel == i) handle("a") else sel = i })
         val g = games.getOrNull(sel) ?: return
@@ -600,7 +626,8 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
             if (s) G.panel(c, r, th, true)
             else if (Skin.blades) Skin.parallelogram(c, RectF(r.left - 5, r.top, r.right + 5, r.bottom), withAlpha(th.c("panel"), 0.5f * G.panelAlpha), 10f)
             app.hit(r) { if (sel == i) handle("a") else sel = i }
-            if (st.isFavorite(g.key)) G.text(c, "*", r.left + 12, r.top + 4, 30f, th.c("warn"), isBold = true)
+            if (bulk != null) tick(c, r.left + 4, r.top + (r.height() - 20) / 2, g.key)
+            else if (st.isFavorite(g.key)) G.text(c, "*", r.left + 12, r.top + 4, 30f, th.c("warn"), isBold = true)
             val label = (if (system != null) app.title(g) else "${app.title(g)}  [${g.system.short}]") + if (g.key in st.hidden) "  (hidden)" else ""
             val right = (if (app.cfg.newBadges && st.isNew(g.key)) "NEW  " else "") + (st.ratings[g.key]?.let { "★$it" } ?: "")
             if (s && Skin.blades) Skin.text(c, label, r.left + 28, r.top + 4, 25f, th.c("text"), maxW = r.width() - 80)
@@ -638,7 +665,8 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
                 G.rect(c, art, mix(th.c("panel"), g.system.color, 0.6f), max(0f, th.radius - 4))
                 SystemIcons.draw(c, g.system.id, g.system.color, RectF(art).apply { inset(6f, 6f) })
             }
-            if (app.state.isFavorite(g.key)) G.text(c, "*", r.right - 16, r.top + 4, 30f, th.c("warn"), isBold = true)
+            if (bulk != null) tick(c, r.right - 30, r.top + 8, g.key)
+            else if (app.state.isFavorite(g.key)) G.text(c, "*", r.right - 16, r.top + 4, 30f, th.c("warn"), isBold = true)
             if (app.cfg.newBadges && app.state.isNew(g.key)) {
                 val b = RectF(r.left + 4, r.top + 4, r.left + 46, r.top + 22)
                 G.rect(c, b, th.c("accent"), 6f); G.text(c, "NEW", b.centerX(), b.top + 1, 16f, th.c("highlight_text"), align = 'c', isBold = true)
@@ -740,5 +768,6 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
         if (games.isNotEmpty()) details(c, RectF(20f, 52f, w - 20, h - 12), false)
     }
 
-    override fun hints() = listOf("START" to "Options", "SELECT" to "View", "X" to "Fav", "A" to "Play")
+    override fun hints() = if (bulk != null) listOf("B" to "Done", "START" to "Actions", "X" to "All", "A" to "Tick")
+        else listOf("START" to "Options", "SELECT" to "View", "X" to "Fav", "A" to "Play")
 }
