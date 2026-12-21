@@ -245,7 +245,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
     }
 
     private fun drawIconTile(c: Canvas, tile: Tile, r: RectF, selected: Boolean) {
-        val shape = app.cfg.iconShape
+        val shape = (th.style["icon_shape"] as? String)?.takeIf { it in listOf("rounded", "circle", "square", "hexagon") } ?: app.cfg.iconShape
         if (shape == "circle" || shape == "hexagon") {
             val path = shapePath(r, shape)
             c.save(); c.translate(3f, 5f); G.path(c, path, 0x40000000); c.restore()   // drop shadow

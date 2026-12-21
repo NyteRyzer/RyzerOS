@@ -134,3 +134,10 @@ object QuickToggleMode {
     }
     fun dnd(hasPolicyAccess: Boolean): String = if (hasPolicyAccess) "direct" else "ask"
 }
+
+/** Mix-and-match themes (3.3): each part can come from a different theme; a deleted source falls back to the current one. */
+object ThemeMix {
+    val PARTS = listOf("colors", "background", "wallpaper", "sounds", "icons")
+    fun source(part: String, mix: Map<String, String>, current: String, available: Set<String>): String =
+        mix[part]?.takeIf { it in available } ?: current
+}

@@ -115,6 +115,7 @@ class Config(private val file: File) {
     val hiddenTiles = mutableSetOf<String>()   // Home tiles switched off in the tile editor
     // 3.3
     var topScreen = "auto"       // auto | hero | widgets
+    val themeMix = LinkedHashMap<String, String>()   // part -> theme id it comes from (ThemeMix.PARTS)
     var setupDone = false        // first-start wizard finished; configs from before 3.3 load as true
     val widgets = mutableListOf("clock", "last", "random", "today", "weather", "challenge", "picture")
     // 2.2
@@ -207,6 +208,7 @@ class Config(private val file: File) {
         hiddenTiles.clear(); hiddenTiles += j.optJSONArray("hiddenTiles").strings()
         topScreen = j.optString("topScreen", topScreen)
         setupDone = j.optBoolean("setupDone", true)
+        themeMix.clear(); j.optJSONObject("themeMix")?.let { m -> for (k in m.keys()) if (k in ThemeMix.PARTS) themeMix[k] = m.optString(k) } 
         if (j.has("widgets")) { widgets.clear(); widgets += j.optJSONArray("widgets").strings().filter { it in Widgets.ALL } }
         autoArt = j.optBoolean("autoArt", autoArt); artWifiOnly = j.optBoolean("artWifiOnly", artWifiOnly)
         artType = j.optString("artType", artType)
@@ -254,7 +256,7 @@ class Config(private val file: File) {
         put("launchAnim", launchAnim); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
         put("photoFrame", photoFrame); put("resumePrompt", resumePrompt); put("hiddenTiles", JSONArray(hiddenTiles.toList()))
-        put("topScreen", topScreen); put("setupDone", setupDone); put("widgets", JSONArray(widgets.toList()))
+        put("topScreen", topScreen); put("setupDone", setupDone); put("themeMix", JSONObject(themeMix as Map<*, *>)); put("widgets", JSONArray(widgets.toList()))
         put("autoArt", autoArt); put("artWifiOnly", artWifiOnly); put("artType", artType)
         put("screenFor", JSONObject(screenFor as Map<*, *>)); put("rememberSwap", rememberSwap)
         put("autoUpdate", autoUpdate); put("autoDownloadUpdate", autoDownloadUpdate); put("lastUpdateCheck", lastUpdateCheck)

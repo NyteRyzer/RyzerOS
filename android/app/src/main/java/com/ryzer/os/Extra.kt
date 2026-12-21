@@ -74,6 +74,7 @@ class ThemePicker(app: Ryzer) : Screen(app) {
             "b" -> { app.setTheme(original, save = false); app.sounds.play("back"); app.pop() }
             "x" -> app.push(ThemeStudio(app, list[sel]))
             "start" -> PhotoTheme.pickAndApply(app)
+            "select" -> app.push(themeMixMenu(app))
             "y" -> {
                 val t = list[sel]
                 if (t.builtin) app.notify("Built-in themes can't be deleted")
@@ -83,7 +84,7 @@ class ThemePicker(app: Ryzer) : Screen(app) {
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
-        G.topBar(c, app, th, "Themes  (${sel + 1}/${list.size})", w)
+        G.topBar(c, app, th, "Themes  (${sel + 1}/${list.size})" + if (app.cfg.themeMix.isNotEmpty()) "  ·  Mixed" else "", w)
         cols = max(3, (w / 210).toInt())
         val cellW = (w - 32 - (cols - 1) * 12) / cols
         val cellH = 128f
@@ -104,7 +105,7 @@ class ThemePicker(app: Ryzer) : Screen(app) {
         }
     }
 
-    override fun hints() = listOf("START" to "Photo", "Y" to "Delete", "X" to "Theme Studio", "A" to "Apply")
+    override fun hints() = listOf("SELECT" to "Mix", "START" to "Photo", "Y" to "Delete", "X" to "Studio", "A" to "Apply")
 }
 
 // ----- Settings -----------------------------------------------------------------
@@ -552,3 +553,22 @@ class SystemInfo(app: Ryzer) : Screen(app) {
 
 /** Gives a Settings row its Blades colour stripe. */
 private fun Item.striped(color: Long) = also { stripe = color.toInt() }
+
+
+/** 3.3: take each part of the look from a different theme. */
+fun themeMixMenu(app: Ryzer): Menu {
+    val cfg = app.cfg
+    val names = mapOf("colors" to "Colours", "background" to "Background pattern", "wallpaper" to "Wallpaper", "sounds" to "Menu sounds", "icons" to "Icon shape")
+    val items = ThemeMix.PARTS.map { part ->
+        Item(names[part] ?: part, "Left / Right: take the ${names[part]?.lowercase()} from another theme.",
+            value = { cfg.themeMix[part]?.let { app.themes[it]?.name } ?: "From the theme" },
+            change = { d ->
+                val ids = listOf("") + app.themes.values.sortedBy { it.name.lowercase() }.map { it.id }
+                val i = ids.indexOf(cfg.themeMix[part] ?: "").coerceAtLeast(0)
+                val next = ids[(i + d + ids.size) % ids.size]
+                if (next.isEmpty()) cfg.themeMix.remove(part) else cfg.themeMix[part] = next
+                cfg.save(); app.applyMixSideEffects()
+            })
+    } + Item("Reset mix", "Everything from the chosen theme again.", select = { cfg.themeMix.clear(); cfg.save(); app.applyMixSideEffects(); app.notify("Mix cleared") })
+    return Menu(app, "Mix and match", items)
+}
