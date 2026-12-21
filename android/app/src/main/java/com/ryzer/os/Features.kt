@@ -1,6 +1,7 @@
 package com.ryzer.os
 
 import android.content.Context
+import android.os.SystemClock
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.RectF
@@ -221,10 +222,14 @@ class StatsScreen(app: Ryzer) : Screen(app) {
 
     override fun hints() = listOf("L/R" to "Page", "B" to "Back")
 
+    private var month = emptyList<Long>()
+    private var monthAt = 0L
+
     /** 3.3: the last 30 days of play as bars on the top screen. */
     override fun drawTop(c: Canvas, w: Float, h: Float) {
         G.topBar(c, app, th, "Last 30 days", w)
-        val days = (29 downTo 0).map { app.state.daily[today(-it)] ?: 0L }
+        if (SystemClock.uptimeMillis() - monthAt > 60_000) { monthAt = SystemClock.uptimeMillis(); month = (29 downTo 0).map { app.state.daily[today(-it)] ?: 0L } }
+        val days = month
         val best = days.maxOrNull()?.coerceAtLeast(60) ?: 60
         val left = 30f; val right = w - 30; val bottom = h - 70; val top = 110f
         val bw = (right - left) / days.size
@@ -404,12 +409,16 @@ class Screensaver(app: Ryzer) : Screen(app) {
 // ----- Quick menu (L + R) -------------------------------------------------------------
 
 class QuickMenu(app: Ryzer) : Menu(app, "Quick menu", emptyList(), "Opened with L + R from anywhere") {
+    private var free = -1L
+    private var freeAt = 0L
+
     /** 3.3: battery, time and free storage on the top screen; the highlighted row underneath. */
     override fun drawTop(c: Canvas, w: Float, h: Float) {
         G.topBar(c, app, th, "Quick menu", w)
         val (pct, charging) = app.battery()
         Skin.text(c, TimeText.clock(h24 = app.cfg.clock24), w / 2, 56f, 64f, th.c("text"), align = 'c')
-        val free = runCatching { android.os.StatFs(app.home.path).let { it.availableBytes } }.getOrDefault(-1L)
+        if (SystemClock.uptimeMillis() - freeAt > 10_000) { freeAt = SystemClock.uptimeMillis()
+            free = runCatching { android.os.StatFs(app.home.path).availableBytes }.getOrDefault(-1L) }
         val bits = listOfNotNull(if (pct >= 0) "Battery $pct%" + if (charging) " (charging)" else "" else null,
             if (free >= 0) "%.1f GB free".format(free / 1e9) else null)
         G.text(c, bits.joinToString("   ·   "), w / 2, 134f, 22f, th.c("text_dim"), align = 'c')

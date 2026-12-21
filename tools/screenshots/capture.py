@@ -117,7 +117,8 @@ def perf_check(demo: Path, out: Path):
 THOR = [   # (name, config, showcase steps) drawn at the AYN Thor's two screen sizes
     ("home", "home", "tab:0"), ("systems", "home", "tab:1"), ("collections", "home-neon", "tab:2"), ("tools", "home", "tab:3"),
     ("games", "games", "games:gba"), ("settings", "home", "settings"), ("themes", "themes", "themes"),
-    ("stats", "stats", "stats"), ("icons", "home", "icons"), ("info", "games", "info:gba"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
+    ("stats", "stats", "stats"), ("icons", "home", "icons"), ("info", "games", "info:gba"), ("widgets", "weather", "widgets"),
+    ("coverflow", "coverflow", "tab:1"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
 ]
 
 

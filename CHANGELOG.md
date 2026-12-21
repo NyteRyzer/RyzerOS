@@ -2,6 +2,34 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 3.3.0: Console update
+
+Inspired by the best handheld frontends, and built the Ryzer way.
+
+#### Playing
+- **Paused game card.** Press the Ryzer button mid-game and Home shows a *Paused* card first: A goes straight back to the game, START quits it.
+- **Two-screen launch.** On dual-screen handhelds the box art splits across both screens and sweeps away as the game starts.
+- **Game info page.** INFO, SCREENSHOTS and ACTIVITY tabs (L / R): details, every screenshot you took of that game, and a 14-day chart of your play.
+- **Screenshot album.** *Tools → Screenshot album* files the screenshots from RetroArch, PPSSPP, Dolphin, DuckStation, Azahar and your device under each game.
+
+#### Home
+- **Home widgets.** After 10 seconds without a press the top screen turns into a dashboard: clock, last played, a random pick (A plays it), your pinned picture, today's play, weather and the weekly challenge. Choose and order them in *Look & feel → Top screen & widgets*.
+- **Cover Flow.** A new Home layout with a 3D shelf of covers and reflections, and a Cover Flow view for game lists (SELECT switches list / grid / Cover Flow). Grid size is now adjustable (Auto, 3–7).
+- **Mix-and-match themes.** Take the colours from one theme, the background from another and the wallpaper from a third (SELECT in Themes).
+
+#### Library
+- **Select several.** In a game's options choose *Select several*, tick games with A (X ticks all) and use START to favorite, tag, queue, set status, add to a collection, hide or delete them in one go. The paused game is never deleted.
+- **Setup wizard** on first start: your name, game folders, emulators (with store links for missing ones), Home layout and theme. *Personalize → Run setup again* reopens it.
+
+#### Quick menu
+- **Wi-Fi, Bluetooth and Do Not Disturb switches**, as far as your Android version allows (newer versions open the system panel instead).
+
+#### Look
+- Menus have icons and section headings; the top screen shows the highlighted setting large with its value.
+- New top screens for Themes (a big preview), Play stats (30 days of play), Quick menu (time, battery, storage) and Notifications (the whole message).
+- Taller game-list rows with cover thumbnails; toasts and banners slide in.
+- Seasonal effects are off by default on new installs.
+
 ## 3.2.1: made for the AYN Thor
 
 - **3DS-style layout on big-top handhelds.** On the AYN Thor and AYANEO Pocket DS (a large top screen and a small touch screen below), Ryzer now puts its menus, tabs and game lists on the bottom touch screen and the big banner, cover art and info on the top screen. Ryzer decides from the screens' sizes; L3 / R3 or *Settings → Display & dual screen → Swap screens* still switch it, and your choice is kept.

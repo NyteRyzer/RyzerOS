@@ -47,11 +47,24 @@ object Widgets {
         return true
     }
 
+    /** Which cards to show and the last-played game, worked out every 2 s rather than every frame (file checks, library walks). */
+    private var cachedAt = 0L
+    private var cached = emptyList<String>()
+    private var lastGame: Game? = null
+
     private fun list(app: Ryzer): List<String> {
+        val now = SystemClock.uptimeMillis()
+        if (now - cachedAt < 2000) return cached
         val st = app.state
-        return TopScreenMode.usefulWidgets(app.cfg.widgets, hasGames = app.allGames().isNotEmpty(), hasPlayed = st.recent.isNotEmpty(),
+        cachedAt = now
+        lastGame = st.recent.firstNotNullOfOrNull { Library.find(app.systems, it) }
+        cached = TopScreenMode.usefulWidgets(app.cfg.widgets, hasGames = app.systems.any { it.games.isNotEmpty() }, hasPlayed = lastGame != null,
             weatherSet = Weather.line(app) != null, hasPicture = pictureFile(app).isFile, goalOn = app.cfg.dailyGoal > 0)
+        return cached
     }
+
+    /** Settings changed (widget list, picture): show it at once. */
+    fun invalidate() { cachedAt = 0L }
 
     private fun card(c: Canvas, th: Theme, r: RectF, label: String) {
         Skin.parallelogram(c, r, withAlpha(th.c("panel"), 0.9f * G.panelAlpha), 12f)
@@ -102,7 +115,7 @@ object Widgets {
             }
             "last" -> {
                 card(c, th, r, "LAST PLAYED")
-                val g = st.recent.firstNotNullOfOrNull { Library.find(app.systems, it) } ?: return
+                val g = lastGame ?: return
                 val art = RectF(r.left + 16, r.top + 30, r.left + 16 + (r.height() - 42) * 0.75f, r.bottom - 12)
                 cover(c, g, art)
                 Skin.text(c, app.title(g), art.right + 12, r.top + 34, 22f, th.c("text"), maxW = r.right - art.right - 26)
@@ -177,14 +190,14 @@ fun widgetsMenu(app: Ryzer): Menu {
                     val sc = min(1f, 800f / max(bmp.width, bmp.height))
                     val small = if (sc < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * sc).toInt(), (bmp.height * sc).toInt(), true) else bmp
                     Widgets.pictureFile(app).outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-                    G.forget(Widgets.pictureFile(app))
+                    G.forget(Widgets.pictureFile(app)); Widgets.invalidate()
                 }) { e -> app.notify(if (e == null) "Picture pinned" else "Couldn't use that picture") }
             } }),
     )
     // Each widget: on/off, and LEFT/RIGHT moves it earlier/later
     for (id in Widgets.ALL) items += Item(Widgets.NAMES[id] ?: id, "A: show or hide. Left / Right: move it earlier or later.",
         value = { if (id in cfg.widgets) "#${cfg.widgets.indexOf(id) + 1}" else "Off" },
-        select = { if (!cfg.widgets.remove(id)) cfg.widgets.add(id); cfg.save() },
-        change = { d -> if (id in cfg.widgets) { val l = ListOps.move(cfg.widgets.toList(), id, d); cfg.widgets.clear(); cfg.widgets += l; cfg.save() } })
+        select = { if (!cfg.widgets.remove(id)) cfg.widgets.add(id); cfg.save(); Widgets.invalidate() },
+        change = { d -> if (id in cfg.widgets) { val l = ListOps.move(cfg.widgets.toList(), id, d); cfg.widgets.clear(); cfg.widgets += l; cfg.save(); Widgets.invalidate() } })
     return Menu(app, "Widgets", items)
 }

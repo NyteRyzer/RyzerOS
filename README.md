@@ -91,6 +91,10 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
 
+## New in 3.3: the Console update
+
+A **Paused** card to jump back into your game, a **two-screen launch** animation, a **game info page** with your screenshots and play history, a **screenshot album**, **Home widgets** on the top screen, a **Cover Flow** layout, **select several** games at once, a **setup wizard**, **Wi-Fi / Bluetooth / Do Not Disturb** switches and **mix-and-match themes**, plus menus with icons and richer top screens. Full list in the [changelog](CHANGELOG.md#330-console-update).
+
 ## New in 3.2: 20 small features
 
 Weather on the top screen, an **Up Next** queue, arrange your systems, console facts, tags and region badges, your own covers, **Play with...** another emulator, typo-tolerant search, weekly challenges, completion per system, a clock and brightness on Now Playing, and more. Full list in the [changelog](CHANGELOG.md#320-20-small-new-features).

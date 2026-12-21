@@ -57,14 +57,13 @@ class Ryzer(val ctx: MainActivity) {
     private var preview: Theme? = null
     /** The theme chosen by the user (or being previewed), before live effects. */
     val baseTheme get() = preview ?: withMix(theme)
-    private var mixKey = ""
+    private var mixedFrom: Theme? = null
     private var mixed: Theme? = null
 
     /** Mix-and-match (3.3): the theme with each part the user mixed in taken from another theme. */
     private fun withMix(t: Theme): Theme {
         if (cfg.themeMix.isEmpty()) return t
-        val key = "${System.identityHashCode(t)}|${cfg.themeMix}|${themes.size}"
-        if (key == mixKey) mixed?.let { return it }
+        if (mixedFrom === t) mixed?.let { return it }
         fun from(part: String) = themes[ThemeMix.source(part, cfg.themeMix, t.id, themes.keys)] ?: t
         val colors = t.colors.toMutableMap()
         from("colors").let { src -> for (k in Theme.COLOR_KEYS) colors[k] = src.c(k) }
@@ -78,7 +77,7 @@ class Ryzer(val ctx: MainActivity) {
         take("wallpaper", "wallpaper", "wallpaper_dim")
         take("sounds", "sounds")
         take("icons", "icon_shape")
-        return Theme(t.id + "+mix", t.name, colors, style, t.builtin, t.author).also { mixKey = key; mixed = it }
+        return Theme(t.id + "+mix", t.name, colors, style, t.builtin, t.author).also { mixedFrom = t; mixed = it }
     }
     private var frameTheme: Theme? = null
     /** The theme to draw with this frame: base theme plus RGB / system-colour effects. */
@@ -164,6 +163,7 @@ class Ryzer(val ctx: MainActivity) {
 
     /** Sound pack and icon shape can come from a theme (or a mix); menu sounds follow at once. */
     fun applyMixSideEffects() {
+        mixed = null; mixedFrom = null   // the mix changed: rebuild it
         val pack = (baseTheme.style["sounds"] as? String)?.takeIf { it in listOf("classic", "chiptune", "soft") } ?: cfg.soundPack
         sounds.setPack(pack)
     }

@@ -600,7 +600,11 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "3.2.1: on the AYN Thor and AYANEO Pocket DS the menus now sit on the small touch screen and the big banner on the top screen, like a 3DS (L3 / R3 swaps). Plus 120 fps menus.\n\n" +
+const val WHATS_NEW = "3.3, the Console update: a Paused card on Home (A resumes your game, START quits it), a two-screen launch animation, " +
+    "a game info page with your screenshots and play history (Options > Game info), a screenshot album (Tools), Home widgets on the top screen " +
+    "after 10 s idle, a Cover Flow layout and list view (SELECT in a game list), Select several in game options, a setup wizard, " +
+    "Wi-Fi / Bluetooth / Do Not Disturb in the quick menu (L + R), and mix-and-match themes (SELECT in Themes). Menus now have icons and headings.\n\n" +
+    "3.2.1: on the AYN Thor and AYANEO Pocket DS the menus now sit on the small touch screen and the big banner on the top screen, like a 3DS (L3 / R3 swaps). Plus 120 fps menus.\n\n" +
     "3.2 adds 20 small features: weather on the top screen, an Up Next queue, arranging your systems, console facts, " +
     "a low-battery alert while you play, starting with your last game, tags, region badges, your own covers, rescanning one system, " +
     "storage per system, Forgotten Favorites, Now Playing brightness and clock, Play with..., search inside a list, completion per system, " +

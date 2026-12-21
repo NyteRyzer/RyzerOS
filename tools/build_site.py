@@ -23,6 +23,12 @@ SITE = "https://nyteryzer.github.io/RyzerOS"
 GALLERY = [
     ("home", "Blades Home", "Continue tab, hero card on top"),
     ("home-system", "Every system, one tap away", "Power bars for size and progress"),
+    ("widgets", "Home widgets", "Clock, last played, a random pick and more (3.3)"),
+    ("coverflow", "Cover Flow layout", "A 3D shelf of covers (3.3)"),
+    ("info-shots", "Game info page", "Your screenshots of each game (3.3)"),
+    ("info-activity", "Play history per game", "14 days at a glance (3.3)"),
+    ("games-select", "Select several", "Favorite, tag or hide many at once (3.3)"),
+    ("wizard", "Setup wizard", "Ready to play in five steps (3.3)"),
     ("home-neon", "Collections", "Vaporwave theme + aurora live wallpaper"),
     ("system-icons", "Console icons", "27 systems, each with its own icon"),
     ("theme-circuit", "Cyberpunk theme", "New circuit-board background"),
