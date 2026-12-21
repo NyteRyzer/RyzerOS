@@ -123,3 +123,14 @@ class BulkSelection {
 object SetupRules {
     fun needsWizard(configExisted: Boolean, setupDone: Boolean): Boolean = !setupDone   // configExisted decides the loaded default (see Config)
 }
+
+/** How each quick toggle can work on this Android version: switch it directly, open the system panel, or ask first. */
+object QuickToggleMode {
+    fun wifi(sdk: Int): String = if (sdk <= 28) "direct" else "panel"
+    fun bluetooth(sdk: Int, hasConnectPermission: Boolean): String = when {
+        sdk >= 33 -> "settings"            // Android 13 no longer lets apps switch Bluetooth
+        sdk >= 31 -> if (hasConnectPermission) "direct" else "ask"
+        else -> "direct"
+    }
+    fun dnd(hasPolicyAccess: Boolean): String = if (hasPolicyAccess) "direct" else "ask"
+}

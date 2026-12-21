@@ -412,7 +412,12 @@ class QuickMenu(app: Ryzer) : Menu(app, "Quick menu", emptyList(), "Opened with 
             Item("Tools & games", select = { app.pop(); app.push(toolsMenu(app)) }),
             Item("Stopwatch & timer", select = { app.pop(); app.push(StopwatchTimer(app)) }),
             Item("Notifications", value = { "${Notifs.unread()} new" }, select = { app.pop(); app.push(NotificationsScreen(app)) }),
-            Item("Do not disturb", value = { if (app.cfg.notifDnd) "On" else "Off" }, change = { app.cfg.notifDnd = !app.cfg.notifDnd; app.cfg.save() }),
+            Item("Wi-Fi", "A or Left/Right switches it (newer Android opens the Wi-Fi panel instead).",
+                value = { QuickToggles.wifi(app)?.let { if (it) "On" else "Off" } ?: "?" }, change = { QuickToggles.toggleWifi(app) }),
+            Item("Bluetooth", "A or Left/Right switches it (Android 13 and newer open Bluetooth settings instead).",
+                value = { QuickToggles.bluetooth(app)?.let { if (it) "On" else "Off" } ?: "?" }, change = { QuickToggles.toggleBluetooth(app) }),
+            Item("Do not disturb", "Silences Ryzer's banners and, once you allow it, the whole device.",
+                value = { if (app.cfg.notifDnd) "On" else "Off" }, change = { QuickToggles.toggleDnd(app) }),
             Item("Wi-Fi settings", select = { settings(Settings.ACTION_WIFI_SETTINGS) }),
             Item("Bluetooth settings", select = { settings(Settings.ACTION_BLUETOOTH_SETTINGS) }),
             Item("Display settings", select = { settings(Settings.ACTION_DISPLAY_SETTINGS) }),
@@ -503,5 +508,62 @@ fun sortedSystems(app: Ryzer): List<GameSystem> {
             st.recent.indexOfFirst { k -> s.games.any { it.key == k } }.let { if (it < 0) Int.MAX_VALUE else it } }
         else -> if (app.cfg.systemOrder.isEmpty()) shown
             else ListOps.ordered(shown.map { it.id }, app.cfg.systemOrder).mapNotNull { id -> shown.firstOrNull { it.id == id } }
+    }
+}
+
+
+/** 3.3: Wi-Fi, Bluetooth and Do Not Disturb switches for the quick menu, as far as each Android version allows. */
+object QuickToggles {
+    private fun open(app: Ryzer, action: String) {
+        runCatching { app.ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { app.notify("Couldn't open the settings") }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun wifiManager(app: Ryzer) = app.ctx.applicationContext.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+
+    fun wifi(app: Ryzer): Boolean? = runCatching { wifiManager(app)?.isWifiEnabled }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    fun toggleWifi(app: Ryzer) {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        when (QuickToggleMode.wifi(sdk)) {
+            "direct" -> { val on = wifi(app) ?: return
+                if (runCatching { wifiManager(app)?.setWifiEnabled(!on) }.getOrNull() != true) open(app, Settings.ACTION_WIFI_SETTINGS) }
+            else -> open(app, "android.settings.panel.action.INTERNET_CONNECTIVITY")   // Settings.Panel, Android 10+
+        }
+    }
+
+    private fun btAdapter(app: Ryzer): android.bluetooth.BluetoothAdapter? =
+        runCatching { (app.ctx.getSystemService(android.content.Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager)?.adapter }.getOrNull()
+
+    private fun hasConnect(app: Ryzer) = android.os.Build.VERSION.SDK_INT < 31 ||
+        app.ctx.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun bluetooth(app: Ryzer): Boolean? = if (!hasConnect(app)) null else runCatching { btAdapter(app)?.isEnabled }.getOrNull()
+
+    @Suppress("DEPRECATION", "MissingPermission")
+    fun toggleBluetooth(app: Ryzer) {
+        when (QuickToggleMode.bluetooth(android.os.Build.VERSION.SDK_INT, hasConnect(app))) {
+            "direct" -> { val a = btAdapter(app) ?: return app.notify("No Bluetooth on this device")
+                val ok = runCatching { if (a.isEnabled) a.disable() else a.enable() }.getOrNull() == true
+                if (!ok) open(app, Settings.ACTION_BLUETOOTH_SETTINGS) }
+            "ask" -> app.ctx.requestPermissions(arrayOf("android.permission.BLUETOOTH_CONNECT"), 7)
+            else -> open(app, Settings.ACTION_BLUETOOTH_SETTINGS)
+        }
+    }
+
+    fun toggleDnd(app: Ryzer) {
+        val nm = app.ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val turnOn = !app.cfg.notifDnd
+        when (QuickToggleMode.dnd(nm.isNotificationPolicyAccessGranted)) {
+            "direct" -> runCatching { nm.setInterruptionFilter(if (turnOn) android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY else android.app.NotificationManager.INTERRUPTION_FILTER_ALL) }
+            else -> if (turnOn && !app.cfg.dndAsked) {   // ask once; Ryzer's own banners go quiet either way
+                app.cfg.dndAsked = true
+                app.notify("Allow Ryzer to use Do Not Disturb for the whole device")
+                open(app, Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            }
+        }
+        app.cfg.notifDnd = turnOn; app.cfg.save()
     }
 }

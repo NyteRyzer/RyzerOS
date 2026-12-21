@@ -1116,7 +1116,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (hasStorageAccess(this)) restart()
+        if (requestCode == 1 && hasStorageAccess(this)) restart()   // 7 = Bluetooth (quick menu): nothing to restart
     }
 
     fun requestStorage() {

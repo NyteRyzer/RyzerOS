@@ -13,6 +13,13 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Wi-Fi icon in the top bar -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 3.3 quick toggles: Wi-Fi on/off (Android 9 and older), Bluetooth on/off (Android 12 and older), Do Not Disturb -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Downloading game artwork (thumbnails.libretro.com / GitHub), only when artwork is fetched -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Installing Ryzer's own updates (Settings > Updates); Android still asks before the first one -->

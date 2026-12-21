@@ -93,6 +93,7 @@ class Config(private val file: File) {
     // 2.0
     var notifBanners = true
     var notifDnd = false
+    var dndAsked = false         // 3.3: asked once for device-wide Do Not Disturb access
     var notifOnPanel = true
     var ryzerNotices = true
     var swapKey = -1             // extra key code that swaps the screens (learned in settings); L3/R3 always work
@@ -194,7 +195,7 @@ class Config(private val file: File) {
         homeLayout = j.optString("homeLayout", homeLayout); bootStyle = j.optString("bootStyle", bootStyle)
         soundPack = j.optString("soundPack", soundPack); music = j.optBoolean("music", music)
         musicVolume = j.optInt("musicVolume", musicVolume); userName = j.optString("userName", userName)
-        notifBanners = j.optBoolean("notifBanners", notifBanners); notifDnd = j.optBoolean("notifDnd", notifDnd)
+        notifBanners = j.optBoolean("notifBanners", notifBanners); notifDnd = j.optBoolean("notifDnd", notifDnd); dndAsked = j.optBoolean("dndAsked", false)
         notifOnPanel = j.optBoolean("notifOnPanel", notifOnPanel); ryzerNotices = j.optBoolean("ryzerNotices", ryzerNotices)
         swapKey = j.optInt("swapKey", swapKey); live = j.optString("live", live); liveSpeed = j.optInt("liveSpeed", liveSpeed)
         iconRows = j.optInt("iconRows", iconRows); avatar = j.optString("avatar", avatar)
@@ -248,7 +249,7 @@ class Config(private val file: File) {
         put("artTint", artTint); put("systemAccent", systemAccent); put("rgb", rgb); put("nightLight", nightLight); put("glass", glass)
         put("homeLayout", homeLayout); put("bootStyle", bootStyle); put("soundPack", soundPack); put("music", music)
         put("musicVolume", musicVolume); put("userName", userName)
-        put("notifBanners", notifBanners); put("notifDnd", notifDnd); put("notifOnPanel", notifOnPanel); put("ryzerNotices", ryzerNotices)
+        put("notifBanners", notifBanners); put("notifDnd", notifDnd); put("dndAsked", dndAsked); put("notifOnPanel", notifOnPanel); put("ryzerNotices", ryzerNotices)
         put("swapKey", swapKey); put("live", live); put("liveSpeed", liveSpeed); put("iconRows", iconRows); put("avatar", avatar); put("uiVersion", 3)
         put("launchAnim", launchAnim); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
