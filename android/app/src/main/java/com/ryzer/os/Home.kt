@@ -47,6 +47,54 @@ fun drawIcon(c: Canvas, kind: String, cx: Float, cy: Float, s: Float, color: Int
             G.line(c, cx - s * 0.5f, cy, cx - s * 0.1f, cy + s * 0.35f, color, 4f); G.line(c, cx - s * 0.1f, cy + s * 0.35f, cx + s * 0.6f, cy - s * 0.35f, color, 4f) }
         "tools" -> { G.line(c, cx - s * 0.7f, cy + s * 0.7f, cx + s * 0.4f, cy - s * 0.4f, color, 7f); G.ring(c, cx + s * 0.5f, cy - s * 0.5f, s * 0.4f, color, 4f) }
         "collection" -> for (i in 0 until 3) G.outline(c, RectF(cx - s + i * 6, cy - s * 0.7f + i * 6, cx + s * 0.6f + i * 6, cy + s * 0.5f + i * 6), color, 3f, 4f)
+        // 3.3 menu glyphs
+        "star" -> drawIcon(c, "favorites", cx, cy, s, color)
+        "gear" -> drawIcon(c, "settings", cx, cy, s, color)
+        "palette" -> drawIcon(c, "themes", cx, cy, s, color)
+        "chart" -> drawIcon(c, "stats", cx, cy, s, color)
+        "grid" -> drawIcon(c, "apps", cx, cy, s, color)
+        "wifi" -> { val w = max(2f, s * 0.22f)
+            for (k in 1..3) { val rr = s * 0.4f * k; c.drawArc(RectF(cx - rr, cy + s * 0.6f - rr, cx + rr, cy + s * 0.6f + rr), 225f, 90f, false, G.strokePaint(color, w)) }
+            G.circle(c, cx, cy + s * 0.6f, w, color) }
+        "bluetooth" -> { val w = max(2f, s * 0.2f); val p = Path()
+            p.moveTo(cx - s * 0.5f, cy - s * 0.45f); p.lineTo(cx + s * 0.45f, cy + s * 0.45f); p.lineTo(cx, cy + s * 0.9f); p.lineTo(cx, cy - s * 0.9f)
+            p.lineTo(cx + s * 0.45f, cy - s * 0.45f); p.lineTo(cx - s * 0.5f, cy + s * 0.45f); G.path(c, p, color, filled = false, w = w) }
+        "moon" -> { val p = Path(); p.addCircle(cx, cy, s * 0.85f, Path.Direction.CW)
+            val cut = Path(); cut.addCircle(cx + s * 0.45f, cy - s * 0.3f, s * 0.7f, Path.Direction.CW); p.op(cut, Path.Op.DIFFERENCE); G.path(c, p, color) }
+        "sun" -> { G.circle(c, cx, cy, s * 0.45f, color)
+            for (k in 0 until 8) { val a = Math.toRadians(k * 45.0); G.line(c, cx + s * 0.65f * cos(a).toFloat(), cy + s * 0.65f * sin(a).toFloat(),
+                cx + s * cos(a).toFloat(), cy + s * sin(a).toFloat(), color, max(2f, s * 0.15f)) } }
+        "controller" -> { val r = RectF(cx - s, cy - s * 0.5f, cx + s, cy + s * 0.55f); G.rect(c, r, color, s * 0.45f)
+            val ink = 0xFF000000.toInt(); G.rect(c, RectF(cx - s * 0.7f, cy - s * 0.08f, cx - s * 0.25f, cy + s * 0.08f), ink)
+            G.rect(c, RectF(cx - s * 0.55f, cy - s * 0.23f, cx - s * 0.4f, cy + s * 0.23f), ink)
+            G.circle(c, cx + s * 0.45f, cy - s * 0.1f, s * 0.11f, ink); G.circle(c, cx + s * 0.65f, cy + s * 0.1f, s * 0.11f, ink) }
+        "folder" -> { val p = Path(); p.moveTo(cx - s, cy - s * 0.6f); p.lineTo(cx - s * 0.2f, cy - s * 0.6f); p.lineTo(cx, cy - s * 0.35f)
+            p.lineTo(cx + s, cy - s * 0.35f); p.lineTo(cx + s, cy + s * 0.7f); p.lineTo(cx - s, cy + s * 0.7f); p.close(); G.path(c, p, color) }
+        "bell" -> { val p = Path(); p.moveTo(cx - s * 0.75f, cy + s * 0.5f); p.quadTo(cx - s * 0.6f, cy - s * 0.9f, cx, cy - s * 0.85f)
+            p.quadTo(cx + s * 0.6f, cy - s * 0.9f, cx + s * 0.75f, cy + s * 0.5f); p.close(); G.path(c, p, color); G.circle(c, cx, cy + s * 0.72f, s * 0.2f, color) }
+        "info" -> { G.ring(c, cx, cy, s, color, max(2f, s * 0.18f)); G.circle(c, cx, cy - s * 0.45f, s * 0.13f, color)
+            G.line(c, cx, cy - s * 0.15f, cx, cy + s * 0.55f, color, max(2f, s * 0.22f)) }
+        "camera" -> { G.rect(c, RectF(cx - s, cy - s * 0.5f, cx + s, cy + s * 0.7f), color, s * 0.2f)
+            G.rect(c, RectF(cx - s * 0.35f, cy - s * 0.75f, cx + s * 0.35f, cy - s * 0.4f), color, 2f); G.circle(c, cx, cy + s * 0.1f, s * 0.38f, 0xFF000000.toInt()) }
+        "music" -> { G.circle(c, cx - s * 0.45f, cy + s * 0.55f, s * 0.3f, color); G.circle(c, cx + s * 0.55f, cy + s * 0.4f, s * 0.3f, color)
+            val w = max(2f, s * 0.18f); G.line(c, cx - s * 0.17f, cy + s * 0.55f, cx - s * 0.17f, cy - s * 0.7f, color, w)
+            G.line(c, cx + s * 0.83f, cy + s * 0.4f, cx + s * 0.83f, cy - s * 0.85f, color, w); G.line(c, cx - s * 0.17f, cy - s * 0.7f, cx + s * 0.83f, cy - s * 0.85f, color, w * 1.6f) }
+        "volume" -> { val p = Path(); p.moveTo(cx - s, cy - s * 0.3f); p.lineTo(cx - s * 0.5f, cy - s * 0.3f); p.lineTo(cx, cy - s * 0.8f)
+            p.lineTo(cx, cy + s * 0.8f); p.lineTo(cx - s * 0.5f, cy + s * 0.3f); p.lineTo(cx - s, cy + s * 0.3f); p.close(); G.path(c, p, color)
+            c.drawArc(RectF(cx - s * 0.2f, cy - s * 0.6f, cx + s * 0.8f, cy + s * 0.6f), -50f, 100f, false, G.strokePaint(color, max(2f, s * 0.15f))) }
+        "power" -> { val w = max(2f, s * 0.2f); c.drawArc(RectF(cx - s * 0.8f, cy - s * 0.7f, cx + s * 0.8f, cy + s * 0.9f), -60f, 300f, false, G.strokePaint(color, w))
+            G.line(c, cx, cy - s, cx, cy, color, w) }
+        "display" -> { G.outline(c, RectF(cx - s, cy - s * 0.65f, cx + s, cy + s * 0.45f), color, max(2f, s * 0.18f), 3f)
+            G.line(c, cx - s * 0.4f, cy + s * 0.8f, cx + s * 0.4f, cy + s * 0.8f, color, max(2f, s * 0.18f)) }
+        "battery" -> { G.outline(c, RectF(cx - s, cy - s * 0.45f, cx + s * 0.75f, cy + s * 0.45f), color, max(2f, s * 0.15f), 3f)
+            G.rect(c, RectF(cx + s * 0.8f, cy - s * 0.2f, cx + s, cy + s * 0.2f), color); G.rect(c, RectF(cx - s * 0.8f, cy - s * 0.27f, cx + s * 0.2f, cy + s * 0.27f), color) }
+        "person" -> { G.circle(c, cx, cy - s * 0.4f, s * 0.42f, color); val p = Path(); p.addArc(RectF(cx - s * 0.85f, cy + s * 0.1f, cx + s * 0.85f, cy + s * 1.5f), 180f, 180f); G.path(c, p, color) }
+        "home" -> { val p = Path(); p.moveTo(cx, cy - s); p.lineTo(cx + s, cy); p.lineTo(cx + s * 0.65f, cy); p.lineTo(cx + s * 0.65f, cy + s * 0.8f)
+            p.lineTo(cx - s * 0.65f, cy + s * 0.8f); p.lineTo(cx - s * 0.65f, cy); p.lineTo(cx - s, cy); p.close(); G.path(c, p, color) }
+        "clock" -> drawIcon(c, "recent", cx, cy, s, color)
+        "refresh" -> { val w = max(2f, s * 0.2f); c.drawArc(RectF(cx - s * 0.8f, cy - s * 0.8f, cx + s * 0.8f, cy + s * 0.8f), 30f, 290f, false, G.strokePaint(color, w))
+            val p = Path(); p.moveTo(cx + s * 0.95f, cy - s * 0.15f); p.lineTo(cx + s * 0.4f, cy - s * 0.25f); p.lineTo(cx + s * 0.8f, cy - s * 0.75f); p.close(); G.path(c, p, color) }
+        "brightness" -> drawIcon(c, "sun", cx, cy, s, color)
     }
 }
 
@@ -364,7 +412,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     private var games = listOf<Game>()
     private var sel = 0
     private var offset = 0
-    private val rowH = 34f
+    private val rowH = 46f   // 3.3: room for a cover thumbnail
     private var cols = 4
     private val collection = source?.takeIf { it.startsWith("collection:") }?.removePrefix("collection:")
     /** Show only games with this tag (list options > Tag); not saved. */
@@ -627,14 +675,17 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
             else if (Skin.blades) Skin.parallelogram(c, RectF(r.left - 5, r.top, r.right + 5, r.bottom), withAlpha(th.c("panel"), 0.5f * G.panelAlpha), 10f)
             app.hit(r) { if (sel == i) handle("a") else sel = i }
             if (bulk != null) tick(c, r.left + 4, r.top + (r.height() - 20) / 2, g.key)
-            else if (st.isFavorite(g.key)) G.text(c, "*", r.left + 12, r.top + 4, 30f, th.c("warn"), isBold = true)
+            else if (st.isFavorite(g.key)) G.text(c, "*", r.left + 12, r.top + 9, 30f, th.c("warn"), isBold = true)
+            val thumb = RectF(r.left + 30, r.top + 1, r.left + 62, r.bottom - 1)
+            G.image(g.image())?.let { G.drawImageFit(c, it, thumb) } ?: SystemIcons.draw(c, g.system.id, g.system.color, RectF(thumb).apply { inset(2f, 6f) })
+            val tx = thumb.right + 10
             val label = (if (system != null) app.title(g) else "${app.title(g)}  [${g.system.short}]") + if (g.key in st.hidden) "  (hidden)" else ""
             val right = (if (app.cfg.newBadges && st.isNew(g.key)) "NEW  " else "") + (st.ratings[g.key]?.let { "★$it" } ?: "")
-            if (s && Skin.blades) Skin.text(c, label, r.left + 28, r.top + 4, 25f, th.c("text"), maxW = r.width() - 80)
-            else G.text(c, label, r.left + 28, r.top + 6, 23f, if (s) th.c("text") else th.c("text_dim"), maxW = r.width() - 80, theme = th)
+            if (s) Skin.text(c, label, tx, r.top + 9, 25f, th.c("text"), maxW = r.right - tx - 90)
+            else G.text(c, label, tx, r.top + 11, 23f, th.c("text_dim"), maxW = r.right - tx - 90, theme = th)
             var rx = r.right - 10
-            if (right.isNotEmpty()) rx = G.text(c, right, rx, r.top + 7, 19f, th.c("warn"), align = 'r').left - 8
-            g.region?.let { G.text(c, it, rx, r.top + 8, 16f, th.c("text_dim"), align = 'r') }
+            if (right.isNotEmpty()) rx = G.text(c, right, rx, r.top + 12, 19f, th.c("warn"), align = 'r').left - 8
+            g.region?.let { G.text(c, it, rx, r.top + 13, 16f, th.c("text_dim"), align = 'r') }
         }
         G.scrollbar(c, th, RectF(listW + 18, top, listW + 23, top + visible * rowH - 4), offset, visible, games.size)
         G.text(c, "${sel + 1}/${games.size}", listW + 10, h - 62, 18f, th.c("text_dim"), align = 'r')

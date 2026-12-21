@@ -95,6 +95,7 @@ class Ryzer(val ctx: MainActivity) {
     var scanning = false
     private var toastMsg = ""
     private var toastUntil = 0L
+    private var toastAt = 0L
     val sounds = Sounds(cfg.sound, cfg.volume, cfg.soundPack)
     val music = MenuMusic(this)
     private val particles = Particles()
@@ -425,6 +426,7 @@ class Ryzer(val ctx: MainActivity) {
     }
 
     fun notify(msg: String, seconds: Float = 2.2f) {
+        if (toastMsg != msg || SystemClock.uptimeMillis() > toastUntil) toastAt = SystemClock.uptimeMillis()
         toastMsg = msg; toastUntil = SystemClock.uptimeMillis() + (seconds * 1000).toLong(); ctx.redraw()
     }
 
@@ -640,7 +642,11 @@ class Ryzer(val ctx: MainActivity) {
             }
             G.hints(c, th, scr.hints(), w, h) { r, action -> hit(r) { handle(action) } }
             val now = SystemClock.uptimeMillis()
-            if (now < toastUntil) G.toast(c, th, toastMsg, ((toastUntil - now) / 330f).coerceAtMost(1f), w, h)
+            if (now < toastUntil) {   // 3.3: slides up 150 ms in, down 150 ms out
+                val inP = ((now - toastAt) / 150f).coerceIn(0f, 1f); val outP = ((toastUntil - now) / 150f).coerceIn(0f, 1f)
+                val rise = if (animationsOn) (1 - minOf(inP, outP)) * 28f else 0f
+                G.toast(c, th, toastMsg, ((toastUntil - now) / 330f).coerceAtMost(1f), w, h, rise)
+            }
             Notifs.drawBanner(c, this, th, w)
             if (scanning) G.text(c, "Scanning...", w - 16, 46f, 18f, th.c("accent"), align = 'r')
             else if (Scraper.running && scr !is ScrapeScreen) G.text(c, "Artwork ${Scraper.checked}/${Scraper.total}", w - 16, 46f, 18f, th.c("accent"), align = 'r')

@@ -126,7 +126,7 @@ object Notifs {
         if (!app.cfg.notifBanners || app.cfg.notifDnd) return
         val age = SystemClock.uptimeMillis() - bannerAt
         if (age > 4500) return
-        val slide = when { age < 250 -> age / 250f; age > 4200 -> (4500 - age) / 300f; else -> 1f }
+        val slide = when { !app.animationsOn -> 1f; age < 150 -> age / 150f; age > 4350 -> (4500 - age) / 150f; else -> 1f }
         val top = -60 + 66 * slide
         val r = RectF(w * 0.12f, top, w * 0.88f, top + 56)
         G.rect(c, r, withAlpha(th.c("panel"), 0.96f), 14f)
@@ -161,6 +161,17 @@ class NotificationsScreen(app: Ryzer) : Screen(app) {
     private var offset = 0
 
     override fun onResume() { sel = sel.coerceIn(0, maxOf(0, Notifs.list.size - 1)) }
+
+    /** 3.3: the highlighted notification in full on the top screen. */
+    override fun drawTop(c: Canvas, w: Float, h: Float) {
+        val n = Notifs.list.getOrNull(sel) ?: return app.drawDefaultTop(c, w, h)
+        G.topBar(c, app, th, n.app, w)
+        Skin.text(c, n.title, 30f, 64f, 34f, th.c("text"), maxW = w - 60)
+        G.text(c, agoText(n.time), w - 30, 110f, 18f, th.c("text_dim"), align = 'r')
+        G.wrap(n.text, 24f, w - 60).take(((h - 190) / 30).toInt().coerceAtLeast(1)).forEachIndexed { k, l ->
+            G.text(c, l, 30f, 140f + k * 30, 24f, th.c("text"), theme = th) }
+        G.text(c, "A: open   X: dismiss", w / 2, h - 40, 18f, th.c("text_dim"), align = 'c')
+    }
 
     override fun handle(a: String) {
         val list = Notifs.list

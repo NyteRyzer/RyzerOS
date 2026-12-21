@@ -220,6 +220,25 @@ class StatsScreen(app: Ryzer) : Screen(app) {
     }
 
     override fun hints() = listOf("L/R" to "Page", "B" to "Back")
+
+    /** 3.3: the last 30 days of play as bars on the top screen. */
+    override fun drawTop(c: Canvas, w: Float, h: Float) {
+        G.topBar(c, app, th, "Last 30 days", w)
+        val days = (29 downTo 0).map { app.state.daily[today(-it)] ?: 0L }
+        val best = days.maxOrNull()?.coerceAtLeast(60) ?: 60
+        val left = 30f; val right = w - 30; val bottom = h - 70; val top = 110f
+        val bw = (right - left) / days.size
+        days.forEachIndexed { i, secs ->
+            val bh = (bottom - top) * secs / best
+            val r = RectF(left + i * bw + 2, bottom - bh.coerceAtLeast(2f), left + (i + 1) * bw - 2, bottom)
+            G.rect(c, r, if (i == days.size - 1) th.c("accent") else withAlpha(th.c("accent"), if (secs > 0) 0.6f else 0.15f), 3f)
+        }
+        G.line(c, left, bottom + 2, right, bottom + 2, th.c("panel_border"))
+        G.text(c, "30 days ago", left, bottom + 10, 16f, th.c("text_dim"))
+        G.text(c, "Today", right, bottom + 10, 16f, th.c("text_dim"), align = 'r')
+        Skin.text(c, formatDuration(days.sum()), left, 58f, 34f, th.c("text"))
+        G.text(c, "Best day: ${formatDuration(best)}", right, 68f, 19f, th.c("text_dim"), align = 'r')
+    }
 }
 
 // ----- Library tools -------------------------------------------------------------
@@ -385,6 +404,24 @@ class Screensaver(app: Ryzer) : Screen(app) {
 // ----- Quick menu (L + R) -------------------------------------------------------------
 
 class QuickMenu(app: Ryzer) : Menu(app, "Quick menu", emptyList(), "Opened with L + R from anywhere") {
+    /** 3.3: battery, time and free storage on the top screen; the highlighted row underneath. */
+    override fun drawTop(c: Canvas, w: Float, h: Float) {
+        G.topBar(c, app, th, "Quick menu", w)
+        val (pct, charging) = app.battery()
+        Skin.text(c, TimeText.clock(h24 = app.cfg.clock24), w / 2, 56f, 64f, th.c("text"), align = 'c')
+        val free = runCatching { android.os.StatFs(app.home.path).let { it.availableBytes } }.getOrDefault(-1L)
+        val bits = listOfNotNull(if (pct >= 0) "Battery $pct%" + if (charging) " (charging)" else "" else null,
+            if (free >= 0) "%.1f GB free".format(free / 1e9) else null)
+        G.text(c, bits.joinToString("   ·   "), w / 2, 134f, 22f, th.c("text_dim"), align = 'c')
+        if (pct >= 0) Skin.segments(c, w * 0.3f, 168f, w * 0.4f, 10f, SkinMath.segmentsOn(pct.toDouble(), 100.0), 16,
+            if (pct <= 15) th.c("bad") else th.c("good"), withAlpha(th.c("text_dim"), 0.25f))
+        current()?.takeIf { !it.header }?.let {
+            it.glyph?.let { g -> drawIcon(c, g, w / 2, h / 2 + 50, 26f, th.c("accent")) }
+            Skin.text(c, it.label.uppercase(), w / 2, h / 2 + 90, 32f, th.c("text"), align = 'c', maxW = w - 40)
+            it.value?.invoke()?.let { v -> G.text(c, v, w / 2, h / 2 + 132, 24f, th.c("accent"), align = 'c') }
+        }
+    }
+
     private val audio = app.ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var brightness = 1f
 
@@ -425,7 +462,11 @@ class QuickMenu(app: Ryzer) : Menu(app, "Quick menu", emptyList(), "Opened with 
             Item("Rescan games", select = { app.rescan { app.notify("Found ${app.allGames().size} games") } }),
             Item("Random game", select = { app.pop(); app.openRandom() }),
             Item("Go home", select = { app.goHome() }),
-        )
+        ).styled(mapOf("Volume" to "volume", "Mute" to "volume", "Menu brightness" to "brightness", "Battery" to "battery", "Swap screens" to "display",
+            "Take a screenshot" to "camera", "Tools & games" to "tools", "Stopwatch & timer" to "clock", "Notifications" to "bell", "Wi-Fi" to "wifi",
+            "Bluetooth" to "bluetooth", "Do not disturb" to "moon", "Wi-Fi settings" to "wifi", "Bluetooth settings" to "bluetooth",
+            "Display settings" to "display", "Free memory" to "power", "Rescan games" to "refresh", "Random game" to "random", "Go home" to "home"),
+            mapOf("Volume" to "Sound & screen", "Swap screens" to "Shortcuts", "Wi-Fi" to "Connections", "Free memory" to "System"))
     }
 }
 

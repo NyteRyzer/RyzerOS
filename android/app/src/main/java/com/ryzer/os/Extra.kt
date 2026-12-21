@@ -106,6 +106,19 @@ class ThemePicker(app: Ryzer) : Screen(app) {
     }
 
     override fun hints() = listOf("SELECT" to "Mix", "START" to "Photo", "Y" to "Delete", "X" to "Studio", "A" to "Apply")
+
+    /** 3.3: a big preview of the highlighted theme on the top screen. */
+    override fun drawTop(c: Canvas, w: Float, h: Float) {
+        val t = list.getOrNull(sel) ?: return app.drawDefaultTop(c, w, h)
+        G.topBar(c, app, th, "Themes", w)
+        val pw = min(w - 80, (h - 170) * 1.6f)
+        val r = RectF(w / 2 - pw / 2, 60f, w / 2 + pw / 2, 60f + pw / 1.6f)
+        miniPreview(c, r, t)
+        Skin.text(c, t.name.uppercase(), w / 2, r.bottom + 14, 34f, th.c("text"), align = 'c', maxW = w - 40)
+        val pattern = (t.style["background"] as? String ?: "").replaceFirstChar { it.uppercase() }
+        G.text(c, listOf(pattern, if (t.builtin) "Built in" else "By ${t.author}").filter { it.isNotEmpty() }.joinToString("  ·  "),
+            w / 2, r.bottom + 56, 20f, th.c("text_dim"), align = 'c')
+    }
 }
 
 // ----- Settings -----------------------------------------------------------------
@@ -244,7 +257,11 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("Show / hide systems", "Choose which systems appear on Home.", select = { app.push(Menu(app, "Systems on Home", app.systems.map { s ->
             Item(s.name, value = { if (s.id in cfg.hiddenSystems) "Hidden" else "Shown" }, change = {
                 if (!cfg.hiddenSystems.remove(s.id)) cfg.hiddenSystems.add(s.id); cfg.save() }) })) }),
-    )) }
+    ).styled(mapOf("Interface style" to "grid", "Make a theme from a photo" to "camera", "Your name" to "person", "Home layout" to "home",
+        "Top screen & widgets" to "display", "Live wallpaper" to "sun", "Night light" to "moon", "Boot animation style" to "power",
+        "Interface size" to "display", "Font" to "info", "Wallpaper" to "camera", "Theme mode" to "palette", "Day / night themes" to "moon"),
+        mapOf("Interface style" to "Style", "Home layout" to "Home", "Live wallpaper" to "Wallpaper & effects", "Boot animation style" to "Startup",
+            "Interface size" to "Text & size", "Theme mode" to "Theme schedule", "Home system order" to "Systems"))) }
 
     val sound = { Menu(app, "Sound & music", listOf(
         toggle("Menu sounds", get = { cfg.sound }) { cfg.sound = it; app.sounds.enabled = it },
@@ -347,7 +364,13 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("About Ryzer OS", select = { app.push(Message(app, "About", "Ryzer OS ${BuildInfo.version} for Android\n${BuildInfo.device}\n\n" +
             "Games: ${app.systems.sumOf { it.games.size }}   Themes: ${app.themes.size}\nPlay time: ${formatDuration(app.state.total())}\n" +
             "Data folder: ${app.home}\n\nThemes, systems.json and emulators.json in the data folder are plain JSON you can edit.")) }),
-    ))
+    ).styled(mapOf("Personalize" to "palette", "Notifications" to "bell", "Emulators" to "controller", "Library" to "folder",
+        "Display & dual screen" to "display", "Look & feel" to "grid", "Play stats" to "chart", "Goals & reminders" to "star",
+        "Tools & games" to "tools", "Performance" to "power", "Themes" to "palette", "Sound & music" to "music", "Controls" to "controller",
+        "Set as home screen" to "home", "Kid mode" to "person", "Back up settings" to "folder", "Restore latest backup" to "refresh",
+        "System info" to "info", "Emulator setup help" to "info", "Updates" to "refresh", "About Ryzer OS" to "info"),
+        mapOf("Personalize" to "Make it yours", "Emulators" to "Games", "Display & dual screen" to "Screen", "Play stats" to "Play",
+            "Performance" to "System", "Back up settings" to "Your data", "System info" to "Help & updates")))
 }
 
 const val SETUP_HELP = "1. Put games in a ROMs folder, one folder per system: ROMs/3ds, ROMs/gc, ROMs/ps2, ROMs/nds, ROMs/switch...\n" +

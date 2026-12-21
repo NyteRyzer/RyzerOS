@@ -186,6 +186,9 @@ object G {
         c.drawRoundRect(r, radius, radius, stroke)
     }
 
+    /** The shared outline paint set to [color] and [width] (for arcs and other shapes G has no helper for). */
+    fun strokePaint(color: Int, width: Float): Paint { stroke.color = color; stroke.strokeWidth = width; return stroke }
+
     fun circle(c: Canvas, x: Float, y: Float, r: Float, color: Int) { fill.color = color; fill.shader = null; c.drawCircle(x, y, r, fill) }
     fun ring(c: Canvas, x: Float, y: Float, r: Float, color: Int, w: Float) { stroke.color = color; stroke.strokeWidth = w; c.drawCircle(x, y, r, stroke) }
     fun line(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, color: Int, w: Float = 1f) {
@@ -468,8 +471,9 @@ object G {
         }
     }
 
-    fun toast(c: Canvas, th: Theme, msg: String, alpha: Float, w: Float, h: Float) {
+    fun toast(c: Canvas, th: Theme, msg: String, alpha: Float, w: Float, h: Float, rise: Float = 0f) {
         val tw = min(w - 40, measure(msg, 22f) + 32)
+        if (rise != 0f) { c.save(); c.translate(0f, rise); toast(c, th, msg, alpha, w, h); c.restore(); return }
         if (Skin.blades) {
             val r = RectF(w / 2 - tw / 2, h - 86, w / 2 + tw / 2, h - 46)
             Skin.parallelogram(c, RectF(r.left - 8, r.top, r.right + 8, r.bottom), withAlpha(th.c("panel"), 0.94f * alpha), 12f)

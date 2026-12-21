@@ -580,7 +580,11 @@ fun toolsMenu(app: Ryzer) = Menu(app, "Tools", listOf(
         change = { d -> setSystemBrightness(app, d) }),
     Item("Help & tips", select = { app.push(Message(app, "Help & tips", HELP_TEXT)) }),
     Item("What's new", select = { app.push(Message(app, "What's new in Ryzer OS ${BuildInfo.version}", WHATS_NEW)) }),
-))
+).styled(mapOf("Game Roulette" to "random", "Snake" to "controller", "2048" to "grid", "Play calendar" to "clock", "Ryzer Wrapped" to "star",
+    "System icons" to "controller", "Screenshot album" to "camera", "Export library (CSV)" to "folder", "Share my stats" to "chart",
+    "Take a screenshot" to "camera", "Stopwatch & timer" to "clock", "Controller test" to "controller", "Battery" to "battery",
+    "System brightness" to "brightness", "Help & tips" to "info", "What's new" to "star"),
+    mapOf("Game Roulette" to "Play", "Play calendar" to "Your games", "Take a screenshot" to "Utilities", "Help & tips" to "Help")))
 
 fun systemBrightness(app: Ryzer): Int = runCatching { Settings.System.getInt(app.ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS) }.getOrDefault(128)
 

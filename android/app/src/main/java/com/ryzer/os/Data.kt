@@ -109,7 +109,7 @@ class Config(private val file: File) {
     var iconShape = "rounded"    // 3DS home icons: rounded | circle | square | hexagon
     var bedtime = -1             // hour (0-23) for a bedtime reminder, -1 = off
     var bootMessage = ""         // custom text on the boot screen
-    var seasonal = true          // snow in winter, petals in spring...
+    var seasonal = false         // snow in winter, petals in spring... (3.3: off for new installs; saved configs keep theirs)
     var photoFrame = false       // screensaver shows pictures from RyzerOS/photos
     var resumePrompt = true      // "continue playing X?" at startup
     val hiddenTiles = mutableSetOf<String>()   // Home tiles switched off in the tile editor

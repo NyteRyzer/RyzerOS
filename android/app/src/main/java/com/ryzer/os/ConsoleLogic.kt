@@ -141,3 +141,18 @@ object ThemeMix {
     fun source(part: String, mix: Map<String, String>, current: String, available: Set<String>): String =
         mix[part]?.takeIf { it in available } ?: current
 }
+
+/** Up/down in menus with section headers (3.3): headers are skipped, and the list wraps round. */
+object MenuNav {
+    fun next(isHeader: List<Boolean>, from: Int, dir: Int): Int {
+        val n = isHeader.size
+        if (n == 0) return from
+        var i = from
+        repeat(n) {
+            i = ((i + dir) % n + n) % n
+            if (!isHeader[i]) return i
+        }
+        return from
+    }
+    fun first(isHeader: List<Boolean>): Int = isHeader.indexOfFirst { !it }.coerceAtLeast(0)
+}

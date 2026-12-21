@@ -30,6 +30,20 @@ class Item(
     var stripe: Int? = null
     /** A system: the row shows that console's icon before its label (the Emulators list). */
     var icon: GameSystem? = null
+    /** 3.3: a small drawn icon before the label (a drawIcon kind: wifi, moon, palette, gear...). */
+    var glyph: String? = null
+    /** 3.3: a section label; drawn as a heading and skipped by up/down. */
+    var header = false
+}
+
+fun Item.glyph(kind: String) = apply { glyph = kind }
+fun header(label: String) = Item(label).apply { header = true }
+
+/** 3.3: glyphs by row label, and section headings inserted before the labelled rows. */
+fun List<Item>.styled(glyphs: Map<String, String>, headers: Map<String, String> = emptyMap()): List<Item> {
+    val out = ArrayList<Item>(size + headers.size)
+    for (i in this) { headers[i.label]?.let { out += header(it) }; glyphs[i.label]?.let { i.glyph = it }; out += i }
+    return out
 }
 
 open class Menu(app: Ryzer, override val title: String, var items: List<Item>, private val subtitle: String = "") : Screen(app) {
@@ -45,10 +59,13 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
     override fun handle(a: String) {
         val s = app.sounds
         when (a) {
-            "up", "down" -> if (items.isNotEmpty()) { sel = (sel + (if (a == "down") 1 else -1) + items.size) % items.size; s.play("move") }
-            "l", "r" -> if (items.isNotEmpty()) { sel = (sel + if (a == "r") 8 else -8).coerceIn(0, items.size - 1); s.play("move") }
+            "up", "down" -> if (items.isNotEmpty()) { sel = MenuNav.next(items.map { it.header }, sel, if (a == "down") 1 else -1); s.play("move") }
+            "l", "r" -> if (items.isNotEmpty()) {
+                sel = (sel + if (a == "r") 8 else -8).coerceIn(0, items.size - 1)
+                if (items[sel].header) sel = MenuNav.next(items.map { it.header }, sel, if (a == "r") 1 else -1)
+                s.play("move") }
             "left", "right" -> current()?.change?.let { it(if (a == "right") 1 else -1); s.play("move") }
-            "a" -> current()?.let { it ->
+            "a" -> current()?.takeIf { !it.header }?.let { it ->
                 if (it.select != null) { s.play("select"); it.select.invoke() }
                 else it.change?.let { ch -> ch(1); s.play("move") }
             }
@@ -57,6 +74,7 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
+        if (items.getOrNull(sel)?.header == true) sel = MenuNav.next(items.map { it.header }, sel, 1)
         G.topBar(c, app, th, title, w)
         var top = 52f
         if (subtitle.isNotEmpty()) { G.text(c, subtitle, 20f, top, 20f, th.c("text_dim"), maxW = w - 40, theme = th); top += 26 }
@@ -69,6 +87,11 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
             val y = top + (i - offset) * rowH
             val selected = i == sel
             val blades = Skin.blades
+            if (it.header) {
+                Skin.text(c, it.label.uppercase(), 24f, y + 16, 17f, th.c("accent"))
+                G.line(c, 24f, y + 40, lw - 40, y + 40, withAlpha(th.c("panel_border"), 0.6f))
+                continue
+            }
             val r = if (blades) RectF(if (selected) 12f else 20f, y, lw - (if (selected) 36f else 28f), y + 44f)
                 else RectF(16f, y, lw - 28, y + rowH - 6)
             G.panel(c, r, th, selected)
@@ -76,7 +99,7 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
             val col = if (selected) th.c("text") else mix(th.c("text"), th.c("text_dim"), 0.4f)
             val iconW = it.icon?.let { s ->
                 SystemIcons.draw(c, s.id, s.color, RectF(r.left + 12, r.top + 4, r.left + 12 + (r.height() - 8), r.bottom - 4)); r.height()
-            } ?: 0f
+            } ?: it.glyph?.let { g -> drawIcon(c, g, r.left + 30, r.centerY(), 9f, if (selected) th.c("accent") else col); 30f } ?: 0f
             if (blades) {
                 (it.stripe ?: it.colorKey?.let { k -> th.c(k) })?.let { sc ->
                     val k = SkinMath.skewFor(r.height())   // same lean as the row, 8 px wide along its left edge
@@ -104,11 +127,23 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
 
     override fun drawTop(c: Canvas, w: Float, h: Float) {
         G.topBar(c, app, th, title, w)
-        current()?.let {
-            if (Skin.blades) Skin.text(c, it.label.uppercase(), w / 2, h / 2 - 44, 46f, th.c("text"), align = 'c', maxW = w - 40)
-            else G.text(c, it.label, w / 2, h / 2 - 40, 40f, th.c("text"), align = 'c', isBold = true, maxW = w - 40)
+        current()?.takeIf { !it.header }?.let {
+            // 3.3: the highlighted row's icon large, its label, its current value and its help
+            var y = h / 2 - 60
+            val g = it.glyph
+            val sys = it.icon
+            if (g != null || sys != null) {
+                y = h / 2 - 20
+                if (sys != null) SystemIcons.draw(c, sys.id, sys.color, RectF(w / 2 - 44, y - 150, w / 2 + 44, y - 62))
+                else drawIcon(c, g!!, w / 2, y - 100, 34f, th.c("accent"))
+            }
+            if (Skin.blades) Skin.text(c, it.label.uppercase(), w / 2, y, 46f, th.c("text"), align = 'c', maxW = w - 40)
+            else G.text(c, it.label, w / 2, y + 4, 40f, th.c("text"), align = 'c', isBold = true, maxW = w - 40)
+            y += 56
+            it.value?.invoke()?.takeIf { v -> v.isNotEmpty() }?.let { v ->
+                Skin.text(c, v, w / 2, y, 30f, th.c("accent"), align = 'c', maxW = w - 60); y += 44 }
             G.wrap(it.help, 22f, w - 60).take(4).forEachIndexed { i, line ->
-                G.text(c, line, w / 2, h / 2 + 10 + i * 26, 22f, th.c("text_dim"), align = 'c')
+                G.text(c, line, w / 2, y + i * 26, 22f, th.c("text_dim"), align = 'c')
             }
         }
     }
