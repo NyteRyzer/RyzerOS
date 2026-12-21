@@ -13,7 +13,8 @@ import kotlin.math.sin
  * The 3.0 Home: four tabs of tall slanted "blades" on the bottom screen, and a big hero card with
  * power bars on the top screen. Content and actions come from the same Home tiles as every layout.
  */
-class BladesHome(app: Ryzer) : Screen(app) {
+/** [flow]: the Cover Flow layout (3.3): the same tabs and top screen, with the row drawn as a 3D shelf of covers. */
+class BladesHome(app: Ryzer, private val flow: Boolean = false) : Screen(app) {
     override val title = "Home"
     /** Set once you move; until then Home stays on the first blade (the library may still be scanning). */
     private var moved = false
@@ -226,6 +227,12 @@ class BladesHome(app: Ryzer) : Screen(app) {
         val list = items()
         val s = sel[tab]
         scroll = if (still) s.toFloat() else scroll + (s - scroll) * 0.25f
+        if (flow) {
+            CoverFlow.row(c, app, w / 2, top + 230 * scale, w, 172f * scale, 226f * scale, list.size, scroll, s, reflect = true,
+                item = { cv, i, r, on -> drawBlade(cv, tiles[list[i]], r, 0f, on) },
+                tap = { i -> moved = true; if (sel[tab] == i) handle("a") else { sel[tab] = i; app.sounds.play("move") } })
+            return
+        }
         val uw = 92f * scale; val uh = 236f * scale
         val sw = 150f * scale; val sh = 290f * scale
         val gap = 12f * scale

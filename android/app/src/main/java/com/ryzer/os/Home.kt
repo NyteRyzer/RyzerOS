@@ -357,6 +357,8 @@ class HomeScreen(app: Ryzer) : Screen(app) {
         else listOf("SELECT" to "Themes", "X" to "Random", "Y" to "Search", "A" to "Open")
 }
 
+private val VIEW_NAMES = mapOf("list" to "List", "grid" to "Grid", "coverflow" to "Cover Flow")
+
 class GameList(app: Ryzer, override val title: String, private val initial: List<Game>?, private val system: GameSystem? = null,
                private val source: String? = null) : Screen(app) {
     private var games = listOf<Game>()
@@ -391,7 +393,9 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
 
     override fun onResume() { maxPlayFor = null; refresh() }   // play times may have changed while you played
     fun current() = games.getOrNull(sel)
-    private val grid get() = app.cfg.grid
+    private val grid get() = app.cfg.listView == "grid"
+    private val flow get() = app.cfg.listView == "coverflow"
+    private var flowScroll = 0f
 
     private fun letterJump(dir: Int) {
         if (games.isEmpty()) return
@@ -418,7 +422,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
                 app.sounds.play("move")
             }
             "left", "right" -> if (n > 0) {
-                sel = (sel + (if (a == "right") 1 else -1) * (if (grid) 1 else 10)).coerceIn(0, n - 1); app.sounds.play("move")
+                sel = (sel + (if (a == "right") 1 else -1) * (if (grid || flow) 1 else 10)).coerceIn(0, n - 1); app.sounds.play("move")
             }
             "l", "r" -> { letterJump(if (a == "r") 1 else -1); app.sounds.play("move") }
             "a" -> current()?.let { app.sounds.play("select"); app.launch(it) }
@@ -428,7 +432,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
                 Milestones.check(app)
                 if (source == "favorites") refresh()
             }
-            "select" -> { app.cfg.grid = !app.cfg.grid; app.cfg.save(); app.notify(if (app.cfg.grid) "Grid view" else "List view") }
+            "select" -> { cycleView(1); app.notify(VIEW_NAMES[app.cfg.listView] + " view") }
             "start" -> current()?.let { options(it) } ?: listOptions()
             "y" -> app.openSearch()
             "b" -> { app.sounds.play("back"); app.pop() }
@@ -440,7 +444,9 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     private fun viewItems(): List<Item> = listOf(
         Item("Sort by", value = { ListView.label(app.cfg.sort) }, change = { d -> app.cfg.sort = cycleCfg(ListView.SORTS, app.cfg.sort, d); app.cfg.save() }),
         Item("Filter", value = { ListView.label(app.cfg.filter) }, change = { d -> app.cfg.filter = cycleCfg(ListView.FILTERS, app.cfg.filter, d); app.cfg.save() }),
-        Item("View", value = { if (app.cfg.grid) "Grid" else "List" }, change = { app.cfg.grid = !app.cfg.grid; app.cfg.save() }),
+        Item("View", "List, a grid of covers, or Cover Flow. SELECT switches too.", value = { VIEW_NAMES[app.cfg.listView] ?: "List" }, change = { d -> cycleView(d) }),
+        Item("Grid size", "Covers per row in the grid view.", value = { if (app.cfg.gridCols == 0) "Auto" else "${app.cfg.gridCols}" },
+            change = { d -> val o = listOf(0, 3, 4, 5, 6, 7); app.cfg.gridCols = o[(o.indexOf(app.cfg.gridCols).coerceAtLeast(0) + d + o.size) % o.size]; app.cfg.save() }),
         Item("Get artwork for this list", "Downloads pictures for the games here that don't have one.",
             select = { app.pop(); Scraper.start(app, games, auto = false, onlyMissing = true, retryMisses = true) }),
         Item("Show hidden games", value = { if (app.cfg.showHidden) "On" else "Off" }, change = { app.cfg.showHidden = !app.cfg.showHidden; app.cfg.save() }),
@@ -548,7 +554,36 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
             G.wrap(msg, 24f, w - 60).forEachIndexed { i, l -> G.text(c, l, w / 2, h / 2 - 24 + i * 28, 24f, th.c("text_dim"), align = 'c') }
             return
         }
-        if (grid) drawGrid(c, w, h) else drawList(c, w, h)
+        when { grid -> drawGrid(c, w, h); flow -> drawFlow(c, w, h); else -> drawList(c, w, h) }
+    }
+
+    private fun cycleView(d: Int) {
+        val views = listOf("list", "grid", "coverflow")
+        app.cfg.listView = views[(views.indexOf(app.cfg.listView).coerceAtLeast(0) + d + views.size) % views.size]
+        app.cfg.grid = app.cfg.listView == "grid"
+        app.cfg.save()
+    }
+
+    private fun drawFlow(c: Canvas, w: Float, h: Float) {
+        flowScroll = if (!app.animationsOn) sel.toFloat() else flowScroll + (sel - flowScroll) * 0.25f
+        if (kotlin.math.abs(flowScroll - sel) > 8) flowScroll = sel.toFloat()
+        val ch = min(250f, h - 200); val cw = ch * 0.75f
+        CoverFlow.row(c, app, w / 2, 60 + ch, w, cw, ch, games.size, flowScroll, sel, reflect = true,
+            item = { cv, i, r, on ->
+                val g = games[i]
+                val bmp = G.image(g.image())
+                if (bmp != null) { cv.save(); cv.clipRect(r); val sc = max(r.width() / bmp.width, r.height() / bmp.height)
+                    val dw = bmp.width * sc / 2; val dh = bmp.height * sc / 2
+                    cv.drawBitmap(bmp, null, RectF(r.centerX() - dw, r.centerY() - dh, r.centerX() + dw, r.centerY() + dh), G.bitmapPaint); cv.restore() }
+                else { G.rect(cv, r, mix(th.c("panel"), g.system.color, 0.6f)); SystemIcons.draw(cv, g.system.id, g.system.color, RectF(r).apply { inset(r.width() * 0.18f, r.width() * 0.18f) }) }
+                if (!on) G.rect(cv, r, withAlpha(0xFF000000.toInt(), 0.35f))
+                if (on) Skin.outlinePara(cv, r, th.c("accent"), 3f, 0f)
+            },
+            tap = { i -> if (sel == i) handle("a") else sel = i })
+        val g = games.getOrNull(sel) ?: return
+        val y = 60 + ch + ch * 0.25f + 10
+        Skin.text(c, app.title(g), w / 2, y, 28f, th.c("text"), align = 'c', maxW = w - 40)
+        G.text(c, "${g.system.name}  ·  ${sel + 1}/${games.size}" + (app.state.ratings[g.key]?.let { "  ·  ★$it" } ?: ""), w / 2, y + 32, 19f, th.c("text_dim"), align = 'c', maxW = w - 40)
     }
 
     private fun drawList(c: Canvas, w: Float, h: Float) {
@@ -580,7 +615,7 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     }
 
     private fun drawGrid(c: Canvas, w: Float, h: Float) {
-        cols = max(3, (w / 150).toInt())
+        cols = if (app.cfg.gridCols in 3..7) app.cfg.gridCols else max(3, (w / 150).toInt())
         val gap = 10f
         val cw = (w - 28 - (cols - 1) * gap) / cols
         val ch = cw * 1.15f
@@ -705,5 +740,5 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
         if (games.isNotEmpty()) details(c, RectF(20f, 52f, w - 20, h - 12), false)
     }
 
-    override fun hints() = listOf("START" to "Options", "SELECT" to if (grid) "List" else "Grid", "X" to "Fav", "A" to "Play")
+    override fun hints() = listOf("START" to "Options", "SELECT" to "View", "X" to "Fav", "A" to "Play")
 }

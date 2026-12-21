@@ -52,7 +52,9 @@ class Config(private val file: File) {
     // Library view
     var sort = "name"            // name | recent | played | rating | size | added
     var filter = "all"           // all | favorites | unplayed | backlog | playing | beaten | completed
-    var grid = false             // box-art grid instead of a list
+    var grid = false             // box-art grid instead of a list (kept in step with listView for older versions)
+    var listView = "list"        // 3.3: list | grid | coverflow
+    var gridCols = 0             // 3.3: covers per grid row, 0 = fit the screen
     var showHidden = false
     var systemSort = "default"   // default | name | games | recent
     val hiddenSystems = mutableSetOf<String>()
@@ -173,6 +175,8 @@ class Config(private val file: File) {
         romDirs = j.optJSONArray("romDirs").strings().toMutableList()
         systemEmu.clear(); systemEmu.putAll(j.optJSONObject("systemEmu").stringMap())
         sort = j.optString("sort", sort); filter = j.optString("filter", filter); grid = j.optBoolean("grid", grid)
+        listView = j.optString("listView", if (grid) "grid" else "list").takeIf { it in listOf("list", "grid", "coverflow") } ?: "list"
+        gridCols = j.optInt("gridCols", 0).let { if (it in 3..7) it else 0 }
         showHidden = j.optBoolean("showHidden", showHidden); systemSort = j.optString("systemSort", systemSort)
         hiddenSystems.clear(); hiddenSystems += j.optJSONArray("hiddenSystems").strings()
         themeMode = j.optString("themeMode", themeMode); dayNight = j.optBoolean("dayNight", dayNight)
@@ -232,7 +236,7 @@ class Config(private val file: File) {
         put("boot", boot); put("animations", animations); put("fps", fps); put("swapAB", swapAB)
         put("dual", dual); put("swapScreens", swapScreens); put("swapChosen", swapChosen); put("boost", boost); put("showApps", showApps)
         put("romDirs", JSONArray(romDirs)); put("systemEmu", JSONObject(systemEmu as Map<*, *>))
-        put("sort", sort); put("filter", filter); put("grid", grid); put("showHidden", showHidden)
+        put("sort", sort); put("filter", filter); put("grid", listView == "grid"); put("listView", listView); put("gridCols", gridCols); put("showHidden", showHidden)
         put("systemSort", systemSort); put("hiddenSystems", JSONArray(hiddenSystems.toList()))
         put("themeMode", themeMode); put("dayNight", dayNight); put("dayTheme", dayTheme); put("nightTheme", nightTheme)
         put("font", font); put("uiSize", uiSize); put("wallpaper", wallpaper); put("screensaver", screensaver)

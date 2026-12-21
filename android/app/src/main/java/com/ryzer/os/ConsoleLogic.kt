@@ -92,3 +92,16 @@ object TopScreenMode {
         }
     }
 }
+
+/** Where each cover sits in Cover Flow: [slot] of (item index − eased scroll) on a screen [w] wide. */
+object CoverFlowMath {
+    data class Slot(val dx: Float, val angle: Float, val scale: Float, val z: Int)
+
+    fun slot(offset: Float, w: Float): Slot {
+        val a = kotlin.math.abs(offset)
+        val sign = if (offset < 0) -1f else 1f
+        val near = a.coerceAtMost(1f)
+        val dx = if (a <= 1f) sign * near * 0.22f * w else sign * (0.22f * w + (a - 1f) * 0.12f * w)
+        return Slot(dx, -sign * 55f * near, 1f - 0.2f * near, 1000 - (a * 100).toInt())
+    }
+}

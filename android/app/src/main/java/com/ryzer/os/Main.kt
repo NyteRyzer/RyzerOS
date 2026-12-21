@@ -1197,6 +1197,7 @@ class Sounds(var enabled: Boolean, volume: Int, pack: String = "classic") {
 /** The Home screen for the chosen layout. */
 fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "blades" -> BladesHome(app)
+    "coverflow" -> BladesHome(app, flow = true)
     "3ds" -> HomeShell(app)
     else -> HomeScreen(app)
 }

@@ -142,6 +142,8 @@ CONFIGS = {
     "t-lava": {"theme": "lava"},
     "t-ocean": {"theme": "ocean-deep"},
     "t-neon": {"theme": "neon-night"},
+    "coverflow": {"theme": "neon-night", "homeLayout": "coverflow"},
+    "listflow": {"theme": "ryzer-strike", "listView": "coverflow"},
     "t-arctic": {"theme": "arctic"},
     "weather": {"theme": "ryzer-strike", "weather": True, "weatherCity": "Chicago, United States", "weatherLat": 41.85, "weatherLon": -87.65, "weatherF": True},
     "snow": {"theme": "snow"},
