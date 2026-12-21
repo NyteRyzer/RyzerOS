@@ -1,1 +1,1 @@
-PERF blades=3.12 classic=5.15
+PERF blades=1.82 classic=2.72
