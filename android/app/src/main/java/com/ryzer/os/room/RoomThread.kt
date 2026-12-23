@@ -108,7 +108,7 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
             val (w, h) = q
             if (w <= 0 || h <= 0) continue
             val k = tier.scale; val fb = if (k < 1f) small(t, (w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1)) else 0
-            for (v in source.views(id, w, h)) g.draw(v.scene, fb, (v.x * k).toInt(), ((h - v.y - v.h) * k).toInt(), (v.w * k).toInt(), (v.h * k).toInt())
+            g.draw(source.views(id, w, h), fb, h, k)
             if (fb != 0) {
                 glDisable(GL_SCISSOR_TEST)
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, fb); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)

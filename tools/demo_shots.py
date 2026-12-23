@@ -35,6 +35,13 @@ def shot(name):
             (OUT / f"{name}-screen{i}.png").write_bytes(data[at:])
 
 
+def half_is_black(name):
+    """Whether the top or bottom half of a picture shows nothing (the see-through panel and status bar aside)."""
+    from PIL import Image
+    im = Image.open(OUT / f"{name}-screen0.png").convert("L"); w, h = im.size
+    return any(im.crop((0, a, w, b)).getextrema()[1] < 12 for a, b in ((h // 10, h // 2 - 4), (h // 2 + 4, h * 9 // 10)))
+
+
 def log():
     return adb("logcat", "-d", "-v", "brief")
 
@@ -94,10 +101,11 @@ def main():
     tall = starts() > n
     sh("wm size reset")
 
+    black = [p.name for p in OUT.glob("*-screen0.png") if "result" not in p.name and half_is_black(p.name[:-12])]
     text = log(); (OUT / "log.txt").write_text(text)
     bad = problems()
-    print("RESULT", result or "none"); print("A runs it again:", again, " tall screen starts:", tall); print("alive after leaving and returning:", alive); print("\n".join(bad[:30]) or "no errors")
-    if not result or not alive or bad or not again or not tall:
+    print("RESULT", result or "none"); print("A runs it again:", again, " tall screen starts:", tall); print("alive after leaving and returning:", alive); print("half black:", black or "none"); print("\n".join(bad[:30]) or "no errors")
+    if not result or not alive or bad or not again or not tall or black:
         sys.exit(1)
 
 

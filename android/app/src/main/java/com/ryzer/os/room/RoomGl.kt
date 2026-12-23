@@ -16,7 +16,7 @@ fun interface Pictures { fun make(key: String): Bitmap? }
 class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private class Program(val id: Int, names: List<String>) { private val at = names.associateWith { glGetUniformLocation(id, it) }; operator fun get(n: String) = at.getValue(n) }
     private class Mesh(val vao: Int, val count: Int)
-    private class Texture(val id: Int)
+    private class Texture(val id: Int, val buffer: Int = 0)
 
     private val lit = program(RoomShaders.LIT_VERT, RoomShaders.LIT_FRAG, "uViewProj", "uModel", "uShadowMat", "uUv", "uTex", "uTexNight", "uShadow", "uColor", "uHas", "uMat", "uEye", "uNight")
     private val depth = program(RoomShaders.DEPTH_VERT, RoomShaders.DEPTH_FRAG, "uViewProj", "uModel")
@@ -28,14 +28,23 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val ready = ConcurrentHashMap<String, Bitmap>()
     private val asked = HashSet<String>()
     private val missing: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
-    private val shadowTex: Int
-    private val shadowFb: Int
+    private val shadowMaps = ArrayList<Texture>()
     private var uploads = 0
     /** Pictures that are still on their way; the scene should be drawn again once they are here. */
     val loading get() = asked.any { it !in missing }
 
     init {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)   // covers can be an odd number of pixels wide
+        shadowMap(0)
+    }
+
+    /** One shadow map for every picture on a screen: they are all drawn first, so the screen itself is drawn in one go. */
+    private fun shadowMap(i: Int): Texture {
+        while (shadowMaps.size <= i) shadowMaps.add(newShadowMap())
+        return shadowMaps[i]
+    }
+
+    private fun newShadowMap(): Texture {
         val t = IntArray(1); val f = IntArray(1)
         val n = tier.shadow.coerceAtLeast(1)
         glGenTextures(1, t, 0); glBindTexture(GL_TEXTURE_2D, t[0])
@@ -44,7 +53,6 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
-        shadowTex = t[0]
         if (tier.shadow > 0) {
             glGenFramebuffers(1, f, 0); glBindFramebuffer(GL_FRAMEBUFFER, f[0])
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t[0], 0)
@@ -52,7 +60,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
             check(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) { "shadow map not supported" }
             glBindFramebuffer(GL_FRAMEBUFFER, 0)
         }
-        shadowFb = f[0]
+        return Texture(t[0], f[0])
     }
 
     private fun program(vert: String, frag: String, vararg names: String): Program {
@@ -109,22 +117,30 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
 
     fun beginFrame() { uploads = 0 }
 
-    /** Draws [s] into the part of the current surface that starts at [x], [y] (from the bottom left). [target]: the buffer to draw to. */
-    fun draw(s: Scene, target: Int, x: Int, y: Int, w: Int, h: Int) {
+    /** Draws [views] on a surface that is [h] pixels high, at [k] times its size, into the buffer [target]. */
+    fun draw(views: List<RoomView>, target: Int, h: Int, k: Float) {
+        views.forEachIndexed { i, v -> shadow(v.scene, shadowMap(i)) }
+        views.forEachIndexed { i, v -> picture(v.scene, shadowMap(i), target, (v.x * k).toInt(), ((h - v.y - v.h) * k).toInt(), (v.w * k).toInt(), (v.h * k).toInt()) }
+    }
+
+    private fun shadow(s: Scene, map: Texture) {
+        if (tier.shadow == 0) return
+        glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glDisable(GL_BLEND); glDepthMask(true)
+        glBindFramebuffer(GL_FRAMEBUFFER, map.buffer); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, tier.shadow, tier.shadow)
+        glClear(GL_DEPTH_BUFFER_BIT); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 3f)
+        glUseProgram(depth.id); glUniformMatrix4fv(depth["uViewProj"], 1, false, s.lightMatrix().m, 0)
+        for (o in s.solids) if (o.kind == Kind.SOLID && casts(o)) { glUniformMatrix4fv(depth["uModel"], 1, false, o.model.m, 0); draw(o) }
+        glDisable(GL_POLYGON_OFFSET_FILL)
+    }
+
+    private fun picture(s: Scene, map: Texture, target: Int, x: Int, y: Int, w: Int, h: Int) {
         val light = s.lightMatrix()
         glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glDisable(GL_BLEND); glDepthMask(true)
-        if (tier.shadow > 0) {
-            glBindFramebuffer(GL_FRAMEBUFFER, shadowFb); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, tier.shadow, tier.shadow)
-            glClear(GL_DEPTH_BUFFER_BIT); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 3f)
-            glUseProgram(depth.id); glUniformMatrix4fv(depth["uViewProj"], 1, false, light.m, 0)
-            for (o in s.solids) if (o.kind == Kind.SOLID && casts(o)) { glUniformMatrix4fv(depth["uModel"], 1, false, o.model.m, 0); draw(o) }
-            glDisable(GL_POLYGON_OFFSET_FILL)
-        }
         glBindFramebuffer(GL_FRAMEBUFFER, target)
         glViewport(x, y, w, h); glEnable(GL_SCISSOR_TEST); glScissor(x, y, w, h)
         glClearColor(0f, 0f, 0f, 1f); glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         val vp = (s.projection * s.view).m
-        useLit(s, vp, light)
+        useLit(s, vp, light, map)
         // Nearest first: what they hide is never worked out. The wall comes last.
         for (o in s.solids.asReversed()) if (o.kind == Kind.SOLID) lit(o)
 
@@ -137,7 +153,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
             draw(o)
         }
         if (s.solids.any { it.kind == Kind.GLASS }) {
-            useLit(s, vp, light); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+            useLit(s, vp, light, map); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
             for (o in s.solids) if (o.kind == Kind.GLASS) lit(o)
         }
         glDepthMask(true); glDisable(GL_BLEND); glBindVertexArray(0)
@@ -145,12 +161,12 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
 
     private fun casts(o: Solid) = o.meshKey.endsWith("BODY") || o.meshKey.startsWith("board")
 
-    private fun useLit(s: Scene, vp: FloatArray, light: Mat4) {
+    private fun useLit(s: Scene, vp: FloatArray, light: Mat4, map: Texture) {
         glUseProgram(lit.id)
         glUniformMatrix4fv(lit["uViewProj"], 1, false, vp, 0); glUniformMatrix4fv(lit["uShadowMat"], 1, false, light.m, 0)
         glUniform3fv(lit["uEye"], 1, s.eye, 0); glUniform2f(lit["uNight"], s.night, s.time)
         glUniform1i(lit["uTex"], 0); glUniform1i(lit["uTexNight"], 1); glUniform1i(lit["uShadow"], 2)
-        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, shadowTex)
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, map.id)
         glActiveTexture(GL_TEXTURE0)
     }
 
