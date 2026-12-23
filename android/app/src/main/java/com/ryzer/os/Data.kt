@@ -85,8 +85,8 @@ class Config(private val file: File) {
     var nightLight = 0           // warm filter strength 0..50
     var glass = true             // see-through panels over wallpapers
     var homeLayout = "blades"    // blades | 3ds | ribbon | grid
-    var bootStyle = "strike"     // strike | classic | glitch | minimal
-    var soundPack = "classic"    // classic | chiptune | soft
+    var bootStyle = "strike"     // BOOT_STYLES
+    var soundPack = "classic"    // SOUND_PACKS
     var music = false            // play RyzerOS/music in the menus
     var musicVolume = 40
     var userName = ""
@@ -118,6 +118,9 @@ class Config(private val file: File) {
     val themeMix = LinkedHashMap<String, String>()   // part -> theme id it comes from (ThemeMix.PARTS)
     var setupDone = false        // first-start wizard finished; configs from before 3.3 load as true
     val widgets = mutableListOf("clock", "last", "random", "today", "weather", "challenge", "picture")
+    // 3.4
+    var consoleStyle = "blades"  // the console style last picked (Styles.ALL)
+    var previousLook: Look? = null   // your look from before the first style, for "Restore my previous look"
     // 2.2
     var autoArt = true           // download missing artwork after each library scan
     var artWifiOnly = true
@@ -208,6 +211,11 @@ class Config(private val file: File) {
         hiddenTiles.clear(); hiddenTiles += j.optJSONArray("hiddenTiles").strings()
         topScreen = j.optString("topScreen", topScreen)
         setupDone = j.optBoolean("setupDone", true)
+        consoleStyle = j.optString("consoleStyle", consoleStyle)
+        previousLook = j.optJSONObject("previousLook")?.let { l ->
+            Look(l.optString("home", homeLayout), l.optString("theme", theme), l.optString("boot", bootStyle), l.optString("sounds", soundPack),
+                l.optString("themeMode", "fixed"), l.optBoolean("dayNight", false), l.optJSONObject("mix").stringMap())
+        }
         themeMix.clear(); j.optJSONObject("themeMix")?.let { m -> for (k in m.keys()) if (k in ThemeMix.PARTS) themeMix[k] = m.optString(k) } 
         if (j.has("widgets")) { widgets.clear(); widgets += j.optJSONArray("widgets").strings().filter { it in Widgets.ALL } }
         autoArt = j.optBoolean("autoArt", autoArt); artWifiOnly = j.optBoolean("artWifiOnly", artWifiOnly)
@@ -256,6 +264,11 @@ class Config(private val file: File) {
         put("launchAnim", launchAnim); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
         put("photoFrame", photoFrame); put("resumePrompt", resumePrompt); put("hiddenTiles", JSONArray(hiddenTiles.toList()))
+        put("consoleStyle", consoleStyle)
+        previousLook?.let { l ->
+            put("previousLook", JSONObject().put("home", l.home).put("theme", l.theme).put("boot", l.boot).put("sounds", l.sounds)
+                .put("themeMode", l.themeMode).put("dayNight", l.dayNight).put("mix", JSONObject(l.mix as Map<*, *>)))
+        }
         put("topScreen", topScreen); put("setupDone", setupDone); put("themeMix", JSONObject(themeMix as Map<*, *>)); put("widgets", JSONArray(widgets.toList()))
         put("autoArt", autoArt); put("artWifiOnly", artWifiOnly); put("artType", artType)
         put("screenFor", JSONObject(screenFor as Map<*, *>)); put("rememberSwap", rememberSwap)

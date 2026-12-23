@@ -115,7 +115,13 @@ class Ryzer(val ctx: MainActivity) {
         Skin.display(ctx)   // load the display font now, so the first frame measures titles with it
         Library.coversDir = Scraper.coversDir(this)
         G.setFont(cfg.font)
-        when (cfg.themeMode) {   // theme of the day / random theme on every start
+        applyThemeMode()
+    }
+
+    /** Theme of the day / random theme on every start; also lets the day/night check pick again. */
+    fun applyThemeMode() {
+        timeTheme = null
+        when (cfg.themeMode) {
             "daily" -> themes.keys.sorted().let { ids -> setTheme(ids[(today().hashCode() and 0x7fffffff) % ids.size], save = false) }
             "random" -> setTheme(themes.keys.random(), save = false)
         }
