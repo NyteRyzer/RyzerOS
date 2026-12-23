@@ -21,7 +21,7 @@ abstract class StyleHome(app: Ryzer) : Screen(app) {
     protected var moved = false
     protected val tile: Tile? get() = tiles.getOrNull(sel)
     protected val kid get() = app.cfg.kidMode
-    private val artFiles = HashMap<String, File?>()
+    private var artFiles = TimedCache<String, File?>(5000)   // new artwork shows up within 5 s
 
     protected fun id(tile: Tile) = tile.kind + tile.label
 
@@ -32,7 +32,7 @@ abstract class StyleHome(app: Ryzer) : Screen(app) {
     fun rebuild() {
         val old = tile?.let { id(it) }
         tiles = buildTiles()
-        artFiles.clear()
+        artFiles = TimedCache(5000)
         sel = if (moved) TileMemory.find(tiles.map { id(it) }, old, sel) else 0
         onTiles()
     }
@@ -81,7 +81,7 @@ abstract class StyleHome(app: Ryzer) : Screen(app) {
 
     /** Box art for games; for systems your own tile picture, or the cover of the game you play most there. */
     protected fun art(tile: Tile, systemCover: Boolean = false): Bitmap? =
-        artFiles.getOrPut(id(tile) + systemCover) { findArt(tile, systemCover) }?.let { G.image(it) }
+        artFiles.get(id(tile) + systemCover, SystemClock.uptimeMillis()) { findArt(tile, systemCover) }?.let { G.image(it) }
 
     private fun findArt(tile: Tile, systemCover: Boolean): File? {
         tile.game?.let { return it.image() }

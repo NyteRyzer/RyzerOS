@@ -33,8 +33,9 @@ object Styles {
 
     fun label(id: String, now: Look): String = byId(id).name + if (isCustom(id, now)) " (custom)" else ""
 
-    /** The look to come back to: the one from before the first style, however many you try after it. */
-    fun previousToKeep(saved: Look?, currentId: String, now: Look): Look? = if (byId(currentId).id == "blades") now else saved
+    /** The look to come back to: the one from before the first style, however many you try after it (plain Blades included). */
+    fun previousToKeep(saved: Look?, currentId: String, now: Look): Look? =
+        if (byId(currentId).id == "blades" && (saved == null || isCustom("blades", now))) now else saved
 }
 
 val BOOT_STYLES = listOf("strike", "classic", "glitch", "minimal", "wave", "layers", "pop", "type", "coin")
@@ -132,21 +133,30 @@ object DuoGrid {
 }
 
 /** A doodle: lines of points, each 0..1 across the pad. Holds at most [max] points; a full pad ignores more ink. */
-class Strokes(private val max: Int = 4000) {
+class Strokes(private val max: Int = 8000) {
     private val all = ArrayList<ArrayList<Pair<Float, Float>>>()
     val lines: List<List<Pair<Float, Float>>> get() = all
     private var count = 0
 
     fun begin(x: Float, y: Float) { if (count < max) { all.add(arrayListOf(point(x, y))); count++ } }
-    fun add(x: Float, y: Float) { if (count < max) all.lastOrNull()?.let { it.add(point(x, y)); count++ } }
+    /** More of the current line. A pen that has hardly moved adds nothing, so fast touch screens don't fill the pad. */
+    fun add(x: Float, y: Float) {
+        val line = all.lastOrNull() ?: return
+        val p = point(x, y); val last = line.last()
+        if (count < max && kotlin.math.hypot(p.first - last.first, p.second - last.second) >= STEP) { line.add(p); count++ }
+    }
+    val full: Boolean get() = count >= max
     fun undo() { if (all.isNotEmpty()) count -= all.removeAt(all.size - 1).size }
     fun clear() { all.clear(); count = 0 }
-    private fun point(x: Float, y: Float) = x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
+    private fun point(x: Float, y: Float) = short(x) to short(y)
+    private fun short(v: Float) = Math.round(v.coerceIn(0f, 1f) * 10_000) / 10_000f   // keeps the file small
 
     /** Lines split by ";", points by spaces: "0.1,0.2 0.3,0.4;0.5,0.5". */
     fun encode(): String = all.joinToString(";") { l -> l.joinToString(" ") { (x, y) -> "$x,$y" } }
 
     companion object {
+        private const val STEP = 0.004f
+
         fun decode(s: String): Strokes {
             val out = Strokes()
             for (line in s.split(";")) {
@@ -179,6 +189,26 @@ object Parallax {
     private val DEPTH = floatArrayOf(0.25f, 0.6f, 1f)   // background, art, title
     fun offset(position: Float, layer: Int, animations: Boolean): Float =
         if (!animations) 0f else position.coerceIn(-1f, 1f) * MAX * DEPTH[layer.coerceIn(0, 2)]
+}
+
+/** L and R zoom Twin Lens, but pressed together they open the quick menu: that takes the first press's zoom back. */
+class ZoomKeys {
+    private var before: Int? = null
+    fun press(rows: Int, zoomIn: Boolean): Int { before = rows; return Zoom.rows(rows, zoomIn) }
+    fun undo(): Int? = before.also { before = null }
+}
+
+/** Remembers answers, "nothing found" included, and looks again after [ttlMs]. */
+class TimedCache<K, V>(private val ttlMs: Long) {
+    private val map = HashMap<K, V>()
+    private var since = Long.MIN_VALUE
+
+    @Suppress("UNCHECKED_CAST")
+    fun get(key: K, now: Long, make: () -> V): V {
+        if (since == Long.MIN_VALUE || now - since > ttlMs) { map.clear(); since = now }
+        if (key !in map) map[key] = make()
+        return map[key] as V
+    }
 }
 
 /** Rows of icons on Twin Lens: fewer rows means bigger icons. */

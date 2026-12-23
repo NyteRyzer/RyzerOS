@@ -16,4 +16,9 @@ class TwinLensTest {
     @Test fun zoom() {
         assertEquals(2, Zoom.rows(3, true)); assertEquals(2, Zoom.rows(2, true)); assertEquals(4, Zoom.rows(4, false)); assertEquals(3, Zoom.rows(2, false)); assertEquals(3, Zoom.rows(9, true))
     }
+
+    @Test fun theQuickMenuComboLeavesIconsAlone() {
+        for (start in 2..4) for (zoomIn in listOf(true, false)) { val k = ZoomKeys(); k.press(start, zoomIn); assertEquals(start, k.undo()) }
+        val k = ZoomKeys(); assertEquals(null, k.undo()); assertEquals(2, k.press(3, true)); k.undo(); assertEquals(null, k.undo())
+    }
 }

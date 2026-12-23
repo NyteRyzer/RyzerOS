@@ -22,6 +22,8 @@ abstract class Screen(val app: Ryzer) {
     open fun onDrag(x: Float, y: Float, phase: Int): Boolean = false
     /** Two fingers moved apart ([zoomIn]) or together on the menu screen; once per pinch. True when it did something. */
     open fun onPinch(zoomIn: Boolean): Boolean = false
+    /** L and R are down together (quick menu): undo what the first of the two did here. */
+    open fun onShoulderCombo() {}
 }
 
 class Item(

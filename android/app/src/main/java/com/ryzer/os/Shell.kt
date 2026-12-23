@@ -108,8 +108,8 @@ class HomeShell(app: Ryzer) : Screen(app) {
             "down" -> if (sel % r < r - 1 && sel + 1 < n) sel += 1
             "left" -> if (sel - r >= 0) sel -= r
             "right" -> sel = min(n - 1, sel + r)
-            "l" -> { zoom(false); return }
-            "r" -> { zoom(true); return }
+            "l" -> { rowsTo(keys.press(rows, false)); return }
+            "r" -> { rowsTo(keys.press(rows, true)); return }
             "a" -> { app.sounds.play("select"); tiles.getOrNull(sel)?.let { openTile(app, it) }; return }
             "x" -> { app.openRandom(); return }
             "y" -> { app.openSearch(); return }
@@ -126,8 +126,8 @@ class HomeShell(app: Ryzer) : Screen(app) {
     private fun lean(was: Int) { if (sel != was) drift = if (sel > was) 1f else -1f }
 
     /** Bigger or smaller icons; the selected one stays where it is on screen. */
-    private fun zoom(zoomIn: Boolean): Boolean {
-        val old = rows; val new = Zoom.rows(old, zoomIn)
+    private fun rowsTo(new: Int): Boolean {
+        val old = rows
         if (new == old) return false
         val place = sel / old - scroll
         app.cfg.iconRows = new; app.cfg.save()
@@ -136,7 +136,9 @@ class HomeShell(app: Ryzer) : Screen(app) {
         return true
     }
 
-    override fun onPinch(zoomIn: Boolean) = zoom(zoomIn)
+    private val keys = ZoomKeys()
+    override fun onPinch(zoomIn: Boolean) = rowsTo(Zoom.rows(rows, zoomIn))
+    override fun onShoulderCombo() { keys.undo()?.let { rowsTo(it) } }
 
     override fun update(dt: Float) { t += dt; drift = SnapMotion.ease(drift, 0f, dt * 0.45f) }
 

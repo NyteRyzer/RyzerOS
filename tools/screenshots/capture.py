@@ -63,7 +63,7 @@ SHOTS = [
     ("games-select", "home", "games:gba,bulk:3", "", 0),
     ("wizard", "home", "wizard", "down a", 0),
     ("style-picker", "home", "style:1", "", 0),
-    ("wizard-style", "home", "wizard", "down a r a r r r a down", 0),
+    ("wizard-style", "home", "wizard", "down a r a r r r a down down", 0),
     ("doodle", "style-classicduo", "doodlepad", "", 0),
     ("twinlens-dark", "twinlens-dark", "", "right right", 0),
 ]

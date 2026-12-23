@@ -57,7 +57,9 @@ class DoodleScreen(app: Ryzer) : Screen(app) {
         if (phase == 0 && !pad.contains(x, y)) return false
         val s = Doodle.strokes(app)
         val px = (x - pad.left) / pad.width(); val py = (y - pad.top) / pad.height()
+        val had = s.full
         if (phase == 0) s.begin(px, py) else s.add(px, py)
+        if (s.full && (!had || phase == 0)) app.notify("Your pad is full. X undoes a line, Y clears it.")
         Doodle.changed(app, save = phase == 2)
         return true
     }

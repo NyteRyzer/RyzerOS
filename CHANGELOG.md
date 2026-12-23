@@ -7,7 +7,7 @@ Every version of Ryzer OS, newest first. Downloads for each one are on the [Rele
 Make Ryzer feel like your favourite handheld. *Settings → Look & feel → Console style* changes everything in one go: Home, theme, boot animation, sounds and top screen. All five are original designs, inspired by classic consoles.
 
 #### Five new styles
-- **Pocket Wave** (PSP-inspired): a row of categories with your games listed below, over a rippling wave whose colour follows the time of day and the season.
+- **Pocket Wave** (PSP-inspired): a row of categories with your games listed below, over a rippling wave whose colour follows the time of day.
 - **Twin Lens** (3DS-inspired): the 3DS-style Home, upgraded. A layered banner with real depth on top, and icons you can zoom with L / R or a pinch. Comes in light and dark.
 - **Snap Row** (DSi-inspired): one big row of square icons that snaps into place, with a clock, calendar and your latest game on top.
 - **Classic Duo** (DS-inspired): two columns of big, crisp buttons made for a stylus, and a **doodle pad**: what you draw shows on the top screen.

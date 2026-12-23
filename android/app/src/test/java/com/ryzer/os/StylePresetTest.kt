@@ -35,4 +35,11 @@ class StylePresetTest {
         assertEquals(mine, first)
         assertEquals(mine, Styles.previousToKeep(first, "pocketwave", Styles.byId("pocketwave").look))
     }
+
+    @Test fun goingThroughBladesKeepsTheFirstLook() {
+        val blades = Styles.byId("blades").look
+        assertEquals(mine, Styles.previousToKeep(mine, "blades", blades))   // Use Blades, then another style (or Blades again)
+        val own = blades.copy(theme = "snow")                              // but a Blades you made your own is your look now
+        assertEquals(own, Styles.previousToKeep(mine, "blades", own))
+    }
 }

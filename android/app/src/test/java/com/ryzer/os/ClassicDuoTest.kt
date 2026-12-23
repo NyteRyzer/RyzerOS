@@ -35,4 +35,20 @@ class ClassicDuoTest {
     }
 
     @Test fun pointsStayOnThePad() { val s = Strokes(); s.begin(-1f, 2f); assertEquals(listOf(0f to 1f), s.lines[0]) }
+
+    @Test fun holdingThePenStillUsesNoInk() {
+        val s = Strokes(max = 5); s.begin(0.5f, 0.5f); repeat(1000) { s.add(0.5f + (it % 2) * 0.001f, 0.5f) }
+        assertEquals(1, s.lines[0].size); s.add(0.6f, 0.5f); assertEquals(2, s.lines[0].size)
+    }
+
+    @Test fun saysWhenThePadIsFull() {
+        val s = Strokes(max = 2); assertEquals(false, s.full); s.begin(0f, 0f); s.add(0.5f, 0f); assertTrue(s.full); s.undo(); assertEquals(false, s.full)
+    }
+
+    @Test fun picturesAreLookedUpOnceAMoment() {
+        var looks = 0; val c = TimedCache<String, String?>(5000)
+        repeat(100) { assertEquals(null, c.get("a", 1000L + it) { looks++; null }) }
+        assertEquals(1, looks)
+        assertEquals("art", c.get("a", 7000L) { "art" })   // a picture that arrived later shows up
+    }
 }

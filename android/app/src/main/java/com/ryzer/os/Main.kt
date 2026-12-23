@@ -1159,7 +1159,7 @@ class MainActivity : Activity() {
         if (event.repeatCount > 0 && act !in setOf("up", "down", "left", "right")) return true
         held.add(act)
         if ("l" in held && "r" in held && act in setOf("l", "r")) {   // L + R together: quick menu
-            if (a.current !is QuickMenu) a.push(QuickMenu(a))
+            if (a.current !is QuickMenu) { a.current?.onShoulderCombo(); a.push(QuickMenu(a)) }
             return true
         }
         a.handle(act)

@@ -63,7 +63,8 @@ class SetupWizard(app: Ryzer) : Menu(app, "Welcome to Ryzer OS", emptyList()) {
                 (if (rows.isEmpty()) listOf(Item("No games found yet", "Add your games to a folder from the last step, then come back here from Settings > Run setup again."))
                 else rows) + next()
             }
-            "LAYOUT" -> Styles.ALL.map { s ->   // a first setup has no look of your own to keep yet; a later one does
+            "LAYOUT" -> (if (rerun) listOf(Item("Keep my current look", "Your Home, theme, boot animation and sounds stay as they are.", select = { go(1) })) else emptyList()) +
+                Styles.ALL.map { s ->   // a first setup has no look of your own to keep yet; a later one does
                 Item(s.name, s.help, value = { if (cfg.consoleStyle == s.id) "Chosen" else "" }, select = { app.applyStyle(s.id, keep = rerun); go(1) })
             }
             "THEME" -> listOf(
@@ -96,10 +97,11 @@ class SetupWizard(app: Ryzer) : Menu(app, "Welcome to Ryzer OS", emptyList()) {
         val label = if (steps[step] == "DONE") "All set" else "Step ${step + 1} of $shown"
         Skin.text(c, label.uppercase(), w / 2, 70f, 22f, th.c("accent"), align = 'c')
         Skin.segments(c, w * 0.2f, 104f, w * 0.6f, 10f, step.coerceAtMost(shown), shown, th.c("accent"), withAlpha(th.c("text_dim"), 0.25f))
-        if (steps[step] == "LAYOUT") {   // see each style before you pick it
+        val style = if (steps[step] == "LAYOUT") Styles.ALL.firstOrNull { it.name == current()?.label } else null
+        if (style != null) {   // see each style before you pick it
             val ph = h - 262; val pw = min(w - 80, ph * 1.6f)
-            StylePreview.draw(c, app, RectF(w / 2 - pw / 2, 126f, w / 2 + pw / 2, 126f + ph), Styles.ALL[sel.coerceIn(0, Styles.ALL.size - 1)])
-            Skin.text(c, Styles.ALL[sel.coerceIn(0, Styles.ALL.size - 1)].name.uppercase(), w / 2, h - 124, 36f, th.c("text"), align = 'c', maxW = w - 40)
+            StylePreview.draw(c, app, RectF(w / 2 - pw / 2, 126f, w / 2 + pw / 2, 126f + ph), style)
+            Skin.text(c, style.name.uppercase(), w / 2, h - 124, 36f, th.c("text"), align = 'c', maxW = w - 40)
             current()?.let { G.wrap(it.help, 20f, w - 60).take(1).forEach { l -> G.text(c, l, w / 2, h - 74, 20f, th.c("text_dim"), align = 'c') } }
             G.text(c, "B: back  ·  START: skip setup", w / 2, h - 40, 18f, th.c("text_dim"), align = 'c')
             return
