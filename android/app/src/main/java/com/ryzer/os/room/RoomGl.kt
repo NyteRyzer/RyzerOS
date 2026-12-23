@@ -120,7 +120,10 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     /** Draws [views] on a surface that is [h] pixels high, at [k] times its size, into the buffer [target]. */
     fun draw(views: List<RoomView>, target: Int, h: Int, k: Float) {
         views.forEachIndexed { i, v -> shadow(v.scene, shadowMap(i)) }
-        views.forEachIndexed { i, v -> picture(v.scene, shadowMap(i), target, (v.x * k).toInt(), ((h - v.y - v.h) * k).toInt(), (v.w * k).toInt(), (v.h * k).toInt()) }
+        // Wiped once for all of them: with smoothing on, some drivers wipe the whole screen even when asked for a part
+        glBindFramebuffer(GL_FRAMEBUFFER, target); glDisable(GL_SCISSOR_TEST); glDepthMask(true)
+        glClearColor(0f, 0f, 0f, 1f); glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
+        views.forEachIndexed { i, v -> picture(v.scene, shadowMap(i), (v.x * k).toInt(), ((h - v.y - v.h) * k).toInt(), (v.w * k).toInt(), (v.h * k).toInt()) }
     }
 
     private fun shadow(s: Scene, map: Texture) {
@@ -133,12 +136,10 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
         glDisable(GL_POLYGON_OFFSET_FILL)
     }
 
-    private fun picture(s: Scene, map: Texture, target: Int, x: Int, y: Int, w: Int, h: Int) {
+    private fun picture(s: Scene, map: Texture, x: Int, y: Int, w: Int, h: Int) {
         val light = s.lightMatrix()
         glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glDisable(GL_BLEND); glDepthMask(true)
-        glBindFramebuffer(GL_FRAMEBUFFER, target)
-        glViewport(x, y, w, h); glEnable(GL_SCISSOR_TEST); glScissor(x, y, w, h)
-        glClearColor(0f, 0f, 0f, 1f); glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
+        glViewport(x, y, w, h)
         val vp = (s.projection * s.view).m
         useLit(s, vp, light, map)
         // Nearest first: what they hide is never worked out. The wall comes last.
