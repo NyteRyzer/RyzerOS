@@ -98,3 +98,18 @@ object WaveTint {
     enum class Part { DAWN, DAY, DUSK, NIGHT }
     fun part(hour: Int): Part = when (hour) { in 5..7 -> Part.DAWN; in 8..16 -> Part.DAY; in 17..19 -> Part.DUSK; else -> Part.NIGHT }
 }
+
+/** Snap Row's sliding: holding a direction skips further, and the row glides to a stop on the selected icon. */
+object SnapMotion {
+    fun step(heldRepeats: Int): Int = when { heldRepeats >= 12 -> 4; heldRepeats >= 5 -> 2; else -> 1 }
+    fun target(sel: Int, dir: Int, heldRepeats: Int, size: Int): Int = (sel + dir * step(heldRepeats)).coerceIn(0, maxOf(0, size - 1))
+    fun ease(pos: Float, target: Float, dt: Float): Float = pos + (target - pos) * (1f - kotlin.math.exp(-11f * dt))
+}
+
+object MonthGrid {
+    /** The month as weeks of seven, with nulls before the 1st ([firstWeekday] blanks) and after the last day. */
+    fun cells(firstWeekday: Int, days: Int): List<Int?> {
+        val n = firstWeekday + days
+        return List((n + 6) / 7 * 7) { i -> (i - firstWeekday + 1).takeIf { it in 1..days } }
+    }
+}

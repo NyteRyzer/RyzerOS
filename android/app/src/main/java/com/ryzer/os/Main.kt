@@ -1253,5 +1253,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "coverflow" -> BladesHome(app, flow = true)
     "3ds" -> HomeShell(app)
     "pocketwave" -> PocketWaveHome(app)
+    "snaprow" -> SnapRowHome(app)
     else -> HomeScreen(app)
 }
