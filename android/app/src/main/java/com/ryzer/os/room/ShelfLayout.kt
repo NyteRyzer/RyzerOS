@@ -10,11 +10,12 @@ class Shelf(val name: String, val cases: List<CaseSpec>, val faceOut: Boolean)
 class Placed(val shelf: Int, val index: Int, val x: Float, val y: Float, val z: Float, val yaw: Float)
 
 class ShelfLayout(private val shelves: List<Shelf>) {
-    /** Each shelf's case middles, left to right. */
+    /** Each shelf's case middles, left to right; a whole shelf is centred on 0. */
     private val middles = shelves.map { s ->
         var x = 0f
         val gap = if (s.faceOut) FACE_GAP else SPINE_GAP
         FloatArray(s.cases.size) { i -> val half = side(s, i) / 2; x += half; val m = x; x += half + gap; m }
+            .also { m -> val shift = (x - gap) / 2; for (i in m.indices) m[i] -= shift }
     }
     private val boards = FloatArray(shelves.size).also { y ->
         for (i in 1 until y.size) y[i] = y[i - 1] - BOARD - HEADROOM - ((shelves[i].cases.maxOfOrNull { it.h } ?: MIN_HEIGHT) / 100).coerceAtLeast(MIN_HEIGHT / 100)
@@ -33,7 +34,7 @@ class ShelfLayout(private val shelves: List<Shelf>) {
         val s = shelves[shelf]; val c = s.cases[index]
         val turned = if (s.faceOut) 0f else QUARTER
         val mine = index == selected
-        val yaw = if (mine) turned * (1 - open) else turned
+        val yaw = if (mine) turned * (1 - open) + (if (s.faceOut) TURN * open else 0f) else turned
         var x = middles[shelf][index]
         if (selected in s.cases.indices && !mine) {
             val sel = s.cases[selected]; val a = turned * (1 - open)
@@ -62,10 +63,11 @@ class ShelfLayout(private val shelves: List<Shelf>) {
         private const val MIN_HEIGHT = 125f
         private const val FRONT_Z = 0.6f
         private const val FACE_Z = -0.1f
+        private const val TURN = 0.34f          // a chosen case that already shows its cover turns a little
         private const val FORWARD = 0.45f
         private const val FACE_GAP = 0.18f
         private const val SPINE_GAP = 0.02f
-        private const val PULLED_GAP = 0.09f
+        private const val PULLED_GAP = 0.1f
         private const val QUARTER = (PI / 2).toFloat()
     }
 }
