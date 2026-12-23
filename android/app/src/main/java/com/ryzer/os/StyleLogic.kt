@@ -158,3 +158,17 @@ class Strokes(private val max: Int = 4000) {
         }
     }
 }
+
+/** Arcade Stick's attract mode: after a while without input a glint runs across the lit card, again and again. */
+object Attract {
+    const val IDLE_MS = 6000L
+    private const val LOOP_MS = 2400L
+    fun shimmer(idleMs: Long): Float? = if (idleMs < IDLE_MS) null else ((idleMs - IDLE_MS) % LOOP_MS) / LOOP_MS.toFloat()
+}
+
+object HighScore {
+    fun lines(seconds: Long, launches: Int, rating: Int): List<Pair<String, String>> = listOf(
+        "TIME" to "${seconds / 3600}H ${(seconds % 3600 / 60).toString().padStart(2, '0')}M",
+        "PLAYS" to "$launches",
+        "RATING" to if (rating > 0) "$rating/5" else "-")
+}

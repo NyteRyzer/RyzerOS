@@ -1280,5 +1280,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "pocketwave" -> PocketWaveHome(app)
     "snaprow" -> SnapRowHome(app)
     "classicduo" -> ClassicDuoHome(app)
+    "arcade" -> ArcadeHome(app)
     else -> HomeScreen(app)
 }
