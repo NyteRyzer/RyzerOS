@@ -125,7 +125,7 @@ class DemoActivity : Activity(), RoomSource {
 
     override fun frame(dtMs: Float): Boolean {
         if (finished) return false
-        if (again) { again = false; run.restart(); night = 0f; tier = Tier.HIGH; room?.quality(tier) }
+        if (again) { again = false; android.util.Log.i("RyzerDemo", "START"); run.restart(); night = 0f; tier = Tier.HIGH; room?.quality(tier) }
         val s = run.tick(dtMs); step = s
         if (s.secondsLeft < 25) room?.let { smoothing[s.tier] = it.samples }
         if (s.done) { finished = true; room?.pause(true); runOnUiThread { showReport() }; return false }

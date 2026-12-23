@@ -83,13 +83,21 @@ def main():
         m = re.search(r"RyzerDemo.*RESULT (.*)", log()); result = m.group(1) if m else ""
         time.sleep(2)
     time.sleep(1); shot("4-result")
-    sh("wm size 480x960"); time.sleep(1); sh("settings put global overlay_display_devices none"); sh("input keyevent 66"); time.sleep(8); shot("5-tall-screen")
+
+    # A runs it again, and one tall screen shows both pictures
+    def starts():
+        return len(re.findall(r"RyzerDemo.*START", log()))
+    n = starts(); sh("input keyevent 96"); time.sleep(5); shot("5-again")
+    again = starts() > n
+    sh("input keyevent HOME"); sh("settings put global overlay_display_devices none"); sh("wm size 480x960"); time.sleep(2)
+    n = starts(); start(); time.sleep(8); shot("6-tall-screen")
+    tall = starts() > n
     sh("wm size reset")
 
     text = log(); (OUT / "log.txt").write_text(text)
     bad = problems()
-    print("RESULT", result or "none"); print("alive after leaving and returning:", alive); print("\n".join(bad[:30]) or "no errors")
-    if not result or not alive or bad:
+    print("RESULT", result or "none"); print("A runs it again:", again, " tall screen starts:", tall); print("alive after leaving and returning:", alive); print("\n".join(bad[:30]) or "no errors")
+    if not result or not alive or bad or not again or not tall:
         sys.exit(1)
 
 
