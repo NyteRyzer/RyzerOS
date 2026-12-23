@@ -600,7 +600,10 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "3.3, the Console update: a Paused card on Home (A resumes your game, START quits it), a two-screen launch animation, " +
+const val WHATS_NEW = "3.4: Console styles. Five complete looks inspired by classic handhelds: Pocket Wave, Twin Lens, Snap Row, Classic Duo and " +
+    "Arcade Stick. Each brings its own Home, theme, boot animation, sounds and top screen. Pick one in Settings > Look & feel > Console style; " +
+    "'Restore my previous look' takes you back. Classic Duo has a doodle pad, and Twin Lens (the 3DS layout) now zooms with L / R or a pinch.\n\n" +
+    "3.3, the Console update: a Paused card on Home (A resumes your game, START quits it), a two-screen launch animation, " +
     "a game info page with your screenshots and play history (Options > Game info), a screenshot album (Tools), Home widgets on the top screen " +
     "after 10 s idle, a Cover Flow layout and list view (SELECT in a game list), Select several in game options, a setup wizard, " +
     "Wi-Fi / Bluetooth / Do Not Disturb in the quick menu (L + R), and mix-and-match themes (SELECT in Themes). Menus now have icons and headings.\n\n" +

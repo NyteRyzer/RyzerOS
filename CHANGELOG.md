@@ -2,6 +2,28 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 3.4.0: Console styles
+
+Make Ryzer feel like your favourite handheld. *Settings → Look & feel → Console style* changes everything in one go: Home, theme, boot animation, sounds and top screen. All five are original designs, inspired by classic consoles.
+
+#### Five new styles
+- **Pocket Wave** (PSP-inspired): a row of categories with your games listed below, over a rippling wave whose colour follows the time of day and the season.
+- **Twin Lens** (3DS-inspired): the 3DS-style Home, upgraded. A layered banner with real depth on top, and icons you can zoom with L / R or a pinch. Comes in light and dark.
+- **Snap Row** (DSi-inspired): one big row of square icons that snaps into place, with a clock, calendar and your latest game on top.
+- **Classic Duo** (DS-inspired): two columns of big, crisp buttons made for a stylus, and a **doodle pad**: what you draw shows on the top screen.
+- **Arcade Stick**: a reel of neon marquee cards, with a lit sign, your high scores and "Press A to start" on top.
+
+#### Trying them on
+- Every style shows a **preview** before you put it on, and **Restore my previous look** brings back exactly what you had, theme mix and day / night themes included.
+- Mix freely: change the theme, sounds, boot animation or Home on their own afterwards.
+- The **setup wizard** lets new players pick a style on first start.
+- **6 new themes** (27 built in), **5 new boot animations** and **3 new sound packs** (Glass, Pip and Arcade), which work with any Home.
+
+#### Also
+- Home keeps your selection on the same item when a library scan finishes or a paused game appears (new styles).
+- In the Twin Lens (3DS) layout, L / R now zoom instead of jumping four columns.
+- Icons without a picture are easier to see on light themes.
+
 ## 3.3.0: Console update
 
 Inspired by the best handheld frontends, and built the Ryzer way.

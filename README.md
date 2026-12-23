@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  New in 3.0: the Blades redesign · dual-screen Home · Theme Studio · 26 themes · play stats · mini-games
+  New in 3.4: five console styles · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ Ryzer OS replaces your handheld's home screen with a fast, good-looking console 
 
 ## Screenshots
 
-Real captures of Ryzer OS 3.0 running with a sample library. Each one shows the top and bottom screen of a dual-screen handheld.
+Real captures of Ryzer OS running with a sample library. Each one shows the top and bottom screen of a dual-screen handheld.
 
 <table>
   <tr>
@@ -40,7 +40,7 @@ Real captures of Ryzer OS 3.0 running with a sample library. Each one shows the 
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/blades-settings.png" alt="New slanted menus"><br><sub><b>New slanted menus</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/boot-1.png" alt="Strike boot animation"><br><sub><b>Strike boot animation</b></sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/home-gold.png" alt="3DS layout + bonus theme"><br><sub><b>3DS layout + bonus theme</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/home-gold.png" alt="Twin Lens layout + bonus theme"><br><sub><b>Twin Lens layout + bonus theme</b></sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/system-icons.png" alt="Console icons for 27 systems"><br><sub><b>Console icons for 27 systems</b></sub></td>
@@ -53,7 +53,7 @@ Real captures of Ryzer OS 3.0 running with a sample library. Each one shows the 
     <td align="center" width="33%"><img src="docs/screenshots/foryou.png" alt="For You picks"><br><sub><b>For You picks</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/themes.png" alt="26 themes, live preview"><br><sub><b>26 themes, live preview</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/themes.png" alt="32 themes, live preview"><br><sub><b>32 themes, live preview</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/studio.png" alt="Theme Studio"><br><sub><b>Theme Studio</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/stats.png" alt="Play stats"><br><sub><b>Play stats</b></sub></td>
   </tr>
@@ -75,10 +75,10 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 
 ## Highlights
 
-- **Blades Home**: four tabs of tall slanted cards on the bottom screen, and a big hero card with your box art and "power bars" on the top. Prefer something else? The **3DS**, **Ribbon** and **Grid** layouts, and the rounded **Classic** style, are one setting away.
+- **Blades Home**: four tabs of tall slanted cards on the bottom screen, and a big hero card with your box art and "power bars" on the top. Prefer something else? Pick one of five **console styles**, the **Cover Flow**, **Ribbon** or **Grid** layout, or the rounded **Classic** look.
 - **Real dual-screen play** on the RG DS, AYN Thor, AYANEO Pocket DS and Retroid Dual. GBA, SNES, PSP and other single-screen games open on one screen, with a **Now Playing** touch panel on the other: timer, volume, notes, ratings and emulator controls. **Swap the screens mid-game** from the panel. DS and 3DS games get both screens. In the menus, **L3 / R3** swaps the screens.
 - **Theme Studio**: design every colour, pattern, live wallpaper, font, corner and panel. You can also make a theme from any photo, and share themes as codes.
-- **26 themes**: 21 built in (including the new Ryzer Strike), plus 5 bonus themes you unlock with milestones. There are also 10 live wallpapers, seasonal effects, neon mode and 4 icon shapes.
+- **32 themes**: 27 built in, plus 5 bonus themes you unlock with milestones. There are also 10 live wallpapers, seasonal effects, neon mode and 4 icon shapes.
 - **Automatic artwork**: Ryzer reads each ROM, identifies the game in the libretro database (No-Intro, Redump, FBNeo) and downloads its box art, screenshot or title screen. No account is needed, and your ROM folders are never touched.
 - **Notification centre**: your Android notifications in Ryzer, with banners and do not disturb.
 - **A smarter library**: For You picks, smart collections, NEW badges, ratings, a backlog tracker, collections, and search across games, apps and settings.
@@ -90,6 +90,31 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 <p align="center"><img src="docs/screenshots/thor.png" alt="Ryzer OS on the AYN Thor layout" width="420"></p>
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
+
+## New in 3.4: Console styles
+
+Five complete looks inspired by classic handhelds, each with its own Home, theme, boot animation, sounds and top screen. Pick one in *Settings → Look & feel → Console style*; **Restore my previous look** takes you back.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/style-pocketwave.png" alt="Pocket Wave"><br><sub><b>Pocket Wave</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/style-twinlens.png" alt="Twin Lens"><br><sub><b>Twin Lens</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/style-snaprow.png" alt="Snap Row"><br><sub><b>Snap Row</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/style-classicduo.png" alt="Classic Duo"><br><sub><b>Classic Duo</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/style-arcade.png" alt="Arcade Stick"><br><sub><b>Arcade Stick</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/style-picker.png" alt="Pick a style, see it first"><br><sub><b>Pick a style, see it first</b></sub></td>
+  </tr>
+</table>
+
+- **Pocket Wave** (PSP-inspired): categories over a rippling wave that changes with the time of day.
+- **Twin Lens** (3DS-inspired): a layered banner with depth, and icons you can zoom.
+- **Snap Row** (DSi-inspired): one big sliding row, with a clock and calendar.
+- **Classic Duo** (DS-inspired): big stylus-friendly buttons and a doodle pad for the top screen.
+- **Arcade Stick**: neon marquee cards and your high scores.
+
+All are original designs. Ryzer isn't affiliated with any console maker. Full list in the [changelog](CHANGELOG.md#340-console-styles).
 
 ## New in 3.3: the Console update
 
