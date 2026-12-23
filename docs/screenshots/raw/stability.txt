@@ -1,5 +1,10 @@
 [home] events finished=True running=True problems=0
 [classic] events finished=True running=True problems=0
 [home-gold] events finished=True running=True problems=0
+[style-pocketwave] events finished=True running=True problems=0
+[style-twinlens] events finished=True running=True problems=0
+[style-snaprow] events finished=True running=True problems=0
+[style-classicduo] events finished=True running=True problems=0
+[style-arcade] events finished=True running=True problems=0
 handled launch/update errors: 0
 crash.txt: empty
