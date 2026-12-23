@@ -40,9 +40,8 @@ fun drawAvatar(c: Canvas, app: Ryzer, th: Theme, cx: Float, cy: Float, r: Float)
 }
 
 /**
- * The 2.0 Home, inspired by the 3DS HOME Menu: the top screen shows a big banner for the
- * selected item, the bottom screen a toolbar and a sideways-scrolling grid of icons.
- * Ryzer's own touches (glow, tile bands, themes) stay.
+ * "Twin Lens" (3.4; the 3DS-style Home since 2.0): the top screen shows a banner in three layers that drift
+ * apart as you move, the bottom screen a toolbar and a sideways-scrolling grid of icons you can zoom.
  */
 class HomeShell(app: Ryzer) : Screen(app) {
     /** Set once you move the selection; until then Home stays on its first tile. */
@@ -91,6 +90,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
         moved = true
         val n = tiles.size
         val r = rows
+        val was = sel
         if (onToolbar) {
             val tl = tools()
             when (a) {
@@ -108,8 +108,8 @@ class HomeShell(app: Ryzer) : Screen(app) {
             "down" -> if (sel % r < r - 1 && sel + 1 < n) sel += 1
             "left" -> if (sel - r >= 0) sel -= r
             "right" -> sel = min(n - 1, sel + r)
-            "l" -> sel = max(0, sel - r * 4)
-            "r" -> sel = min(n - 1, sel + r * 4)
+            "l" -> { zoom(false); return }
+            "r" -> { zoom(true); return }
             "a" -> { app.sounds.play("select"); tiles.getOrNull(sel)?.let { openTile(app, it) }; return }
             "x" -> { app.openRandom(); return }
             "y" -> { app.openSearch(); return }
@@ -117,10 +117,28 @@ class HomeShell(app: Ryzer) : Screen(app) {
             "select" -> { if (!kid) app.push(ThemePicker(app)); return }
             else -> return
         }
+        lean(was)
         app.sounds.play("move")
     }
 
-    override fun update(dt: Float) { t += dt }
+    /** The banner's layers slide in from the side you moved towards, and settle. */
+    private var drift = 0f
+    private fun lean(was: Int) { if (sel != was) drift = if (sel > was) 1f else -1f }
+
+    /** Bigger or smaller icons; the selected one stays where it is on screen. */
+    private fun zoom(zoomIn: Boolean): Boolean {
+        val old = rows; val new = Zoom.rows(old, zoomIn)
+        if (new == old) return false
+        val place = sel / old - scroll
+        app.cfg.iconRows = new; app.cfg.save()
+        scroll = sel / new - place
+        app.sounds.play("move")
+        return true
+    }
+
+    override fun onPinch(zoomIn: Boolean) = zoom(zoomIn)
+
+    override fun update(dt: Float) { t += dt; drift = SnapMotion.ease(drift, 0f, dt * 0.45f) }
 
     // ----- bottom screen: toolbar + icon grid -----
 
@@ -193,6 +211,12 @@ class HomeShell(app: Ryzer) : Screen(app) {
         else -> tile.label
     }
 
+    private fun bannerSub(tile: Tile) = when (tile.kind) {
+        "suspended" -> Suspend.label(app.state.suspendedAt, System.currentTimeMillis())
+        "continue", "gotd" -> "${tile.label}  ·  ${tile.system?.short.orEmpty()}"
+        else -> tile.sub
+    }
+
     private fun drawGrid(c: Canvas, w: Float, top: Float, bottom: Float) {
         val r = rows
         val gap = 14f
@@ -217,7 +241,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
             val half = cell * zoom / 2
             val rect = RectF(cx - half, cy - half, cx + half, cy + half)
             drawIconTile(c, tile, rect, selected)
-            app.hit(rect) { if (sel == i && !onToolbar) handle("a") else { sel = i; onToolbar = false; app.sounds.play("move") } }
+            app.hit(rect) { if (sel == i && !onToolbar) handle("a") else { val was = sel; sel = i; lean(was); onToolbar = false; app.sounds.play("move") } }
         }
         // 3DS-style scroll bar
         val cols = (tiles.size + r - 1) / r
@@ -273,7 +297,10 @@ class HomeShell(app: Ryzer) : Screen(app) {
         val base = tile.color ?: mix(th.c("panel"), th.c("accent"), 0.35f)
         G.rect(c, r, mix(th.c("panel"), base, 0.7f), rad)
         val art = tileArt(app, tile)
-        val ic = th.c("highlight_text")
+        // whichever of the theme's inks stands out more on this icon's colour
+        fun lum(x: Int) = 0.299f * ((x shr 16) and 255) + 0.587f * ((x shr 8) and 255) + 0.114f * (x and 255)
+        val fillLum = lum(mix(th.c("panel"), base, 0.7f))
+        val ic = listOf(th.c("highlight_text"), mix(th.c("text"), th.c("accent"), 0.25f)).maxByOrNull { kotlin.math.abs(lum(it) - fillLum) }!!
         when {
             art != null -> { c.save(); c.clipRect(RectF(r.left + 3, r.top + 3, r.right - 3, r.bottom - 3)); G.drawImageFit(c, art, RectF(r.left + 3, r.top + 3, r.right - 3, r.bottom - 3)); c.restore() }
             tile.kind == "system" && tile.system != null -> {
@@ -309,34 +336,49 @@ class HomeShell(app: Ryzer) : Screen(app) {
         G.line(c, 12f, 42f, w - 12, 42f, th.c("panel_border"))
         if (Widgets.active(app)) { Widgets.draw(c, app, th, w, h); return }
 
-        // Banner with a gentle floating "3D" effect: layered shadow + parallax + glint
-        val float = if (app.animationsOn) sin(t * 1.3f) * 4 else 0f
-        val card = RectF(30f, 64f + float, w - 30, h - 70 + float)
-        for (k in 3 downTo 1) G.rect(c, RectF(card.left + k * 3, card.top + k * 4, card.right + k * 3, card.bottom + k * 4), withAlpha(0xFF000000.toInt(), 0.10f), th.radius + 6)
-        val tint = tileArt(app, tile)?.takeIf { app.cfg.artTint }?.let { G.dominant(it) } ?: tile.color ?: th.c("accent")
-        G.rect(c, card, withAlpha(mix(th.c("panel"), tint, 0.35f), max(0.85f, G.panelAlpha)), th.radius + 6)
-        G.outline(c, card, th.c("accent"), 2f, th.radius + 6)
+        // The banner: a card, the picture standing out of it, and the title in front. Each layer drifts by its depth
+        val move = app.animationsOn
+        val bob = if (move) sin(t * 1.3f) else 0f
+        fun dx(layer: Int) = Parallax.offset(drift, layer, move)
         val art = tileArt(app, tile)
-        val artBox = RectF(card.left + 18, card.top + 18, card.left + 18 + card.height() - 36, card.bottom - 18)
-        if (art != null) G.drawImageFit(c, art, RectF(artBox.left - float * 0.5f, artBox.top, artBox.right - float * 0.5f, artBox.bottom))
-        else {
-            G.rect(c, artBox, mix(th.c("panel"), tile.color ?: th.c("accent"), 0.75f), th.radius)
-            if (tile.kind == "system" && tile.system != null) SystemIcons.draw(c, tile.system.id, tile.system.color, RectF(artBox).apply { inset(artBox.width() * 0.1f, artBox.height() * 0.1f) })
-            else if (tile.system != null) G.text(c, tile.system.short, artBox.centerX(), artBox.centerY() - 34, 64f, th.c("highlight_text"), align = 'c', isBold = true)
-            else drawIcon(c, tile.kind, artBox.centerX(), artBox.centerY(), 40f, th.c("highlight_text"))
-        }
-        val tx = artBox.right + 22
-        val tw = card.right - tx - 18
-        G.wrap(bannerTitle(tile), 40f, tw).take(2).forEachIndexed { i, l -> G.text(c, l, tx + float * 0.3f, card.top + 22 + i * 40, 40f, th.c("text"), isBold = true) }
-        G.text(c, tile.sub, tx, card.top + 106, 22f, th.c("accent"), isBold = true, maxW = tw)
-        G.wrap(tile.note, 19f, tw).take(5).forEachIndexed { i, l -> G.text(c, l, tx, card.top + 138 + i * 22, 19f, th.c("text_dim")) }
-        // glint sweeping across the card
-        if (app.animationsOn) {
-            val gx = card.left + ((t * 120) % (card.width() + 300)) - 150
-            c.save(); c.clipRect(card)
-            G.rect(c, RectF(gx, card.top, gx + 40, card.bottom), withAlpha(0xFFFFFFFF.toInt(), 0.06f))
+        val tint = art?.takeIf { app.cfg.artTint }?.let { G.dominant(it) } ?: tile.color ?: th.c("accent")
+        val rad = max(14f, th.radius) + 6
+        val bw = min(w - 60, 1000f)
+        val card = RectF(w / 2 - bw / 2 + dx(0), 82f + bob, w / 2 + bw / 2 + dx(0), h - 82 + bob)
+        for (k in 3 downTo 1) G.rect(c, RectF(card.left + k * 2, card.top + k * 4, card.right + k * 2, card.bottom + k * 4), withAlpha(0xFF000000.toInt(), 0.05f), rad)
+        G.rect(c, card, withAlpha(mix(th.c("panel"), tint, 0.38f), max(0.85f, G.panelAlpha)), rad)
+        c.save(); c.clipRect(card)   // big soft discs, far away
+        G.circle(c, card.right - 60 + dx(0), card.top + 30, 120f, withAlpha(0xFFFFFFFF.toInt(), 0.12f)); G.circle(c, card.centerX() + dx(0), card.bottom + 20, 110f, withAlpha(0xFFFFFFFF.toInt(), 0.10f))
+        c.restore()
+        G.outline(c, card, withAlpha(mix(th.c("panel"), tint, 0.7f), 0.9f), 2f, rad)
+
+        val side = card.height() - 6
+        val ax = card.left + 22 + dx(1); val ay = 66f + bob * 3
+        val box = RectF(ax, ay, ax + side, ay + side)
+        for (k in 3 downTo 1) G.rect(c, RectF(box.left + k * 3, box.top + k * 5, box.right + k * 3, box.bottom + k * 5), withAlpha(0xFF000000.toInt(), 0.08f), rad)
+        G.rect(c, box, mix(th.c("panel"), tile.color ?: th.c("accent"), 0.3f), rad)
+        if (art != null) {
+            val sc = max((side - 16) / art.width, (side - 16) / art.height)
+            c.save(); c.clipRect(box.left + 8, box.top + 8, box.right - 8, box.bottom - 8)
+            c.drawBitmap(art, null, RectF(box.centerX() - art.width * sc / 2, box.centerY() - art.height * sc / 2, box.centerX() + art.width * sc / 2, box.centerY() + art.height * sc / 2), G.bitmapPaint)
             c.restore()
-        }
+        } else if (tile.system != null) SystemIcons.draw(c, tile.system.id, tile.system.color, RectF(box).apply { inset(side * 0.13f, side * 0.13f) })
+        else drawIcon(c, tile.kind, box.centerX(), box.centerY(), side * 0.24f, th.c("accent"))
+        G.outline(c, box, 0xFFFFFFFF.toInt(), 5f, rad); G.outline(c, box, withAlpha(tint, 0.5f), 1f, rad)
+
+        // the title, nearest to you: its card overlaps the picture
+        val tl = box.right - 26 - dx(1) + dx(2); val tr = card.right + 12 - dx(0) + dx(2)
+        val lines = SkinMath.twoLines(bannerTitle(tile), tr - tl - 40) { G.measure(it, 38f, true) }
+        val th0 = 24f + lines.size * 36 + 30
+        val ty = 108f + bob * 5
+        for (k in 3 downTo 1) G.rect(c, RectF(tl + k * 3, ty + k * 5, tr + k * 3, ty + th0 + k * 5), withAlpha(0xFF000000.toInt(), 0.08f), 18f)
+        val plate = RectF(tl, ty, tr, ty + th0)
+        G.rect(c, plate, th.c("panel"), 18f); G.outline(c, plate, th.c("accent"), 2.5f, 18f)
+        lines.forEachIndexed { i, l -> G.text(c, l, tl + 20, ty + 12 + i * 36, 38f, th.c("text"), isBold = true, maxW = tr - tl - 40) }
+        G.text(c, bannerSub(tile), tl + 20, ty + th0 - 33, 21f, th.c("accent"), isBold = true, maxW = tr - tl - 40)
+        val nx = box.right + 22 - dx(1) + dx(0)
+        G.wrap(tile.note, 19f, card.right - nx - 20).take(((card.bottom - plate.bottom - 24) / 23).toInt().coerceIn(0, 5)).forEachIndexed { i, l ->
+            G.text(c, l, nx, plate.bottom + 16 + i * 23, 19f, th.c("text")) }
         // Ticker: newest notification, or a tip
         val ticker = Notifs.list.firstOrNull()?.let { "${it.app}: ${it.title}" } ?: tips[((t / 8).toInt()) % tips.size]
         G.text(c, ticker, w / 2, h - 52, 19f, th.c("text_dim"), align = 'c', maxW = w - 40)
@@ -352,7 +394,7 @@ class HomeShell(app: Ryzer) : Screen(app) {
 
     override fun hints() = if (onToolbar) listOf("B" to "Back", "A" to "Open")
         else if (kid) listOf("START" to "Unlock", "X" to "Random", "A" to "Open")
-        else listOf("SELECT" to "Themes", "X" to "Random", "Y" to "Search", "A" to "Open")
+        else listOf("L/R" to "Zoom", "SELECT" to "Themes", "X" to "Random", "Y" to "Search", "A" to "Open")
 }
 
 /** Profile: name, picture and greeting. */

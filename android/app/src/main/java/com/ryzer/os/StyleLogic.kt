@@ -172,3 +172,16 @@ object HighScore {
         "PLAYS" to "$launches",
         "RATING" to if (rating > 0) "$rating/5" else "-")
 }
+
+/** Twin Lens's depth: while the selection settles, near layers slide further than far ones. */
+object Parallax {
+    const val MAX = 18f
+    private val DEPTH = floatArrayOf(0.25f, 0.6f, 1f)   // background, art, title
+    fun offset(position: Float, layer: Int, animations: Boolean): Float =
+        if (!animations) 0f else position.coerceIn(-1f, 1f) * MAX * DEPTH[layer.coerceIn(0, 2)]
+}
+
+/** Rows of icons on Twin Lens: fewer rows means bigger icons. */
+object Zoom {
+    fun rows(now: Int, zoomIn: Boolean): Int = (now.coerceIn(2, 4) + if (zoomIn) -1 else 1).coerceIn(2, 4)
+}

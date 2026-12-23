@@ -20,6 +20,8 @@ abstract class Screen(val app: Ryzer) {
      * touch (drawing); otherwise it stays a tap or a swipe.
      */
     open fun onDrag(x: Float, y: Float, phase: Int): Boolean = false
+    /** Two fingers moved apart ([zoomIn]) or together on the menu screen; once per pinch. True when it did something. */
+    open fun onPinch(zoomIn: Boolean): Boolean = false
 }
 
 class Item(

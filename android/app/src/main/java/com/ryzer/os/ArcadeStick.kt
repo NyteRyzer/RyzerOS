@@ -19,7 +19,7 @@ class ArcadeHome(app: Ryzer) : StyleHome(app) {
     /** With enough cards the reel goes round; a short one just has ends. */
     private val round get() = tiles.size >= 8
 
-    override fun onTiles() { if (tiles.isNotEmpty() && at.mod(tiles.size) == sel && moved) return; at = sel; pos = sel.toFloat() }
+    override fun onTiles() { if (tiles.isNotEmpty() && moved && at.mod(tiles.size) == sel && (round || at in tiles.indices)) return; at = sel; pos = sel.toFloat() }
 
     override fun move(a: String): Boolean {
         val last = max(0, tiles.size - 1)

@@ -833,9 +833,30 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
         return mine
     }
 
+    private var pinchSpan = 0f
+    private var pinched = false   // this touch had two fingers, so lifting them is no tap or swipe
+
+    private fun pinch(a: Ryzer, e: MotionEvent): Boolean {
+        fun span() = kotlin.math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { pinched = false; pinchSpan = 0f; return false }
+            MotionEvent.ACTION_POINTER_DOWN -> { pinched = true; pinchSpan = if (e.pointerCount == 2) span() else 0f }
+            MotionEvent.ACTION_MOVE -> if (pinchSpan > 0f && e.pointerCount == 2) {
+                val k = span() / pinchSpan
+                if (k > 1.25f || k < 0.8f) {
+                    pinchSpan = 0f
+                    if (regions().any { it.first == Role.MAIN && it.second.contains(downX, downY) }) {
+                        a.lastInput = SystemClock.uptimeMillis(); a.safely { a.current?.onPinch(k > 1f) }; a.ctx.redraw()
+                    }
+                }
+            }
+        }
+        return pinched
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = app() ?: return false
-        if (drag(a, e)) return true
+        if (drag(a, e) || pinch(a, e)) return true
         if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y; return true }
         if (e.actionMasked != MotionEvent.ACTION_UP) return true
         // Swipes: sideways moves through Home / pages, up-down scrolls lists
