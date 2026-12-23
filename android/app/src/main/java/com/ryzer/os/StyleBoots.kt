@@ -11,7 +11,6 @@ import kotlin.math.sin
 /** The boot animations that come with the console styles (3.4). Each one ends on the RYZER OS title. */
 object StyleBoots {
     val IDS = setOf("wave", "layers", "pop", "type", "coin")
-    private val path = Path()
     private val r = RectF()
 
     fun draw(c: Canvas, app: Ryzer, style: String, t: Float, w: Float, h: Float) {
@@ -42,17 +41,7 @@ object StyleBoots {
     private fun wave(c: Canvas, th: Theme, t: Float, w: Float, h: Float) {
         val inP = ease(p(t, 0f, 1.1f))
         c.save(); c.clipRect(0f, 0f, w * inP, h)
-        for (k in 0 until 3) {
-            path.reset()
-            var x = 0f
-            while (x <= w + 20) {
-                val y = h * 0.52f + k * 16 + sin(x / 110 + t * 1.6f + k * 0.7f) * (34 - k * 6)
-                if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                x += 20
-            }
-            path.lineTo(w + 20, h); path.lineTo(0f, h); path.close()
-            G.path(c, path, withAlpha(if (k == 1) th.c("accent2") else th.c("accent"), 0.16f + k * 0.06f))
-        }
+        Ribbon.draw(c, w, h, t * 2.5f, h * 0.52f, th.c("accent"), th.c("accent2"), 1.2f)
         c.restore()
         val a = p(t, 0.8f, 1.5f)
         if (a > 0f) {

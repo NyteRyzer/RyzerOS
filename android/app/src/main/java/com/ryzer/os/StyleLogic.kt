@@ -54,3 +54,47 @@ object BootTimeline {
     /** How many of [count] icons have popped into the row. */
     fun popped(t: Float, count: Int): Int = (t / 0.14f).toInt().coerceIn(0, count)
 }
+
+/** Keeps the selection on the same tile when Home's list changes (a scan finished, a game was paused). */
+object TileMemory {
+    fun find(ids: List<String>, old: String?, fallback: Int): Int {
+        val i = if (old == null) -1 else ids.indexOf(old)
+        return if (i >= 0) i else fallback.coerceIn(0, maxOf(0, ids.size - 1))
+    }
+}
+
+/** Pocket Wave's selection: a category, and in each category the item you left it on (by id). */
+class WaveNav {
+    private var groups: List<List<String>> = emptyList()
+    private val items = ArrayList<Int>()
+    var cat = 0
+        private set
+    val item: Int get() = items.getOrElse(cat) { 0 }
+
+    fun update(new: List<List<String>>) {
+        val old = groups; val oldItems = items.toList()
+        groups = new; items.clear()
+        new.forEachIndexed { c, ids -> items += TileMemory.find(ids, old.getOrNull(c)?.getOrNull(oldItems.getOrElse(c) { 0 }), oldItems.getOrElse(c) { 0 }) }
+        cat = cat.coerceIn(0, maxOf(0, new.size - 1))
+        if (new.isNotEmpty() && new[cat].isEmpty()) cat = BladeTabs.next(new.map { it.indices.toList() }, cat, 1)
+    }
+
+    private fun side(dir: Int) { if (groups.isNotEmpty()) cat = BladeTabs.next(groups.map { it.indices.toList() }, cat, dir) }
+    fun left() = side(-1)
+    fun right() = side(1)
+    fun go(c: Int) { if (groups.getOrNull(c)?.isNotEmpty() == true) cat = c }
+    private fun step(dir: Int) { val n = groups.getOrNull(cat)?.size ?: 0; if (n > 0) items[cat] = (items[cat] + dir).coerceIn(0, n - 1) }
+    fun up() = step(-1)
+    fun down() = step(1)
+
+    fun select(c: Int, i: Int) {
+        val n = groups.getOrNull(c)?.size ?: return
+        if (n == 0) return
+        cat = c; items[c] = i.coerceIn(0, n - 1)
+    }
+}
+
+object WaveTint {
+    enum class Part { DAWN, DAY, DUSK, NIGHT }
+    fun part(hour: Int): Part = when (hour) { in 5..7 -> Part.DAWN; in 8..16 -> Part.DAY; in 17..19 -> Part.DUSK; else -> Part.NIGHT }
+}

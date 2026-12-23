@@ -606,7 +606,7 @@ class Ryzer(val ctx: MainActivity) {
     }
 
     fun render(c: Canvas, role: Role, w: Float, h: Float, dt: Float, t: Float) {
-        if (current !is HomeScreen && current !is HomeShell && current !is BladesHome) accentOverride = null
+        if (current !is HomeScreen && current !is HomeShell && current !is BladesHome && current !is StyleHome) accentOverride = null
         if (role == Role.TOP) topShownAt = SystemClock.uptimeMillis()
         frameTheme = decorate(baseTheme, t)
         val th = activeTheme
@@ -1252,5 +1252,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "blades" -> BladesHome(app)
     "coverflow" -> BladesHome(app, flow = true)
     "3ds" -> HomeShell(app)
+    "pocketwave" -> PocketWaveHome(app)
     else -> HomeScreen(app)
 }
