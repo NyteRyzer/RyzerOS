@@ -91,6 +91,8 @@ fun drawIcon(c: Canvas, kind: String, cx: Float, cy: Float, s: Float, color: Int
         "person" -> { G.circle(c, cx, cy - s * 0.4f, s * 0.42f, color); val p = Path(); p.addArc(RectF(cx - s * 0.85f, cy + s * 0.1f, cx + s * 0.85f, cy + s * 1.5f), 180f, 180f); G.path(c, p, color) }
         "home" -> { val p = Path(); p.moveTo(cx, cy - s); p.lineTo(cx + s, cy); p.lineTo(cx + s * 0.65f, cy); p.lineTo(cx + s * 0.65f, cy + s * 0.8f)
             p.lineTo(cx - s * 0.65f, cy + s * 0.8f); p.lineTo(cx - s * 0.65f, cy); p.lineTo(cx - s, cy); p.close(); G.path(c, p, color) }
+        "notes" -> { G.outline(c, RectF(cx - s * 0.75f, cy - s, cx + s * 0.75f, cy + s), color, max(2f, s * 0.16f), 3f)
+            for (k in -1..1) G.line(c, cx - s * 0.4f, cy + k * s * 0.45f, cx + s * (if (k == 1) 0.05f else 0.4f), cy + k * s * 0.45f, color, max(2f, s * 0.14f)) }
         "clock" -> drawIcon(c, "recent", cx, cy, s, color)
         "refresh" -> { val w = max(2f, s * 0.2f); c.drawArc(RectF(cx - s * 0.8f, cy - s * 0.8f, cx + s * 0.8f, cy + s * 0.8f), 30f, 290f, false, G.strokePaint(color, w))
             val p = Path(); p.moveTo(cx + s * 0.95f, cy - s * 0.15f); p.lineTo(cx + s * 0.4f, cy - s * 0.25f); p.lineTo(cx + s * 0.8f, cy - s * 0.75f); p.close(); G.path(c, p, color) }

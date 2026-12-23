@@ -113,3 +113,48 @@ object MonthGrid {
         return List((n + 6) / 7 * 7) { i -> (i - firstWeekday + 1).takeIf { it in 1..days } }
     }
 }
+
+/** Classic Duo's two columns of big buttons. */
+object DuoGrid {
+    const val ROW = 72
+
+    fun move(sel: Int, a: String, size: Int): Int = when (a) {
+        "left" -> if (sel % 2 == 1) sel - 1 else sel
+        "right" -> if (sel % 2 == 0 && sel + 1 < size) sel + 1 else sel
+        "up" -> if (sel >= 2) sel - 2 else sel
+        // From above a half-filled last row, down lands on its only button
+        "down" -> if (sel + 2 < size) sel + 2 else if (sel / 2 < (size - 1) / 2) size - 1 else sel
+        else -> sel
+    }
+
+    /** The first row to show, keeping the selected one near the middle. */
+    fun scroll(sel: Int, visibleRows: Int, size: Int): Int = (sel / 2 - visibleRows / 2).coerceIn(0, maxOf(0, (size + 1) / 2 - visibleRows))
+}
+
+/** A doodle: lines of points, each 0..1 across the pad. Holds at most [max] points; a full pad ignores more ink. */
+class Strokes(private val max: Int = 4000) {
+    private val all = ArrayList<ArrayList<Pair<Float, Float>>>()
+    val lines: List<List<Pair<Float, Float>>> get() = all
+    private var count = 0
+
+    fun begin(x: Float, y: Float) { if (count < max) { all.add(arrayListOf(point(x, y))); count++ } }
+    fun add(x: Float, y: Float) { if (count < max) all.lastOrNull()?.let { it.add(point(x, y)); count++ } }
+    fun undo() { if (all.isNotEmpty()) count -= all.removeAt(all.size - 1).size }
+    fun clear() { all.clear(); count = 0 }
+    private fun point(x: Float, y: Float) = x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
+
+    /** Lines split by ";", points by spaces: "0.1,0.2 0.3,0.4;0.5,0.5". */
+    fun encode(): String = all.joinToString(";") { l -> l.joinToString(" ") { (x, y) -> "$x,$y" } }
+
+    companion object {
+        fun decode(s: String): Strokes {
+            val out = Strokes()
+            for (line in s.split(";")) {
+                val pts = line.trim().split(" ").map { p -> p.split(",").map { it.toFloatOrNull()?.takeIf { v -> v.isFinite() } } }
+                if (pts.isEmpty() || pts.any { it.size != 2 || it[0] == null || it[1] == null }) continue
+                pts.forEachIndexed { i, (x, y) -> if (i == 0) out.begin(x!!, y!!) else out.add(x!!, y!!) }
+            }
+            return out
+        }
+    }
+}

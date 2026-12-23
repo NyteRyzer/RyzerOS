@@ -15,6 +15,11 @@ abstract class Screen(val app: Ryzer) {
     open fun drawTop(c: Canvas, w: Float, h: Float) = app.drawDefaultTop(c, w, h)
     open fun hints(): List<Pair<String, String>> = listOf("B" to "Back", "A" to "Select")
     open fun onResume() {}
+    /**
+     * A finger or stylus on the menu screen: phase 0 down, 1 moved, 2 up. Return true at phase 0 to take the whole
+     * touch (drawing); otherwise it stays a tap or a swipe.
+     */
+    open fun onDrag(x: Float, y: Float, phase: Int): Boolean = false
 }
 
 class Item(

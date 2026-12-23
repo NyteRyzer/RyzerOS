@@ -809,8 +809,33 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
     private var downX = 0f
     private var downY = 0f
 
+    private var dragging: Screen? = null
+
+    /** Hands the touch to the menu screen when it wants to be drawn on ([Screen.onDrag]); then it's no tap or swipe. */
+    private fun drag(a: Ryzer, e: MotionEvent): Boolean {
+        val down = e.actionMasked == MotionEvent.ACTION_DOWN
+        if (down) dragging = null
+        val scr = (if (down) a.current else dragging) ?: return false
+        val rect = regions().firstOrNull { it.first == Role.MAIN }?.second ?: return false
+        if (down && !rect.contains(e.x, e.y)) return false
+        val k = a.logicalH / rect.height()
+        fun send(x: Float, y: Float, phase: Int) = scr.onDrag((x - rect.left) * k, (y - rect.top) * k, phase)
+        var mine = false
+        a.safely {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> if (send(e.x, e.y, 0)) dragging = scr
+                MotionEvent.ACTION_MOVE -> { for (i in 0 until e.historySize) send(e.getHistoricalX(i), e.getHistoricalY(i), 1); send(e.x, e.y, 1) }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { send(e.x, e.y, 2); dragging = null; mine = true }
+            }
+        }
+        mine = mine || dragging != null
+        if (mine) { a.lastInput = SystemClock.uptimeMillis(); a.ctx.redraw() }
+        return mine
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = app() ?: return false
+        if (drag(a, e)) return true
         if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y; return true }
         if (e.actionMasked != MotionEvent.ACTION_UP) return true
         // Swipes: sideways moves through Home / pages, up-down scrolls lists
@@ -1254,5 +1279,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "3ds" -> HomeShell(app)
     "pocketwave" -> PocketWaveHome(app)
     "snaprow" -> SnapRowHome(app)
+    "classicduo" -> ClassicDuoHome(app)
     else -> HomeScreen(app)
 }
