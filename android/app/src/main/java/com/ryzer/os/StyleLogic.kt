@@ -36,3 +36,21 @@ object Styles {
     /** The look to come back to: the one from before the first style, however many you try after it. */
     fun previousToKeep(saved: Look?, currentId: String, now: Look): Look? = if (byId(currentId).id == "blades") now else saved
 }
+
+val BOOT_STYLES = listOf("strike", "classic", "glitch", "minimal", "wave", "layers", "pop", "type", "coin")
+val SOUND_PACKS = listOf("classic", "chiptune", "soft", "glass", "pip", "arcade")
+
+/** Timelines of the five console-style boot animations, in seconds. */
+object BootTimeline {
+    private const val NAME = "RYZER"
+
+    fun duration(style: String): Float = when (style) { "wave" -> 2.2f; "layers", "pop" -> 1.9f; "type" -> 2.0f; "coin" -> 2.3f; else -> 2.4f }
+
+    fun progress(t: Float, start: Float, end: Float): Float = ((t - start) / (end - start)).coerceIn(0f, 1f)
+
+    /** What the "type" boot has typed so far: one letter every 0.2 s after a first blink of the cursor. */
+    fun typed(t: Float): String = NAME.take(((t - 0.3f) / 0.2f).toInt().coerceIn(0, NAME.length))
+
+    /** How many of [count] icons have popped into the row. */
+    fun popped(t: Float, count: Int): Int = (t / 0.14f).toInt().coerceIn(0, count)
+}

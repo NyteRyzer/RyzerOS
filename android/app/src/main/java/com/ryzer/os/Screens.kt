@@ -274,7 +274,7 @@ class Keyboard(app: Ryzer, override val title: String, initial: String = "", pri
 class BootScreen(app: Ryzer, private val next: Screen, private val frozenAt: Float? = null) : Screen(app) {
     private var t = frozenAt ?: 0f
     private val strike = app.cfg.bootStyle == "strike"
-    private val duration = if (strike) StrikeBoot.duration else 2.4f
+    private val duration = if (strike) StrikeBoot.duration else BootTimeline.duration(app.cfg.bootStyle)
     init { app.sounds.play("boot") }
 
     override fun handle(a: String) { if (frozenAt == null) finish() else app.pop() }
@@ -287,6 +287,7 @@ class BootScreen(app: Ryzer, private val next: Screen, private val frozenAt: Flo
         val cx = w / 2; val cy = h / 2 - 20
         if (app.cfg.bootMessage.isNotBlank() && p > 0.5f)
             G.text(c, app.cfg.bootMessage, cx, h - 60, 24f, withAlpha(th.c("accent"), min(1f, (p - 0.5f) * 3)), align = 'c', maxW = w - 40)
+        if (app.cfg.bootStyle in StyleBoots.IDS) return StyleBoots.draw(c, app, app.cfg.bootStyle, t, w, h)
         when (app.cfg.bootStyle) {
             "strike" -> return drawStrike(c, w, h, cx, cy)
             "minimal" -> {   // a quiet fade-in

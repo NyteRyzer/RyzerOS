@@ -1,0 +1,26 @@
+{
+  "id": "arcade-stick",
+  "name": "Arcade Stick",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#08060E",
+    "bg_bottom": "#160820",
+    "panel": "#170F24",
+    "panel_border": "#5A2A78",
+    "accent": "#FF3DBB",
+    "accent2": "#22E3FF",
+    "text": "#FFFFFF",
+    "text_dim": "#A99BC0",
+    "highlight_text": "#14040F",
+    "good": "#3DDC84",
+    "warn": "#FFC23D",
+    "bad": "#FF3D57"
+  },
+  "style": {
+    "corner_radius": 4,
+    "tile_style": "glow",
+    "background": "halftone",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}

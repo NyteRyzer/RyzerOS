@@ -170,7 +170,7 @@ class Ryzer(val ctx: MainActivity) {
     /** Sound pack and icon shape can come from a theme (or a mix); menu sounds follow at once. */
     fun applyMixSideEffects() {
         mixed = null; mixedFrom = null   // the mix changed: rebuild it
-        val pack = (baseTheme.style["sounds"] as? String)?.takeIf { it in listOf("classic", "chiptune", "soft") } ?: cfg.soundPack
+        val pack = (baseTheme.style["sounds"] as? String)?.takeIf { it in SOUND_PACKS } ?: cfg.soundPack
         sounds.setPack(pack)
     }
 
@@ -1186,7 +1186,18 @@ class Sounds(var enabled: Boolean, volume: Int, pack: String = "classic") {
 
     init { build() }
 
-    /** Sound packs: classic (clean tones), chiptune (8-bit square waves), soft (lower and quieter). */
+    /** How a pack changes the classic tones: pitch, length, loudness, and square (8-bit) or clean waves. */
+    private class Voice(val pitch: Float, val length: Float, val volume: Float, val square: Boolean = false)
+    private val voice get() = when (pack) {
+        "chiptune" -> Voice(1f, 0.8f, 1f, square = true)
+        "soft" -> Voice(0.85f, 1f, 0.6f)
+        "glass" -> Voice(1.5f, 0.7f, 0.5f)                  // short and airy
+        "pip" -> Voice(2f, 0.5f, 0.7f)                      // tiny high pips
+        "arcade" -> Voice(1.25f, 1f, 0.9f, square = true)   // punchy blips
+        else -> Voice(1f, 1f, 1f)
+    }
+
+    /** Sound packs: see SOUND_PACKS. */
     fun setPack(p: String) {
         pack = p
         tracks.values.forEach { runCatching { it.release() } }
@@ -1201,20 +1212,20 @@ class Sounds(var enabled: Boolean, volume: Int, pack: String = "classic") {
                 "back" to Triple(floatArrayOf(600f, 400f), 70, 0.18f), "error" to Triple(floatArrayOf(220f, 180f), 140, 0.2f),
                 "boot" to Triple(floatArrayOf(220f, 330f, 440f, 660f, 880f), 700, 0.22f), "fav" to Triple(floatArrayOf(990f, 1320f), 90, 0.18f),
             ).forEach { (name, spec) ->
-                val f = if (pack == "soft") FloatArray(spec.first.size) { spec.first[it] * 0.7f } else spec.first
-                val v = if (pack == "soft") spec.third * 0.6f else spec.third
-                tracks[name] = tone(f, if (pack == "chiptune") (spec.second * 0.8f).toInt() else spec.second, v)
+                val v = voice
+                val f = FloatArray(spec.first.size) { spec.first[it] * v.pitch }
+                tracks[name] = tone(f, (spec.second * if (name == "boot") 1f else v.length).toInt(), spec.third * v.volume, v.square)
             }
         }
     }
 
-    private fun tone(freqs: FloatArray, ms: Int, volume: Float): AudioTrack {
+    private fun tone(freqs: FloatArray, ms: Int, volume: Float, square: Boolean): AudioTrack {
         val n = rate * ms / 1000
         val buf = ShortArray(n) { i ->
             val f = freqs[minOf(freqs.size - 1, i * freqs.size / n)]
             val env = minOf(1f, i / 200f) * (1 - i.toFloat() / n).let { it * it }
             val wave = sin(2 * PI * f * i / rate)
-            val sample = if (pack == "chiptune") (if (wave >= 0) 0.6 else -0.6) else wave
+            val sample = if (square) (if (wave >= 0) 0.6 else -0.6) else wave
             (sample * env * volume * 32767).toInt().toShort()
         }
         val t = AudioTrack.Builder()

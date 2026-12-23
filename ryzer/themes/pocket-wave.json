@@ -1,0 +1,26 @@
+{
+  "id": "pocket-wave",
+  "name": "Pocket Wave",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#0B1F4B",
+    "bg_bottom": "#2A1458",
+    "panel": "#16285C",
+    "panel_border": "#4A62A8",
+    "accent": "#6FB7FF",
+    "accent2": "#B79CFF",
+    "text": "#FFFFFF",
+    "text_dim": "#A9B8DE",
+    "highlight_text": "#0B1535",
+    "good": "#3DDC84",
+    "warn": "#FFC23D",
+    "bad": "#FF3D57"
+  },
+  "style": {
+    "corner_radius": 10,
+    "tile_style": "flat",
+    "background": "gradient",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "twin-lens-light",
+  "name": "Twin Lens Light",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#FFFFFF",
+    "bg_bottom": "#E6EEF8",
+    "panel": "#FFFFFF",
+    "panel_border": "#C3D0E2",
+    "accent": "#C23B6E",
+    "accent2": "#2C7FB8",
+    "text": "#26303E",
+    "text_dim": "#5F6E84",
+    "highlight_text": "#FFFFFF",
+    "good": "#1E8E4E",
+    "warn": "#B26A00",
+    "bad": "#C62838"
+  },
+  "style": {
+    "corner_radius": 18,
+    "tile_style": "flat",
+    "background": "dots",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}

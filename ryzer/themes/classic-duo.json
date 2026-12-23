@@ -1,0 +1,26 @@
+{
+  "id": "classic-duo",
+  "name": "Classic Duo",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#E4E6EA",
+    "bg_bottom": "#C9CDD4",
+    "panel": "#F4F5F7",
+    "panel_border": "#6B7280",
+    "accent": "#1F5FBF",
+    "accent2": "#C2410C",
+    "text": "#171A20",
+    "text_dim": "#525A67",
+    "highlight_text": "#FFFFFF",
+    "good": "#1E8E4E",
+    "warn": "#B26A00",
+    "bad": "#C62838"
+  },
+  "style": {
+    "corner_radius": 0,
+    "tile_style": "outline",
+    "background": "grid",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}

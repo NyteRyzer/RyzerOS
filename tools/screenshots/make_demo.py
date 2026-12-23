@@ -149,6 +149,10 @@ CONFIGS = {
     "snow": {"theme": "snow"},
     "empty": {"romDirs": ["/sdcard/EmptyRoms"]},
     "boot": {"theme": "ryzer-strike", "bootStyle": "strike"},
+    **{f"style-{i}": {"theme": t, "homeLayout": h, "bootStyle": b, "consoleStyle": i} for i, h, t, b in [
+        ("pocketwave", "pocketwave", "pocket-wave", "wave"), ("twinlens", "3ds", "twin-lens-light", "layers"), ("snaprow", "snaprow", "snap-row", "pop"),
+        ("classicduo", "classicduo", "classic-duo", "type"), ("arcade", "arcade", "arcade-stick", "coin")]},
+    "twinlens-dark": {"theme": "twin-lens-dark", "homeLayout": "3ds", "consoleStyle": "twinlens"},
 }
 
 

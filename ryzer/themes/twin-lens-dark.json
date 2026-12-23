@@ -1,0 +1,26 @@
+{
+  "id": "twin-lens-dark",
+  "name": "Twin Lens Dark",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#1C2230",
+    "bg_bottom": "#10141E",
+    "panel": "#262E40",
+    "panel_border": "#44506A",
+    "accent": "#FF8FB4",
+    "accent2": "#7CCBFF",
+    "text": "#F4F7FC",
+    "text_dim": "#A3AFC4",
+    "highlight_text": "#20121A",
+    "good": "#3DDC84",
+    "warn": "#FFC23D",
+    "bad": "#FF3D57"
+  },
+  "style": {
+    "corner_radius": 18,
+    "tile_style": "flat",
+    "background": "dots",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}

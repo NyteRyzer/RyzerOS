@@ -52,3 +52,8 @@ def test_labels_on_accent_are_readable():
 def test_new_blades_patterns_are_used():
     used = {json.loads(f.read_text())["style"]["background"] for f in THEMES}
     assert {"speedlines", "hex", "circuit", "halftone", "aurora"} <= used
+
+
+def test_console_style_themes_exist():
+    ids = {json.loads(f.read_text())["id"] for f in THEMES}
+    assert {"pocket-wave", "twin-lens-light", "twin-lens-dark", "snap-row", "classic-duo", "arcade-stick"} <= ids

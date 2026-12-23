@@ -214,7 +214,7 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("Night light", "A warm filter that's easier on the eyes at night.", value = { if (cfg.nightLight == 0) "Off" else "${cfg.nightLight}%" },
             change = { d -> cfg.nightLight = (cfg.nightLight + d * 10).coerceIn(0, 50); cfg.save() }),
         Item("Boot animation style", value = { cfg.bootStyle.replaceFirstChar { it.uppercase() } },
-            change = { d -> cfg.bootStyle = cycle(listOf("strike", "classic", "glitch", "minimal"), cfg.bootStyle, d); cfg.save() }),
+            change = { d -> cfg.bootStyle = cycle(BOOT_STYLES, cfg.bootStyle, d); cfg.save() }),
         Item("Boot message", "Your own text on the boot screen.", value = { cfg.bootMessage.ifEmpty { "None" } }, select = {
             app.push(Keyboard(app, "Boot message", cfg.bootMessage, 30) { cfg.bootMessage = it; cfg.save() }) }),
         Item("Home tiles", "Choose which tiles show on Home.", select = { app.push(tileEditor(app)) }),
@@ -266,8 +266,8 @@ fun settingsMenu(app: Ryzer): Menu {
     val sound = { Menu(app, "Sound & music", listOf(
         toggle("Menu sounds", get = { cfg.sound }) { cfg.sound = it; app.sounds.enabled = it },
         Item("Menu volume", value = { "${cfg.volume}%" }, change = { d -> cfg.volume = (cfg.volume + d * 10).coerceIn(0, 100); cfg.save(); app.sounds.setVolume(cfg.volume); app.sounds.play("move") }),
-        Item("Sound pack", "Classic tones, 8-bit chiptune, or soft and quiet.", value = { cfg.soundPack.replaceFirstChar { it.uppercase() } },
-            change = { d -> cfg.soundPack = cycle(listOf("classic", "chiptune", "soft"), cfg.soundPack, d); cfg.save(); app.sounds.setPack(cfg.soundPack); app.sounds.play("select") }),
+        Item("Sound pack", "Classic tones, 8-bit chiptune, soft and quiet, airy glass, tiny pips, or punchy arcade blips.", value = { cfg.soundPack.replaceFirstChar { it.uppercase() } },
+            change = { d -> cfg.soundPack = cycle(SOUND_PACKS, cfg.soundPack, d); cfg.save(); app.sounds.setPack(cfg.soundPack); app.sounds.play("select") }),
         toggle("Menu music", "Plays your own songs from RyzerOS/music while you browse (MP3, OGG, M4A, FLAC, WAV). Pauses during games.",
             { cfg.music }) { cfg.music = it; if (it) { if (app.music.trackCount() == 0) app.notify("Add songs to ${app.music.dir()} first"); app.music.next() } else app.music.stop() },
         Item("Music volume", value = { "${cfg.musicVolume}%" }, change = { d -> cfg.musicVolume = (cfg.musicVolume + d * 10).coerceIn(0, 100); cfg.save(); app.music.setVolume() }),

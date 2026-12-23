@@ -1,0 +1,26 @@
+{
+  "id": "snap-row",
+  "name": "Snap Row",
+  "author": "Ryzer",
+  "colors": {
+    "bg_top": "#FFFFFF",
+    "bg_bottom": "#EEF3F0",
+    "panel": "#FFFFFF",
+    "panel_border": "#BFCFC6",
+    "accent": "#00796B",
+    "accent2": "#E5642B",
+    "text": "#1F2A26",
+    "text_dim": "#5C6B64",
+    "highlight_text": "#FFFFFF",
+    "good": "#1E8E4E",
+    "warn": "#B26A00",
+    "bad": "#C62838"
+  },
+  "style": {
+    "corner_radius": 8,
+    "tile_style": "flat",
+    "background": "stripes",
+    "font_scale": 1.0,
+    "particles": false
+  }
+}
