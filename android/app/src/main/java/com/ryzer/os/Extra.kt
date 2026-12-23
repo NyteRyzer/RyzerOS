@@ -185,6 +185,8 @@ fun settingsMenu(app: Ryzer): Menu {
     )) }
 
     val look = { Menu(app, "Look & feel", listOf(
+        Item("Console style", "A whole look in one go, inspired by classic handhelds: its own Home, theme, boot animation and sounds.",
+            value = { Styles.label(cfg.consoleStyle, app.look()) }, select = { app.push(StylePicker(app)) }),
         Item("Interface style", "Blades: the bold, slanted 3.0 look. Classic: the rounded look from Ryzer OS 2.",
             value = { if (cfg.uiStyle == "classic") "Classic" else "Blades" },
             change = { _ -> cfg.uiStyle = if (cfg.uiStyle == "classic") "blades" else "classic"; cfg.save() }),
@@ -192,9 +194,9 @@ fun settingsMenu(app: Ryzer): Menu {
             select = { PhotoTheme.pickAndApply(app) }),
         Item("Your name", "Used for the greeting on the top screen.", value = { cfg.userName.ifEmpty { "Not set" } }, select = {
             app.push(Keyboard(app, "Your name", cfg.userName, 16) { cfg.userName = it; cfg.save() }) }),
-        Item("Home layout", "Blades: tabs of tall slanted cards, big hero on top. Twin Lens: a banner with depth on top, icons you can zoom below. Ribbon: console-style row. Grid: everything at once. Cover Flow: Blades tabs with a 3D shelf of covers.",
-            value = { mapOf("blades" to "Blades", "coverflow" to "Cover Flow", "3ds" to "Twin Lens", "ribbon" to "Ribbon", "grid" to "Grid")[cfg.homeLayout] ?: cfg.homeLayout },
-            change = { d -> cfg.homeLayout = cycle(listOf("blades", "coverflow", "3ds", "ribbon", "grid"), cfg.homeLayout, d); cfg.save(); app.applyHomeLayout() }),
+        Item("Home layout", "Just the Home screen, keeping your theme and sounds. Console style changes everything together.",
+            value = { HOME_LAYOUTS[cfg.homeLayout] ?: cfg.homeLayout },
+            change = { d -> cfg.homeLayout = cycle(HOME_LAYOUTS.keys.toList(), cfg.homeLayout, d); cfg.save(); app.applyHomeLayout() }),
         Item("Top screen & widgets", "What the top screen shows: the selected item, your widgets, or both (widgets after 10 s idle).",
             value = { mapOf("auto" to "Auto", "hero" to "Hero", "widgets" to "Widgets")[cfg.topScreen] ?: cfg.topScreen }, select = { app.push(widgetsMenu(app)) }),
         Item("Icon rows (Twin Lens)", value = { "${cfg.iconRows}" }, change = { d -> cfg.iconRows = (cfg.iconRows + d).coerceIn(2, 4); cfg.save() }),
@@ -257,10 +259,10 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("Show / hide systems", "Choose which systems appear on Home.", select = { app.push(Menu(app, "Systems on Home", app.systems.map { s ->
             Item(s.name, value = { if (s.id in cfg.hiddenSystems) "Hidden" else "Shown" }, change = {
                 if (!cfg.hiddenSystems.remove(s.id)) cfg.hiddenSystems.add(s.id); cfg.save() }) })) }),
-    ).styled(mapOf("Interface style" to "grid", "Make a theme from a photo" to "camera", "Your name" to "person", "Home layout" to "home",
+    ).styled(mapOf("Console style" to "star", "Interface style" to "grid", "Make a theme from a photo" to "camera", "Your name" to "person", "Home layout" to "home",
         "Top screen & widgets" to "display", "Live wallpaper" to "sun", "Night light" to "moon", "Boot animation style" to "power",
         "Interface size" to "display", "Font" to "info", "Wallpaper" to "camera", "Theme mode" to "palette", "Day / night themes" to "moon"),
-        mapOf("Interface style" to "Style", "Home layout" to "Home", "Live wallpaper" to "Wallpaper & effects", "Boot animation style" to "Startup",
+        mapOf("Console style" to "Style", "Home layout" to "Home", "Live wallpaper" to "Wallpaper & effects", "Boot animation style" to "Startup",
             "Interface size" to "Text & size", "Theme mode" to "Theme schedule", "Home system order" to "Systems"))) }
 
     val sound = { Menu(app, "Sound & music", listOf(

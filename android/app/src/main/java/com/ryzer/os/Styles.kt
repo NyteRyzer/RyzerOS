@@ -15,9 +15,9 @@ private fun Ryzer.wear(look: Look) {
     applyHomeLayout()
 }
 
-/** Puts on a console style: its Home, theme, boot animation and sounds. Your own look is kept for [restoreLook]. */
-fun Ryzer.applyStyle(id: String) {
-    cfg.previousLook = Styles.previousToKeep(cfg.previousLook, cfg.consoleStyle, look())
+/** Puts on a console style: its Home, theme, boot animation and sounds. With [keep], your own look is kept for [restoreLook]. */
+fun Ryzer.applyStyle(id: String, keep: Boolean = true) {
+    cfg.previousLook = if (keep) Styles.previousToKeep(cfg.previousLook, cfg.consoleStyle, look()) else null
     cfg.consoleStyle = Styles.byId(id).id
     wear(Styles.byId(id).look)
 }

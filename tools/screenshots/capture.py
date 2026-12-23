@@ -62,11 +62,23 @@ SHOTS = [
     ("games-coverflow", "listflow", "games:gba", "right right", 0),
     ("games-select", "home", "games:gba,bulk:3", "", 0),
     ("wizard", "home", "wizard", "down a", 0),
+    ("style-picker", "home", "style:1", "", 0),
+    ("wizard-style", "home", "wizard", "down a r a r r r a down", 0),
+    ("doodle", "style-classicduo", "doodlepad", "", 0),
+    ("twinlens-dark", "twinlens-dark", "", "right right", 0),
 ]
+# Every console style: Home, a paused game first, widgets on the top screen, its boot animation
+STYLES = {"pocketwave": ("right", 1.3), "twinlens": ("right right right right right", 1.1), "snaprow": ("right right", 1.1),
+          "classicduo": ("down down right", 1.3), "arcade": ("down down", 1.4)}
+for _id, (_keys, _boot) in STYLES.items():
+    SHOTS += [(f"style-{_id}", f"style-{_id}", "doodled" if _id == "classicduo" else "", _keys, 0),
+              (f"style-{_id}-paused", f"style-{_id}", "paused", "", 0),
+              (f"style-{_id}-widgets", f"style-{_id}", "widgets", "", 0),
+              (f"style-{_id}-boot", f"style-{_id}", f"boot:{_boot}", "", 0)]
 LANDSCAPE = [
     ("land-home", "land-home", "", "right", 0),
     ("land-games", "land-games", "games:psx", "down", 0),
-]
+] + [(f"land-{i}", f"style-{i}", "", k, 0) for i, (k, _) in STYLES.items()]
 
 
 def adb(*args, out=None, check=False):
@@ -105,11 +117,15 @@ def run(shots, demo: Path, out: Path):
 
 
 def perf_check(demo: Path, out: Path):
-    """Times Blades Home against Classic Home inside the app (showcase step "perf")."""
+    """Times Blades and every console style's Home against Classic Home inside the app (showcase step "perf")."""
+    shell("rm -f /sdcard/RyzerOS/perf.txt")
     start("home", demo, "")
     time.sleep(10)   # let the library load before timing
     shell(f"am start -n {PKG}/.MainActivity --es showcase perf")
-    time.sleep(15)
+    for _ in range(18):
+        time.sleep(5)
+        if "PERF" in subprocess.run(["adb", "shell", "cat /sdcard/RyzerOS/perf.txt"], capture_output=True, text=True).stdout:
+            break
     adb("pull", "/sdcard/RyzerOS/perf.txt", str(out / "perf.txt"))
     print("=== PERF ===", (out / "perf.txt").read_text().strip() if (out / "perf.txt").exists() else "missing", flush=True)
 
@@ -119,7 +135,8 @@ THOR = [   # (name, config, showcase steps) drawn at the AYN Thor's two screen s
     ("games", "games", "games:gba"), ("settings", "home", "settings"), ("themes", "themes", "themes"),
     ("stats", "stats", "stats"), ("icons", "home", "icons"), ("info", "games", "info:gba"), ("widgets", "weather", "widgets"),
     ("coverflow", "coverflow", "tab:1"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
-]
+    ("style-picker", "home", "style:3"),
+] + [(f"style-{i}", f"style-{i}", "") for i in STYLES]
 
 
 def thor_check(demo: Path, out: Path):
@@ -133,11 +150,11 @@ def thor_check(demo: Path, out: Path):
 
 
 def stability_check(demo: Path, out: Path):
-    """Random-input stress test (Android's monkey) in Blades, Classic and the 3DS layout. The report
+    """Random-input stress test (Android's monkey) in Blades, Classic, the 3DS layout and every console style. The report
     (monkey's crash/ANR lines, whether Ryzer is still running, and crash.txt from the whole run so far)
     goes to stability.txt; the workflow fails the run if it shows any problem."""
     report = []
-    for config in ("home", "classic", "home-gold"):
+    for config in ("home", "classic", "home-gold", *(f"style-{i}" for i in STYLES)):
         start(config, demo, "")
         time.sleep(8)
         r = subprocess.run(["adb", "shell", f"monkey -p {PKG} --pct-syskeys 0 --pct-appswitch 0 --throttle 40 -s 42 -v 2500"],

@@ -59,6 +59,11 @@ object Showcase {
                 "album" -> app.push(AlbumScreen(app))
                 "wizard" -> app.push(SetupWizard(app).apply { rerun = true })
                 "bulk" -> (app.current as? GameList)?.showSelect(arg.toIntOrNull() ?: 3)
+                "style" -> app.push(StylePicker(app).apply { sel = arg.toIntOrNull() ?: 0 })
+                "paused" -> app.allGames().firstOrNull()?.let {   // as if you had left this game a moment ago
+                    app.state.suspendedKey = it.key; app.state.suspendedAt = System.currentTimeMillis(); app.applyHomeLayout() }
+                "doodlepad" -> { sampleDoodle(app); app.push(DoodleScreen(app)) }
+                "doodled" -> sampleDoodle(app)
                 "widgets" -> { app.cfg.topScreen = "widgets"; Widgets.randomPick = app.allGames().firstOrNull() }
                 "thor" -> thorShots(app, arg.ifEmpty { "screen" })
                 "search" -> app.push(universalSearch(app, arg))
@@ -67,20 +72,33 @@ object Showcase {
         }
     }
 
+    /** A little house under the sun, for the doodle pad's screenshots. */
+    private fun sampleDoodle(app: Ryzer) {
+        val s = Doodle.strokes(app); s.clear()
+        fun line(vararg p: Float) { s.begin(p[0], p[1]); for (i in 2 until p.size step 2) s.add(p[i], p[i + 1]) }
+        fun ring(x: Float, y: Float, r: Float) = line(*FloatArray(50) { i -> val a = (i / 2) * 6.2832f / 24
+            if (i % 2 == 0) x + r * kotlin.math.cos(a) else y + r * 1.78f * kotlin.math.sin(a) })
+        line(0.05f, 0.85f, 0.95f, 0.85f); line(0.3f, 0.85f, 0.3f, 0.5f, 0.55f, 0.5f, 0.55f, 0.85f); line(0.26f, 0.53f, 0.425f, 0.24f, 0.59f, 0.53f)
+        line(0.39f, 0.85f, 0.39f, 0.66f, 0.46f, 0.66f, 0.46f, 0.85f); ring(0.8f, 0.25f, 0.06f)
+        for (k in 0 until 8) { val a = k * 0.7854f; val cx = kotlin.math.cos(a); val cy = kotlin.math.sin(a) * 1.78f
+            line(0.8f + cx * 0.075f, 0.25f + cy * 0.075f, 0.8f + cx * 0.1f, 0.25f + cy * 0.1f) }
+        Doodle.changed(app, save = true)
+    }
+
     /**
-     * Times Home: draws both screens of Blades Home and of the Classic 3DS Home 120 times each
-     * into an off-screen 640x480 canvas and writes the average ms per frame to RyzerOS/perf.txt.
+     * Times Home: draws both screens of Blades, of the Classic 3DS Home and of each console style (in its own theme)
+     * 120 times each into an off-screen 640x480 canvas and writes the average ms per frame to RyzerOS/perf.txt.
      */
     private fun perf(app: Ryzer) {
         val cfg = app.cfg
         val out = java.io.File(app.home, "perf.txt")
         // render() draws the top of the stack: time Home only when nothing is open over it
         if (app.stack.size != 1) { out.writeText("PERF skipped: a screen is open over Home\n"); return }
-        val saved = cfg.uiStyle to cfg.homeLayout
+        val saved = Triple(cfg.uiStyle, cfg.homeLayout, app.theme)
         val home = app.stack[0]
         val c = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888))
-        fun time(style: String, layout: String): Double {
-            cfg.uiStyle = style; cfg.homeLayout = layout; app.applyHomeLayout()
+        fun time(style: String, layout: String, theme: Theme = saved.third): Double {
+            cfg.uiStyle = style; cfg.homeLayout = layout; app.theme = theme; app.applyHomeLayout()
             var t = 0f
             // update() too, so pulses, glints and easing run as they do on a device
             fun frame() { t += 1 / 30f; app.stack.firstOrNull()?.update(1 / 30f); app.render(c, Role.TOP, 640f, 480f, 1 / 30f, t); app.render(c, Role.MAIN, 640f, 480f, 1 / 30f, t) }
@@ -89,13 +107,15 @@ object Showcase {
             repeat(120) { frame() }
             return (System.nanoTime() - start) / 1e6 / 120
         }
-        val (blades, classic) = try {
-            time("blades", "blades") to time("classic", "3ds")
+        val times = LinkedHashMap<String, Double>()
+        try {
+            times["blades"] = time("blades", "blades"); times["classic"] = time("classic", "3ds")
+            for (id in listOf("pocketwave", "snaprow", "classicduo", "arcade", "twinlens")) Styles.byId(id).look.let { times[id] = time("blades", it.home, app.themes[it.theme] ?: saved.third) }
         } finally {   // put back the settings and the very same Home (its tab and selection), even if drawing failed
-            cfg.uiStyle = saved.first; cfg.homeLayout = saved.second
+            cfg.uiStyle = saved.first; cfg.homeLayout = saved.second; app.theme = saved.third
             app.stack[0] = home
         }
-        out.writeText("PERF blades=%.2f classic=%.2f\n".format(java.util.Locale.US, blades, classic))
+        out.writeText("PERF " + times.entries.joinToString(" ") { (k, v) -> "%s=%.2f".format(java.util.Locale.US, k, v) } + "\n")
     }
 
     /**

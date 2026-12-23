@@ -3,7 +3,7 @@
     python3 tools/release_gate.py [RAW_DIR]          # exits 1 and lists the problems if any
 
 A release needs, from docs/screenshots/raw:
-- perf.txt:      Blades Home no more than 25% slower than Classic
+- perf.txt:      every Home (Blades and the console styles) timed, and no more than 25% slower than Classic
 - stability.txt: every random-input run finished with Ryzer still running, no problems and no crash entries
 - tested.txt:    written by the screenshot workflow; the app code it tested must be the code being released
 """
@@ -15,17 +15,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+HOMES = ["blades", "pocketwave", "snaprow", "classicduo", "arcade", "twinlens"]
+
 
 def problems(perf: str, stability: str, tested: str, current: str) -> list:
     out = []
-    nums = re.findall(r"(blades|classic)=([0-9.]+)", perf)
-    if len(nums) != 2:
+    t = {k: float(v) for k, v in re.findall(r"(\w+)=([0-9.]+)", perf)}
+    if "classic" not in t:
         out.append(f"no Home timing in perf.txt ({perf.strip()[:60]})")
     else:
-        t = dict(nums)
-        b, c = float(t["blades"]), float(t["classic"])
-        if b > 1.25 * c:
-            out.append(f"Blades Home is {b / c:.2f}x slower than Classic (limit 1.25x)")
+        for name in HOMES:
+            if name not in t:
+                out.append(f"no timing for the {name} Home in perf.txt")
+            elif t[name] > 1.25 * t["classic"]:
+                out.append(f"The {name} Home is {t[name] / t['classic']:.2f}x slower than Classic (limit 1.25x)")
     runs = re.findall(r"^\[(\S+)\] events finished=(\w+) running=(\w+) problems=(\d+)", stability, re.M)
     if not runs:
         out.append("no random-input results in stability.txt")

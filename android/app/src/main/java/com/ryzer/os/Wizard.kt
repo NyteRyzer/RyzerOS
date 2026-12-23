@@ -1,7 +1,9 @@
 package com.ryzer.os
 
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.os.Environment
+import kotlin.math.min
 
 /**
  * First-start setup (3.3): your name, where your games are, which emulators to use, the Home layout and a theme.
@@ -61,10 +63,8 @@ class SetupWizard(app: Ryzer) : Menu(app, "Welcome to Ryzer OS", emptyList()) {
                 (if (rows.isEmpty()) listOf(Item("No games found yet", "Add your games to a folder from the last step, then come back here from Settings > Run setup again."))
                 else rows) + next()
             }
-            "LAYOUT" -> listOf("blades" to "Blades: tabs of tall slanted cards", "coverflow" to "Cover Flow: a 3D shelf of covers",
-                "3ds" to "3DS style: banner on top, icon grid below", "grid" to "Grid: everything at once").map { (id, help) ->
-                Item(help.substringBefore(':'), help.substringAfter(": "), value = { if (cfg.homeLayout == id) "Chosen" else "" }, select = {
-                    cfg.homeLayout = id; cfg.save(); go(1) })
+            "LAYOUT" -> Styles.ALL.map { s ->   // a first setup has no look of your own to keep yet; a later one does
+                Item(s.name, s.help, value = { if (cfg.consoleStyle == s.id) "Chosen" else "" }, select = { app.applyStyle(s.id, keep = rerun); go(1) })
             }
             "THEME" -> listOf(
                 Item("Theme", "Colours, wallpaper and style. A: browse them all.", value = { app.theme.name }, select = { app.push(ThemePicker(app)) }),
@@ -96,6 +96,14 @@ class SetupWizard(app: Ryzer) : Menu(app, "Welcome to Ryzer OS", emptyList()) {
         val label = if (steps[step] == "DONE") "All set" else "Step ${step + 1} of $shown"
         Skin.text(c, label.uppercase(), w / 2, 70f, 22f, th.c("accent"), align = 'c')
         Skin.segments(c, w * 0.2f, 104f, w * 0.6f, 10f, step.coerceAtMost(shown), shown, th.c("accent"), withAlpha(th.c("text_dim"), 0.25f))
+        if (steps[step] == "LAYOUT") {   // see each style before you pick it
+            val ph = h - 262; val pw = min(w - 80, ph * 1.6f)
+            StylePreview.draw(c, app, RectF(w / 2 - pw / 2, 126f, w / 2 + pw / 2, 126f + ph), Styles.ALL[sel.coerceIn(0, Styles.ALL.size - 1)])
+            Skin.text(c, Styles.ALL[sel.coerceIn(0, Styles.ALL.size - 1)].name.uppercase(), w / 2, h - 124, 36f, th.c("text"), align = 'c', maxW = w - 40)
+            current()?.let { G.wrap(it.help, 20f, w - 60).take(1).forEach { l -> G.text(c, l, w / 2, h - 74, 20f, th.c("text_dim"), align = 'c') } }
+            G.text(c, "B: back  ·  START: skip setup", w / 2, h - 40, 18f, th.c("text_dim"), align = 'c')
+            return
+        }
         val head = mapOf("NAME" to "WHO'S PLAYING?", "FOLDERS" to "WHERE ARE YOUR GAMES?", "EMULATORS" to "PICK YOUR EMULATORS",
             "LAYOUT" to "CHOOSE YOUR HOME", "THEME" to "MAKE IT YOURS", "DONE" to "READY")[steps[step]] ?: ""
         Skin.text(c, head, w / 2, h / 2 - 50, 46f, th.c("text"), align = 'c', maxW = w - 40)
