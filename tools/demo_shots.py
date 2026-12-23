@@ -96,12 +96,16 @@ def main():
         return len(re.findall(r"RyzerDemo.*START", log()))
     n = starts(); sh("input keyevent 96"); time.sleep(5); shot("5-again")
     again = starts() > n
-    sh("input keyevent HOME"); sh("settings put global overlay_display_devices none"); sh("wm size 480x960"); time.sleep(2)
+    sh("input keyevent HOME"); sh("settings put global overlay_display_devices none"); sh("wm size 320x480"); time.sleep(2)
     n = starts(); start(); time.sleep(8); shot("6-tall-screen")
     tall = starts() > n
+    # Taller than the emulator's own 640x480 panel: kept to look at, not judged
+    sh("input keyevent HOME"); sh("wm size 480x960"); time.sleep(2); start(); time.sleep(8); shot("7-oversize-high")
+    time.sleep(58); shot("7-oversize-low")
+    print("sizes:", sorted(set(re.findall(r"RyzerDemo.*(SIZE .*)", log()))))
     sh("wm size reset")
 
-    black = [p.name for p in OUT.glob("*-screen0.png") if "result" not in p.name and half_is_black(p.name[:-12])]
+    black = [p.name for p in OUT.glob("*-screen0.png") if "result" not in p.name and "oversize" not in p.name and half_is_black(p.name[:-12])]
     text = log(); (OUT / "log.txt").write_text(text)
     bad = problems()
     print("RESULT", result or "none"); print("A runs it again:", again, " tall screen starts:", tall); print("alive after leaving and returning:", alive); print("half black:", black or "none"); print("\n".join(bad[:30]) or "no errors")

@@ -141,7 +141,10 @@ class DemoActivity : Activity(), RoomSource {
         return true
     }
 
+    private val sizes = HashMap<Int, String>()
+
     override fun views(surface: Int, w: Int, h: Int): List<RoomView> {
+        "$w x $h".let { if (sizes.put(surface, it) != it) android.util.Log.i("RyzerDemo", "SIZE screen $surface: $it") }
         fun close(x: Int, y: Int, w: Int, h: Int) = RoomView(heroScene(shelf.chosen!!, .5f + .35f * sin(time * .8f), w.toFloat() / h, night, time), x, y, w, h)
         fun row(x: Int, y: Int, w: Int, h: Int) = RoomView(shelf.build(w.toFloat() / h, night, time), x, y, w, h)
         return when {
