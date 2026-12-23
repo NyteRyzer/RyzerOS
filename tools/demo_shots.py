@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Runs the 3D shelf demo in an emulator: pictures of both screens, leaving and coming back, losing the second screen, the result.
+
+    python3 tools/demo_shots.py RyzerShelfDemo.apk OUT_DIR
+"""
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+PKG = "com.ryzer.os.demo"
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*a, raw=False, check=False):
+    r = subprocess.run(["adb", *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90, check=check)
+    return r.stdout if raw else r.stdout.decode(errors="replace")
+
+
+def sh(cmd):
+    return adb("shell", cmd)
+
+
+def displays():
+    return re.findall(r"^Display (\d+)", sh("dumpsys SurfaceFlinger --display-id"), re.M)
+
+
+def shot(name):
+    for i, d in enumerate(displays() or [""]):
+        data = adb("exec-out", "screencap", "-p", *(["-d", d] if d else []), raw=True)
+        at = data.find(b"\x89PNG")
+        if at >= 0:
+            (OUT / f"{name}-screen{i}.png").write_bytes(data[at:])
+
+
+def log():
+    return adb("logcat", "-d", "-v", "brief")
+
+
+def problems():
+    bad = [l for l in log().splitlines() if ("AndroidRuntime" in l and "E/" in l) or "GL_ERROR" in l or "RyzerDemo" in l and "FAILED" in l]
+    bad += [l for l in log().splitlines() if f"ANR in {PKG}" in l]
+    return bad
+
+
+def start():
+    sh(f"am start -W -n {PKG}/.DemoActivity")
+
+
+def main():
+    adb("install", "-r", APK, check=True)
+    sh("settings put global overlay_display_devices none")
+    adb("logcat", "-c")
+
+    # One screen, then a second one arriving while it draws
+    start(); time.sleep(8); shot("1-one-screen")
+    sh("settings put global overlay_display_devices 640x480/160"); time.sleep(8); shot("2-two-screens")
+
+    # The second screen goes away and comes back
+    for _ in range(3):
+        sh("settings put global overlay_display_devices none"); time.sleep(1.5)
+        sh("settings put global overlay_display_devices 640x480/160"); time.sleep(1.5)
+
+    # Home and back, several times
+    for _ in range(8):
+        sh("input keyevent HOME"); time.sleep(.7); start(); time.sleep(.7)
+    alive = sh(f"pidof {PKG}").strip()
+
+
+    # A full run from the beginning, with pictures on the way
+    sh("input keyevent HOME"); time.sleep(1);
+    start(); began = time.time()
+    plan = [(5, "high-day-1"), (12, "high-day-2"), (21, "high-night-1"), (27, "high-night-2"), (37, "medium-day"), (52, "medium-night"), (67, "low-day"), (82, "low-night")]
+    for at, name in plan:
+        time.sleep(max(0, began + at - time.time())); shot("3-" + name)
+    result = ""
+    while time.time() - began < 150 and not result:
+        m = re.search(r"RyzerDemo.*RESULT (.*)", log()); result = m.group(1) if m else ""
+        time.sleep(2)
+    time.sleep(1); shot("4-result")
+    sh("wm size 480x960"); time.sleep(1); sh("settings put global overlay_display_devices none"); sh("input keyevent 66"); time.sleep(8); shot("5-tall-screen")
+    sh("wm size reset")
+
+    text = log(); (OUT / "log.txt").write_text(text)
+    bad = problems()
+    print("RESULT", result or "none"); print("alive after leaving and returning:", bool(alive)); print("\n".join(bad[:30]) or "no errors")
+    if not result or not alive or bad:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,94 @@
+name: 3D shelf demo
+
+# Builds the 3D shelf's speed test, runs it in an emulator, and (when asked) publishes it as a pre-release.
+# A pre-release is never offered as an update by Ryzer OS.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the pre-release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests and APK
+        working-directory: android
+        run: ./gradlew --no-daemon testReleaseUnitTest :demo:assembleRelease
+      - name: Size limit
+        run: |
+          cp android/demo/build/outputs/apk/release/demo-release.apk RyzerShelfDemo.apk
+          stat -c '%s bytes' RyzerShelfDemo.apk
+          test "$(stat -c %s RyzerShelfDemo.apk)" -lt 1572864
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-apk
+          path: RyzerShelfDemo.apk
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 640x480
+          script: python3 tools/demo_shots.py RyzerShelfDemo.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-shots
+          path: shots
+
+  publish:
+    needs: emulator
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-apk
+      - name: Pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'N'
+          A 90-second speed test for the 3D game shelf planned for Ryzer OS 4.0. It is a separate app: it installs beside Ryzer OS and changes nothing in it.
+
+          1. Install `RyzerShelfDemo.apk` and open **Ryzer 3D test**.
+          2. Let it run for 90 seconds. It shows the shelf at three quality levels, by day and by night.
+          3. Send a photo of the result screen.
+
+          The games in it are made up. It asks for no permissions and never goes online. You can uninstall it afterwards.
+          N
+          gh release delete demo-4.0 --yes --cleanup-tag || true
+          gh release create demo-4.0 RyzerShelfDemo.apk --prerelease --latest=false --target "$GITHUB_SHA" --title "Ryzer 3D shelf: speed demo" --notes-file notes.md

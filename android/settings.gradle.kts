@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "RyzerOS"
-include(":app")
+include(":app", ":demo")
