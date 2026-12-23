@@ -1,0 +1,23 @@
+package com.ryzer.os.room
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class QualityTest {
+    @Test fun steps_down_after_a_slow_second() { val g = QualityGovernor(Tier.HIGH); repeat(30) { g.frame(40f) }; assertEquals(Tier.MEDIUM, g.tier) }
+    @Test fun keeps_stepping_down_to_low() { val g = QualityGovernor(Tier.HIGH); repeat(200) { g.frame(40f) }; assertEquals(Tier.LOW, g.tier) }
+    @Test fun never_steps_up() { val g = QualityGovernor(Tier.LOW); repeat(1000) { g.frame(5f) }; assertEquals(Tier.LOW, g.tier) }
+    @Test fun one_hitch_changes_nothing() { val g = QualityGovernor(Tier.HIGH); repeat(200) { g.frame(if (it == 50) 400f else 16f) }; assertEquals(Tier.HIGH, g.tier) }
+
+    @Test fun median_ignores_a_hitch_and_slow_shows_it() {
+        val s = FrameStats(); repeat(94) { s.add(16.7f) }; repeat(6) { s.add(100f) }
+        assertEquals(60, s.medianFps); assertEquals(10, s.slowFps)
+    }
+
+    @Test fun report_names_the_screen_limit() {
+        val s = FrameStats(); repeat(90) { s.add(16.7f) }; repeat(10) { s.add(17.2f) }
+        assertEquals("Low: 60 fps, slowest 58 (screen 60 Hz)", reportLine(Tier.LOW, s, 60))
+    }
+
+    @Test fun no_frames_is_not_a_crash() { assertEquals(0, FrameStats().medianFps); assertEquals(0, FrameStats().slowFps) }
+}
