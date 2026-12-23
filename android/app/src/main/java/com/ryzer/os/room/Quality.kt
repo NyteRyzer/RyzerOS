@@ -31,9 +31,12 @@ class FrameStats {
     fun add(ms: Float) { this.ms.add(ms) }
     val count get() = ms.size
     private fun fps(ms: Float) = (1000 / ms.coerceAtLeast(.1f)).roundToInt()
+    /** Frames shown per second over the whole run. This is the number to judge by. */
+    val averageFps get() = if (ms.isEmpty()) 0 else fps(ms.sum() / ms.size)
+    /** What most frames manage; on a 60 Hz screen it can only be 60, 30, 20... */
     val medianFps get() = if (ms.isEmpty()) 0 else fps(median(ms))
     /** The speed that all but the slowest 5% of frames beat. */
     val slowFps get() = if (ms.isEmpty()) 0 else fps(ms.sorted()[(ceil(ms.size * .95).toInt()).coerceAtMost(ms.size - 1)])
 }
 
-fun reportLine(tier: Tier, s: FrameStats, screenHz: Int) = "${tier.label}: ${s.medianFps} fps, slowest ${s.slowFps} (screen $screenHz Hz)"
+fun reportLine(tier: Tier, s: FrameStats, screenHz: Int) = "${tier.label}: ${s.averageFps} fps average, ${s.medianFps} typical, slowest ${s.slowFps} (screen $screenHz Hz)"

@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.ryzer.os.room.*
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Runs the 90-second speed test on every screen the device has, then shows the numbers. */
@@ -33,6 +34,12 @@ class DemoActivity : Activity(), RoomSource {
     @Volatile private var again = true
     @Volatile private var finished = false
     @Volatile private var hasSecond = false
+    @Volatile private var failed = false
+    private var drawnOn = emptySet<Int>()
+    private val smoothing = LinkedHashMap<Tier, Int>()
+    private val oak by lazy { Surfaces.wood(512, false) }
+    private val walnut by lazy { Surfaces.wood(512, true) }
+    private val plaster by lazy { Surfaces.plaster(512) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,15 +57,15 @@ class DemoActivity : Activity(), RoomSource {
     private fun picture(id: Int, on: android.content.Context) = SurfaceView(on).apply {
         holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) {}
-            override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { if (id == 1) hasSecond = true; room?.attach(id, h) }
-            override fun surfaceDestroyed(h: SurfaceHolder) { if (id == 1) hasSecond = false; room?.detach(id) }
+            override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { room?.attach(id, h) }
+            override fun surfaceDestroyed(h: SurfaceHolder) { room?.detach(id) }
         })
     }
 
     private val screens = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) = findSecond()
         override fun onDisplayRemoved(id: Int) = findSecond()
-        override fun onDisplayChanged(id: Int) {}
+        override fun onDisplayChanged(id: Int) = findSecond()
     }
 
     /** Shows the close-up on another screen if there is one. */
@@ -70,7 +77,9 @@ class DemoActivity : Activity(), RoomSource {
         second?.dismiss(); second = null
         if (other != null) runCatching {
             second = Presentation(this, other).apply {
-                setContentView(picture(1, context)); window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE); show()
+                setContentView(picture(1, context)); window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                setOnDismissListener { if (second === it) second = null }   // Android closes it when that screen changes size
+                show()
             }
         }.onFailure { second = null }
     }
@@ -79,6 +88,7 @@ class DemoActivity : Activity(), RoomSource {
         super.onResume()
         hideBars()
         // Coming back always starts over: half-measured numbers would mislead
+        failed = false; hasSecond = false; drawnOn = emptySet()
         room = RoomThread(this, Tier.HIGH) { why -> runOnUiThread { showFailure(why) } }.also { it.start() }
         frame.removeAllViews()
         frame.addView(picture(0, this))
@@ -103,7 +113,7 @@ class DemoActivity : Activity(), RoomSource {
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
     }
 
-    private fun restart() { report.visibility = View.GONE; line.visibility = View.VISIBLE; finished = false; again = true; room?.pause(false) }
+    private fun restart() { if (failed) return; report.visibility = View.GONE; line.visibility = View.VISIBLE; finished = false; again = true; room?.pause(false) }
 
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
         if (code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK) { finish(); return true }
@@ -117,6 +127,7 @@ class DemoActivity : Activity(), RoomSource {
         if (finished) return false
         if (again) { again = false; run.restart(); night = 0f; tier = Tier.HIGH; room?.quality(tier) }
         val s = run.tick(dtMs); step = s
+        if (s.secondsLeft < 25) room?.let { smoothing[s.tier] = it.samples }
         if (s.done) { finished = true; room?.pause(true); runOnUiThread { showReport() }; return false }
         if (s.tier != tier) { tier = s.tier; room?.quality(tier); return false }
         val dt = (dtMs / 1000).coerceAtMost(.1f)
@@ -140,10 +151,17 @@ class DemoActivity : Activity(), RoomSource {
         }
     }
 
+    /** A screen came or went: numbers from different set-ups must not be mixed, so the test starts over. */
+    override fun screens(ids: Set<Int>) {
+        hasSecond = 1 in ids
+        if (drawnOn.isNotEmpty() && ids != drawnOn) again = true
+        drawnOn = ids
+    }
+
     override fun make(key: String): Bitmap? {
         val name = key.substringAfter(':')
         if (':' !in key) {
-            val px = when (key) { "oak" -> Surfaces.wood(512, false); "walnut" -> Surfaces.wood(512, true); else -> Surfaces.plaster(512) }
+            val px = when (key) { "oak" -> oak; "walnut" -> walnut; else -> plaster }
             return Bitmap.createBitmap(px, 512, 512, Bitmap.Config.ARGB_8888)
         }
         if (key.startsWith("spine:")) return Posters.spine(name, 64, 512)
@@ -155,14 +173,15 @@ class DemoActivity : Activity(), RoomSource {
     // ----- results -----
 
     private fun showReport() {
-        @Suppress("DEPRECATION") val hz = windowManager.defaultDisplay.refreshRate.toInt()
+        @Suppress("DEPRECATION") val hz = windowManager.defaultDisplay.refreshRate.roundToInt()
         val lines = run.results.entries.joinToString("\n") { (t, s) -> reportLine(t, s, hz) }
         val screens = if (hasSecond) "2 screens" else "1 screen"
-        show("$lines\n\n${Build.MANUFACTURER} ${Build.MODEL}, $screens\n${room?.chip}, Android ${Build.VERSION.RELEASE}\n\nPlease send a photo of this screen.\n\nA or tap: run again     B: close")
+        show("$lines\n\n${Build.MANUFACTURER} ${Build.MODEL}, $screens\n${room?.chip}, Android ${Build.VERSION.RELEASE}\nSmoothing: ${smoothing.values.joinToString(", ") { if (it > 1) "${it}x" else "off" }}\n\nPlease send a photo of this screen.\n\nA or tap: run again     B: close")
         android.util.Log.i("RyzerDemo", "RESULT " + lines.replace('\n', '|'))
     }
 
     private fun showFailure(why: String) {
+        failed = true
         android.util.Log.e("RyzerDemo", "FAILED $why")
         show(if (why == RoomThread.NEEDS_ES3) "This device can't show the 3D shelf ($why).\n\nB: close"
         else "The 3D shelf stopped on this device.\n\n${Build.MANUFACTURER} ${Build.MODEL}\n$why\n\nPlease send a photo of this screen.\n\nB: close")

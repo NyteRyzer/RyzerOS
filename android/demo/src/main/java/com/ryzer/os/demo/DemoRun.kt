@@ -19,7 +19,8 @@ class DemoRun {
         val tier = ORDER[n]; val t = at - n * PART_MS
         val s = stats.getOrPut(tier) { FrameStats() }
         if (t >= SETTLE_MS) s.add(dtMs)
-        at += dtMs
+        // Setting a quality up can take one very long frame; it may not use up the settling time
+        at += if (t < SETTLE_MS) dtMs.coerceAtMost(100f) else dtMs
         val shelves = DemoLibrary.shelves
         val stay = PART_MS / 2 / shelves.size
         val shelf = (t / stay).toInt() % shelves.size

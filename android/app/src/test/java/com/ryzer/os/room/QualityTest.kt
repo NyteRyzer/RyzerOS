@@ -16,8 +16,14 @@ class QualityTest {
 
     @Test fun report_names_the_screen_limit() {
         val s = FrameStats(); repeat(90) { s.add(16.7f) }; repeat(10) { s.add(17.2f) }
-        assertEquals("Low: 60 fps, slowest 58 (screen 60 Hz)", reportLine(Tier.LOW, s, 60))
+        assertEquals("Low: 60 fps average, 60 typical, slowest 58 (screen 60 Hz)", reportLine(Tier.LOW, s, 60))
     }
 
-    @Test fun no_frames_is_not_a_crash() { assertEquals(0, FrameStats().medianFps); assertEquals(0, FrameStats().slowFps) }
+    /** A 60 Hz screen only shows whole refreshes, so 25 fps is a mix of 33 and 50 ms frames whose median looks like 30. */
+    @Test fun average_tells_25_from_30() {
+        val s = FrameStats(); repeat(120) { s.add(if (it % 5 < 3) 33.3f else 50f) }
+        assertEquals(30, s.medianFps); assertEquals(25, s.averageFps)
+    }
+
+    @Test fun no_frames_is_not_a_crash() { assertEquals(0, FrameStats().medianFps); assertEquals(0, FrameStats().averageFps); assertEquals(0, FrameStats().slowFps) }
 }

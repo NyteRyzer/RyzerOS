@@ -27,7 +27,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val loader = Executors.newSingleThreadExecutor { r -> Thread(r, "room-pictures").apply { priority = Thread.MIN_PRIORITY } }
     private val ready = ConcurrentHashMap<String, Bitmap>()
     private val asked = HashSet<String>()
-    private val missing: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val missing: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
     private val shadowTex: Int
     private val shadowFb: Int
     private var uploads = 0
@@ -35,6 +35,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     val loading get() = asked.any { it !in missing }
 
     init {
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1)   // covers can be an odd number of pixels wide
         val t = IntArray(1); val f = IntArray(1)
         val n = tier.shadow.coerceAtLeast(1)
         glGenTextures(1, t, 0); glBindTexture(GL_TEXTURE_2D, t[0])

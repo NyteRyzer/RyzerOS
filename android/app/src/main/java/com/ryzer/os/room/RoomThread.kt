@@ -15,6 +15,8 @@ interface RoomSource : Pictures {
     /** Moves things on by [dtMs]. Returns whether there is something new to draw. */
     fun frame(dtMs: Float): Boolean
     fun views(surface: Int, w: Int, h: Int): List<RoomView>
+    /** The screens that are really being drawn on changed. */
+    fun screens(ids: Set<Int>) {}
 }
 
 /**
@@ -36,6 +38,11 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private var rebuilt = 0
     /** The graphics chip's name, once known. */
     @Volatile var chip = ""; private set
+    /** How many samples smooth every edge; a chip may give more than was asked for. */
+    @Volatile var samples = 0; private set
+    private var drawn = emptySet<Int>()
+    private var mainFailures = 0
+    private var lastError = 0
 
     private fun post(job: () -> Unit) = synchronized(lock) { jobs.add(job); lock.notifyAll() }
 
@@ -84,14 +91,14 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
 
     private fun drawAll(): Boolean {
         if (display == EGL14.EGL_NO_DISPLAY && !setUp()) return false
-        var begun = false
+        var begun = false; val done = LinkedHashSet<Int>()
         for ((id, t) in targets.toMap()) {
             if (t.egl == EGL14.EGL_NO_SURFACE) {
                 val s = runCatching { EGL14.eglCreateWindowSurface(display, config, t.holder.surface, intArrayOf(EGL14.EGL_NONE), 0) }.getOrNull()
-                if (s == null || s == EGL14.EGL_NO_SURFACE) { drop(id); continue }
+                if (s == null || s == EGL14.EGL_NO_SURFACE) { gone(id, t); continue }
                 t.egl = s
             }
-            if (!EGL14.eglMakeCurrent(display, t.egl, t.egl, context)) { if (lost()) return true; drop(id); continue }
+            if (!EGL14.eglMakeCurrent(display, t.egl, t.egl, context)) { if (lost()) return true; gone(id, t); continue }
             val g = gl ?: RoomGl(tier, source).also { gl = it; chip = glGetString(GL_RENDERER) ?: "" }
             if (!begun) { g.beginFrame(); begun = true }
             // Only one screen may wait for its refresh; waiting for both would halve the speed
@@ -110,9 +117,19 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
                 glBindFramebuffer(GL_FRAMEBUFFER, 0)
             }
             glGetError().let { if (it != 0) android.util.Log.e("RyzerRoom", "GL_ERROR 0x" + Integer.toHexString(it)) }
-            if (!EGL14.eglSwapBuffers(display, t.egl)) { if (lost()) return true; drop(id) }   // this screen is gone; the others go on
+            if (!EGL14.eglSwapBuffers(display, t.egl)) { if (lost()) return true; gone(id, t); continue }   // this screen is gone; the others go on
+            done.add(id); if (id == 0) mainFailures = 0
         }
-        return true
+        if (done != drawn && (done.isNotEmpty() || targets.isEmpty())) { drawn = done; source.screens(done) }
+        return !failed
+    }
+
+    /** A screen that can't be drawn on. The main one is tried again before giving up; another one is let go. */
+    private fun gone(id: Int, t: Target) {
+        val valid = runCatching { t.holder.surface.isValid }.getOrDefault(false)
+        if (id != 0 || !valid) { drop(id); return }
+        release(t)
+        if (++mainFailures > 5) fail("the screen can't be drawn on (0x${Integer.toHexString(lastError)})") else SystemClock.sleep(50)
     }
 
     /** The low quality's smaller picture for one surface. */
@@ -132,7 +149,8 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private fun freeSmall(t: Target) { if (t.small != 0) { glDeleteFramebuffers(1, intArrayOf(t.small), 0); glDeleteRenderbuffers(2, t.rb, 0); t.small = 0 } }
 
     private fun lost(): Boolean {
-        if (EGL14.eglGetError() != EGL14.EGL_CONTEXT_LOST) return false
+        lastError = EGL14.eglGetError()
+        if (lastError != EGL14.EGL_CONTEXT_LOST) return false
         check(rebuilt++ < 3) { "the graphics chip keeps resetting" }
         tearDown()
         return true
@@ -146,11 +164,16 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
             val want = intArrayOf(EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
                 EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_DEPTH_SIZE, 24,
                 EGL14.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0, EGL14.EGL_SAMPLES, samples, EGL14.EGL_NONE)
-            val c = arrayOfNulls<EGLConfig>(1); val n = IntArray(1)
-            if (EGL14.eglChooseConfig(d, want, 0, c, 0, 1, n, 0) && n[0] > 0) { config = c[0]; break }
+            val c = arrayOfNulls<EGLConfig>(64); val n = IntArray(1)
+            if (!EGL14.eglChooseConfig(d, want, 0, c, 0, c.size, n, 0) || n[0] == 0) continue
+            fun has(q: EGLConfig?, what: Int) = IntArray(1).also { EGL14.eglGetConfigAttrib(d, q, what, it, 0) }[0]
+            // Deeper colour is listed first, but costs more on small chips: plain 8-bit is enough
+            val plain = c.take(n[0]).firstOrNull { q -> listOf(EGL14.EGL_RED_SIZE, EGL14.EGL_GREEN_SIZE, EGL14.EGL_BLUE_SIZE).all { has(q, it) == 8 } } ?: c[0]
+            config = plain; this.samples = has(plain, EGL14.EGL_SAMPLES)
+            break
         }
         if (config != null) context = EGL14.eglCreateContext(d, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
-        if (config == null || context == EGL14.EGL_NO_CONTEXT) { fail(NEEDS_ES3); return false }
+        if (config == null || context == EGL14.EGL_NO_CONTEXT) { fail(if (chip.isEmpty()) NEEDS_ES3 else "the 3D view couldn't start again"); return false }
         return true
     }
 

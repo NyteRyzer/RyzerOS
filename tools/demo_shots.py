@@ -41,6 +41,7 @@ def log():
 
 def problems():
     bad = [l for l in log().splitlines() if ("AndroidRuntime" in l and "E/" in l) or "GL_ERROR" in l or "RyzerDemo" in l and "FAILED" in l]
+    bad += [l for l in log().splitlines() if "Fatal signal" in l or "F/DEBUG" in l]
     bad += [l for l in log().splitlines() if f"ANR in {PKG}" in l]
     return bad
 
@@ -58,6 +59,8 @@ def main():
     start(); time.sleep(8); shot("1-one-screen")
     sh("settings put global overlay_display_devices 640x480/160"); time.sleep(8); shot("2-two-screens")
 
+    before = sh(f"pidof {PKG}").strip()
+
     # The second screen goes away and comes back
     for _ in range(3):
         sh("settings put global overlay_display_devices none"); time.sleep(1.5)
@@ -66,7 +69,7 @@ def main():
     # Home and back, several times
     for _ in range(8):
         sh("input keyevent HOME"); time.sleep(.7); start(); time.sleep(.7)
-    alive = sh(f"pidof {PKG}").strip()
+    alive = bool(before) and sh(f"pidof {PKG}").strip() == before      # the same process: it never crashed and restarted
 
 
     # A full run from the beginning, with pictures on the way
@@ -85,7 +88,7 @@ def main():
 
     text = log(); (OUT / "log.txt").write_text(text)
     bad = problems()
-    print("RESULT", result or "none"); print("alive after leaving and returning:", bool(alive)); print("\n".join(bad[:30]) or "no errors")
+    print("RESULT", result or "none"); print("alive after leaving and returning:", alive); print("\n".join(bad[:30]) or "no errors")
     if not result or not alive or bad:
         sys.exit(1)
 
