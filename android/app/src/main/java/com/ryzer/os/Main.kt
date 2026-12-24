@@ -562,6 +562,7 @@ class Ryzer(val ctx: MainActivity) {
         lastInput = SystemClock.uptimeMillis()
         val list = hits[role] ?: return
         for ((r, action) in list.reversed()) if (r.contains(x, y)) { action(); ctx.redraw(); return }
+        if (current is PlayScreen) { handle("a"); return }
         if (role == Role.MAIN) { safely { current?.onTap(x, y, w, logicalH) }; ctx.redraw() }
     }
 
@@ -671,7 +672,7 @@ class Ryzer(val ctx: MainActivity) {
         val room = current as? RoomScreen
         val wp = if (room == null) wallpaper() else null
         if (room == null) scenery(c, role, th, wp, w, h, t)
-        else if (!ctx.room.ready(role, this)) G.rect(c, RectF(0f, 0f, w, h), if (room.isNight) RoomHost.WALL_NIGHT else com.ryzer.os.room.ShelfInk.DAY_WALL)
+        else if (!ctx.room.ready(role, this)) G.rect(c, RectF(0f, 0f, w, h), (stack.firstOrNull() as? ShelfHome)?.wall ?: RoomHost.WALL_NIGHT)
         G.neon = cfg.neon && room == null
         val font = (baseTheme.style["font"] as? String)?.takeIf { it != "default" } ?: cfg.font
         if (font != appliedFont) { appliedFont = font; G.setFont(font) }
@@ -1097,7 +1098,9 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
-        app?.let { a -> a.safely { (a.current as? PlayScreen)?.onPause() } }
+        // Buttons let go while something else is in front are never reported here
+        held.clear(); axisDir = null; stick = 0f
+        app?.let { a -> a.safely { (a.current as? PlayScreen)?.onPause(); (a.stack.firstOrNull() as? ShelfHome)?.onPause() } }
         // Free the second screen so dual-screen emulators (DraStic, Azahar, melonDS) can use it.
         releaseSecondScreen()
         room.pause(true)
@@ -1257,7 +1260,7 @@ class MainActivity : Activity() {
         }
         if (event.repeatCount == 0 && (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL || keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR ||
                 (a.cfg.swapKey > 0 && keyCode == a.cfg.swapKey))) {
-            toggleSwap()
+            if (a.current is PlayScreen) a.handle("a") else toggleSwap()
             return true
         }
         val act = action(keyCode)?.let { swap(it) } ?: return super.onKeyDown(keyCode, event)

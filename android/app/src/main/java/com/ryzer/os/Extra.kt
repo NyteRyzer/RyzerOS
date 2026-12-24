@@ -185,9 +185,7 @@ fun settingsMenu(app: Ryzer): Menu {
     )) }
 
     val onShelf = if (cfg.homeLayout != "shelf") emptyList() else listOf(
-        Item("Light", "Daylight or lamps on the 3D shelf. Automatic: lamps from 7 in the evening to 7 in the morning.",
-            value = { cfg.shelfLight.let { if (it == "auto") "Automatic" else it.replaceFirstChar { c -> c.uppercase() } } },
-            change = { d -> cfg.shelfLight = cycle(listOf("auto", "day", "night"), cfg.shelfLight, d); cfg.save() }),
+        Item("My shelf", "Your own wood, wall and light, and the order your games stand in.", value = { com.ryzer.os.room.Decor.roomName(com.ryzer.os.room.Decor(cfg.shelfWood, cfg.shelfWall)) }, select = { app.push(ShelfEditor(app)) }),
         Item("3D quality", "Automatic starts high and steps down if your device can't keep up. Lower: smoother, with simpler shadows.",
             value = { if (cfg.quality3d == "auto") "Automatic" + (if (cfg.tier3d.isEmpty()) "" else " (${cfg.tier3d})") else cfg.quality3d.replaceFirstChar { c -> c.uppercase() } },
             change = { d -> cfg.quality3d = cycle(listOf("auto", "high", "medium", "low"), cfg.quality3d, d); cfg.tier3d = ""; cfg.save(); app.ctx.room.restart() }))

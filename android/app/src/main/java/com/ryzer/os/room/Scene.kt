@@ -62,13 +62,13 @@ private val shadeMesh = mesh("shade") { flat(-WALL_HALF, WALL_HALF, -1f, 0f, { x
 private fun snap(x: Float, repeat: Float) = floor(x * repeat) / repeat
 
 internal fun wall(x: Float, y: Float, z: Float) = Solid("wall", wallMesh,
-    Paint("plaster", "walnut", rough = .92f, repeat = WALL_REPEAT), Mat4.translate(snap(x, WALL_REPEAT), snap(y, WALL_REPEAT), z))
+    Paint(Decor.now.wallTex(false), Decor.now.wallTex(true), color = Decor.now.lit(0f), rough = .92f, repeat = WALL_REPEAT), Mat4.translate(snap(x, WALL_REPEAT), snap(y, WALL_REPEAT), z))
 
 internal fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> {
     val deep = front - ShelfLayout.WALL_Z; val key = "board:$deep"
     return listOf(
         Solid(key, mesh(key) { CaseMesh.roundedBox(WALL_HALF * 2, ShelfLayout.BOARD, deep, .025f, 2) },
-            Paint("oak", "walnut", rough = .5f, coat = .12f, repeat = WOOD_REPEAT, shift = index * .37f),
+            Paint(Decor.now.woodTex(false), Decor.now.woodTex(true), color = Decor.now.woodColor(), rough = .5f, coat = .12f, repeat = WOOD_REPEAT, shift = index * .37f),
             Mat4.translate(snap(x, WOOD_REPEAT), top - ShelfLayout.BOARD, front - deep / 2)),
         Solid("shade", shadeMesh, Paint(color = 0x60000000), Mat4.translate(x, top - ShelfLayout.BOARD, ShelfLayout.WALL_Z + .004f) * Mat4.scale(1f, .9f, 1f), Kind.SHADE))
 }
@@ -121,6 +121,8 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     /** Moves cases out and back. Returns whether any still moves. */
     fun step(dt: Float): Boolean {
         val k = 1 - exp(-12 * dt); var moving = false
+        val beside = if (aside) 1f else 0f
+        if (away != beside) { away += (beside - away) * k; if (abs(beside - away) < .002f) away = beside; moving = true }
         val near = if (zoom) 1f else 0f
         if (close != near) { close += (near - close) * k; if (abs(near - close) < .002f) close = near; moving = true }
         for ((at, v) in pulled.toMap()) {
@@ -145,6 +147,10 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     private var bottom = 0f
     /** The parts of the picture under bars, 0..1 of its height: cases stay clear of them. */
     fun insets(top: Float, bottom: Float) { this.top = top; this.bottom = bottom }
+
+    /** A list stands on the right, or below on a narrow screen: the shelves move out of its way. */
+    var aside = false
+    private var away = 0f       // how far that has come, 0..1
 
     /** Close to the chosen phone or tablet, straight on, so its screen can be used. */
     var zoom = false
@@ -196,7 +202,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { aim(aspect); settle(); return }
         for (i in shelves.indices) if (i != shelf) places[i] = old.places[i].coerceAtMost((shelves[i].items.size - 1).coerceAtLeast(0))
         pulled.clear(); for ((at, v) in old.pulled) if (at.second < shelves[at.first].items.size) pulled[at] = v
-        old.slid.copyInto(slid); close = old.close; flip = old.flip
+        old.slid.copyInto(slid); away = old.away; close = old.close; flip = old.flip
         for ((at, v) in old.lids) if (at !in openOnes) lids[at] = v
         for (at in openOnes) lids[at] = old.lids[at] ?: 0f
         aim(aspect)      // only now: the shelves stand where they stood
@@ -210,11 +216,13 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     fun aim(aspect: Float) {
         if (turned && chosen != null) { aimTurned(aspect); return }
         if (zoom && chosen != null) { aimClose(aspect); return }
-        listOf(shelf, aspect, top, bottom).let { if (it != framedFor) { framedFor = it; frame(aspect) } }
+        listOf(shelf, aspect, top, bottom, aside).let { if (it != framedFor) { framedFor = it; frame(aspect) } }
         camera.aim(slid[shelf] + if (chosen == null) 0f else layout.place(shelf, index).x, height, distance)
     }
 
     private fun frame(aspect: Float) {
+        val bottom = if (aside && aspect < BESIDE) .6f else this.bottom
+        val top = if (aside && aspect < BESIDE) 0f else this.top     // no tabs above it then
         val s = shelves[shelf].items; val board = layout.boardY(shelf)
         val tall = (s.maxOfOrNull { it.spec.h } ?: 0f) / 100; val wide = (s.maxOfOrNull { it.spec.w } ?: 0f) / 100
         // The board's front edge sits a little below the middle of what is left of the picture
@@ -264,9 +272,10 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         val out = ArrayList<Solid>()
         val dist = camera.distance
         val eye = floatArrayOf(x, y + camera.lift, dist)
-        val view = Mat4.lookAt(eye, floatArrayOf(x, y, 0f)); val projection = Mat4.perspective(FOV, aspect, 1f, 60f); val vp = projection * view
+        val view = Mat4.lookAt(eye, floatArrayOf(x, y, 0f)); val move = if (aspect < BESIDE) 0f else away * .55f
+        val projection = Mat4.translate(-move, 0f, 0f) * Mat4.perspective(FOV, aspect, 1f, 60f); val vp = projection * view
         val seen = ArrayList<Rect>()
-        val halfH = tan(FOV / 2) * (dist - ShelfLayout.WALL_Z); val halfW = halfH * aspect + .3f
+        val halfH = tan(FOV / 2) * (dist - ShelfLayout.WALL_Z); val halfW = halfH * aspect * (1 + move) + .3f
         out.add(wall(x, y, ShelfLayout.WALL_Z))
         for (i in shelves.indices) {
             val top = layout.boardY(i)

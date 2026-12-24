@@ -25,9 +25,13 @@ class RoomState(
     val turned: Boolean = false,
     /** The picture on the back of the chosen case, when it can be seen. */
     val back: String? = null,
+    /** What the room is made of. */
+    val decor: Decor = Decor(),
+    /** A list is open beside the shelves. */
+    val aside: Boolean = false,
 ) {
-    fun with(play: Playing? = null, turned: Boolean = false, back: String? = this.back) =
-        RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play, turned, back)
+    fun with(play: Playing? = null, turned: Boolean = false, back: String? = this.back, aside: Boolean = false) =
+        RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play, turned, back, decor, aside)
 }
 
 /** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */
@@ -65,13 +69,14 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
         val before = shown
         var busy = s !== before || mainOn != shownOn
         if (s !== before) {
+            Decor.now = s.decor
             var sc = scene
             if (sc == null || before == null || before.version != s.version) {
-                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom; made.turned = s.turned
+                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom; made.turned = s.turned; made.aside = s.aside
                 if (sc != null) made.goOnFrom(sc, aspect) else { made.aim(aspect); made.settle() }
                 sc = made; scene = made
             }
-            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.turned = s.turned
+            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.turned = s.turned; sc.aside = s.aside
             if (s.back != null) back = s.back else if (before != null && (before.row != s.row || before.index != s.index)) back = null
             sc.back = back; sc.aim(aspect)
             if (before == null) night = s.night

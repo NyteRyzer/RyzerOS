@@ -29,9 +29,8 @@ object Surfaces {
     }
 
     /** Long grain running left to right. */
-    fun wood(size: Int, dark: Boolean): IntArray {
-        val light = if (dark) 0x5E4532 else 0xCBAE88
-        val deep = if (dark) 0x2A1C13 else 0x99754E
+    fun wood(size: Int, dark: Boolean) = if (dark) wood(size, 0x5E4532, 0x2A1C13) else wood(size, 0xCBAE88, 0x99754E)
+    fun wood(size: Int, light: Int, deep: Int): IntArray {
         return IntArray(size * size) { p ->
             val u = (p % size) / size.toFloat(); val v0 = (p / size) / size.toFloat()
             val v = v0 + .035f * (noise(u, v0, 3, 4, 1) - .5f)                      // the grain wanders a little
@@ -40,9 +39,9 @@ object Surfaces {
         }
     }
 
-    fun plaster(size: Int): IntArray = IntArray(size * size) { p ->
+    fun plaster(size: Int, light: Int = 0xF0E8DA, deep: Int = 0xD8CDBB): IntArray = IntArray(size * size) { p ->
         val u = (p % size) / size.toFloat(); val v = (p / size) / size.toFloat()
-        blend(0xF0E8DA, 0xD8CDBB, .15f + noise(u, v, 5, 5, 5) * .35f + noise(u, v, 22, 22, 6) * .22f + noise(u, v, 90, 90, 7) * .16f)
+        blend(light, deep, .15f + noise(u, v, 5, 5, 5) * .35f + noise(u, v, 22, 22, 6) * .22f + noise(u, v, 90, 90, 7) * .16f)
     }
 }
 

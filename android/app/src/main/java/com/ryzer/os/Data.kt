@@ -86,6 +86,8 @@ class Config(private val file: File) {
     var glass = true             // see-through panels over wallpapers
     var homeLayout = "shelf"    // blades | 3ds | ribbon | grid | shelf
     var shelfLight = "auto"      // the 3D shelf: auto (by the clock) | day | night
+    var shelfWood = "auto"; var shelfWall = "auto"   // My shelf, see Decor
+    var shelfOrder = "name"      // how a system's games stand, see ORDERS
     var quality3d = "auto"       // auto | high | medium | low
     var tier3d = ""              // where automatic quality ended last time
     var bootStyle = "strike"     // BOOT_STYLES
@@ -201,6 +203,7 @@ class Config(private val file: File) {
         breakMinutes = j.optInt("breakMinutes", breakMinutes); dailyLimit = j.optInt("dailyLimit", dailyLimit)
         artTint = j.optBoolean("artTint", artTint); systemAccent = j.optBoolean("systemAccent", systemAccent)
         rgb = j.optBoolean("rgb", rgb); nightLight = j.optInt("nightLight", nightLight); glass = j.optBoolean("glass", glass)
+        shelfWood = j.optString("shelfWood", shelfWood); shelfWall = j.optString("shelfWall", shelfWall); shelfOrder = j.optString("shelfOrder", shelfOrder)
         shelfLight = j.optString("shelfLight", shelfLight); quality3d = j.optString("quality3d", quality3d); tier3d = j.optString("tier3d", tier3d)
         homeLayout = j.optString("homeLayout", "blades"); bootStyle = j.optString("bootStyle", bootStyle)
         soundPack = j.optString("soundPack", soundPack); music = j.optBoolean("music", music)
@@ -263,6 +266,7 @@ class Config(private val file: File) {
         put("romAccess", romAccess)
         put("companion", companion); put("gameScreen", gameScreen); put("breakMinutes", breakMinutes); put("dailyLimit", dailyLimit)
         put("artTint", artTint); put("systemAccent", systemAccent); put("rgb", rgb); put("nightLight", nightLight); put("glass", glass)
+        put("shelfWood", shelfWood); put("shelfWall", shelfWall); put("shelfOrder", shelfOrder)
         put("shelfLight", shelfLight); put("quality3d", quality3d); put("tier3d", tier3d)
         put("homeLayout", homeLayout); put("bootStyle", bootStyle); put("soundPack", soundPack); put("music", music)
         put("musicVolume", musicVolume); put("userName", userName)

@@ -22,4 +22,8 @@ class AppGridTest {
     @Test fun an_empty_screen_ignores_every_button() {
         val g = AppGrid(0, 3, 5); for (a in listOf("left", "right", "up", "down", "l", "r", "x")) assertFalse(g.move(a)); assertEquals(0, g.index); assertEquals(1, g.pages)
     }
+    @Test fun a_new_app_does_not_change_the_choice() {
+        val g = AppGrid(0, 3, 5); g.update(listOf("a", "b", "c")); g.select(1); g.update(listOf("a", "aa", "b", "c")); assertEquals(2, g.index)
+        g.update(listOf("a")); assertEquals("removed: as near as possible", 0, g.index)
+    }
 }

@@ -45,6 +45,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     override var isNight = false; private set
     private var yaw = 0f
+    private var beforeApp = -1      // the app L or R was pressed on, inside a device
     private var beforeTab = -1      // the shelf L or R was pressed on
     private var state: RoomState? = null
     private var stateOf = emptyList<Any?>()
@@ -70,7 +71,16 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     // ----- what stands where -----
 
     private var counted = -1
-    fun rebuild() {
+    private val order get() = app.cfg.shelfOrder
+    private fun inOrder(games: List<Game>): List<Game> {
+        val st = app.state
+        return arrange(games, order, { app.title(it) }, { g -> when (order) { "last" -> st.lastPlayed[g.key] ?: 0L; "most" -> st.playtime(g.key); else -> (st.ratings[g.key] ?: 0).toLong() } }, { art.item(it).base })
+    }
+
+    /** [look]: also look for covers that changed. */
+    fun rebuild(look: Boolean = true) {
+        // Its box is turned around: the same game stays there until it is turned back, see onResume
+        if (::nav.isInitialized && app.stack.any { it is BoxBack }) { fill(); return }
         val began = SystemClock.uptimeMillis()
         val st = app.state
         paused = app.suspendedGame()
@@ -86,7 +96,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val recent = if (shown("continue")) recentKeys(paused?.key, find(st.upNext).map { it.key }, find(st.recent).map { it.key }) else listOfNotNull(paused?.key)
         add("recent", 0, "Recently played", recent.mapNotNull { Library.find(app.systems, it) }, true)
         add("pinned", 0, "Pinned", find(st.pins), true)
-        for (s in sortedSystems(app)) add("system:${s.id}", 1, s.name, app.visible(s.games).map { it to app.title(it).lowercase() }.sortedBy { it.second }.map { it.first })
+        for (s in sortedSystems(app)) add("system:${s.id}", 1, s.name, inOrder(app.visible(s.games)))
         if (shown("favorites")) add("favorites", 2, "Favorites", find(st.favorites))
         if (shown("foryou") && all.size >= 3) add("foryou", 2, "For You", listOfNotNull(if (shown("gotd")) gameOfTheDay(app) else null) + forYou(app), true)
         if (shown("smart")) for ((id, name, games) in smartCollections(app)) add("smart:$id", 2, name, games)
@@ -102,11 +112,11 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         shelves = out
         largest = app.systems.maxOfOrNull { it.games.size }?.coerceAtLeast(1) ?: 1
         val rows = out.map { s -> ShelfRow(s.id, s.tab, s.name, if (s.tools.isEmpty()) s.games.map { it.key } else s.tools.map { "tool:" + it.kind + it.label },
-            s.games.map { g -> app.title(g).firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#' }, s.faceOut) }
+            jumpMarks(s.games.map { app.title(it) }, if (s.tab == 1) order else "name"), s.faceOut) }
         if (!::nav.isInitialized || !moved) nav = ShelfNav(rows) else nav.update(rows)
         if (!onDevice) inside = false
         fill()
-        art.prepare(out.map { it.games }, nav.row) { stale = true }
+        if (look) art.prepare(out.map { it.games }, nav.row) { stale = true }
         if (all.size != counted) { counted = all.size; Log.i("RyzerRoom", "SHELVES ${all.size} games ${SystemClock.uptimeMillis() - began} ms") }
     }
 
@@ -130,7 +140,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         stale = false; filledAt = SystemClock.uptimeMillis(); version++
         val a = art
         deviceTurn = AndroidApps.turn; deviceApps = listOf(true, false).associateWith { AndroidApps.list(app, it) }
-        tablet.update(deviceApps[true]!!.size); phone.update(deviceApps[false]!!.size)
+        tablet.update(deviceApps[true]!!.map { it.key }); phone.update(deviceApps[false]!!.map { it.key })
         items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label, it.kind == "notifications" && news) }, s.faceOut) }
     }
 
@@ -145,7 +155,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         lookForArt()
         if (deviceTurn != AndroidApps.turn && shelves.any { it.tab == ANDROID }) stale = true
         if (news != Notifs.unread() > 0) stale = true
-        if (stale && SystemClock.uptimeMillis() - filledAt > 700) { fill(); app.ctx.redraw() }
+        if (stale && SystemClock.uptimeMillis() - filledAt > 700) { if (order == "colour") rebuild(look = false) else fill(); app.ctx.redraw() }
     }
 
     private var wasScraping = false
@@ -164,21 +174,31 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private val widgets get() = shelf.tab == TOOLS || app.cfg.topScreen == "widgets"
     private val headerEnd get() = if (single) 112f else 80f
 
+    private val decor get() = Decor(app.cfg.shelfWood, app.cfg.shelfWall)
+    /** The colour behind the words. */
+    val wall get() = decor.lit(night)
+
     override fun roomState(): RoomState {
         val h = app.logicalH; val hero = if (widgets) null else items[nav.row].items.getOrNull(nav.index)
         val back = if (yaw != 0f) game?.let { art.backId(it) } else null
-        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn, inside, back)
+        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn, inside, back, decor)
         state?.let { if (now == stateOf) return it }
         stateOf = now
         return RoomState(version, items, nav.row, nav.index, hero, yaw, if (isNight) 1f else 0f, headerEnd / h, HINTS / h, inside,
-            app.ctx.splitScreen(), app.cfg.swapScreens, !app.animationsOn, back = back).also { state = it }
+            app.ctx.splitScreen(), app.cfg.swapScreens, !app.animationsOn, back = back, decor = decor).also { state = it }
     }
 
     // ----- buttons and touch -----
 
     fun showTab(n: Int) { moved = true; inside = false; if (!nav.showTab(n)) app.sounds.play("error") else app.sounds.play("move") }
 
-    override fun onShoulderCombo() { if (beforeTab in shelves.indices) nav.select(beforeTab, nav.placeOn(beforeTab)); beforeTab = -1 }
+    /** Ryzer went to the background. */
+    fun onPause() { surprise = null }
+
+    override fun onShoulderCombo() {
+        if (inside) { if (beforeApp >= 0) grid.select(beforeApp); beforeApp = -1; return }
+        if (beforeTab in shelves.indices) nav.select(beforeTab, nav.placeOn(beforeTab)); beforeTab = -1
+    }
 
     override fun handle(a: String) {
         moved = true; surprise = null
@@ -231,7 +251,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             "start" -> chosenApp?.let { appOptions(it) } ?: deviceOptions()
             "select" -> app.push(settingsMenu(app))
             "y" -> app.openSearch()
-            else -> if (grid.move(a)) app.sounds.play("move")
+            else -> { if (a == "l" || a == "r") beforeApp = grid.index; if (grid.move(a)) app.sounds.play("move") }
         }
     }
 
@@ -308,9 +328,9 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     // ----- flat words on top -----
 
     private val night get() = if (isNight) 1f else 0f
-    private val ink get() = ShelfInk.text(night)
-    private val dim get() = ShelfInk.dim(night)
-    private val accent get() = ShelfInk.accent(th.c("accent"), night)
+    private val ink get() = ShelfInk.textOn(wall)
+    private val dim get() = ShelfInk.dimOn(wall)
+    private val accent get() = ShelfInk.accentOn(th.c("accent"), wall)
     /** On the dark bars, which are dark by day too. */
     private val barAccent get() = ShelfInk.accent(th.c("accent"), 1f)
     private val onBar = 0xFFF2E9DE.toInt()
@@ -417,7 +437,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val now = System.currentTimeMillis()
         var x = Skin.text(c, TimeText.clock(now, app.cfg.clock24), w - 18, 13f, 30f, ink, align = 'r').left - 14
         val (pct, charging) = app.battery()
-        if (app.cfg.showBattery && pct in 0..20 && !charging) x = Skin.text(c, "$pct%", x, 17f, 24f, if (isNight) 0xFFFF9A7A.toInt() else 0xFFB3261E.toInt(), align = 'r').left - 14
+        if (app.cfg.showBattery && pct in 0..20 && !charging) x = Skin.text(c, "$pct%", x, 17f, 24f, if (ShelfInk.contrast(0xFFFF9A7A.toInt(), wall) > ShelfInk.contrast(0xFFB3261E.toInt(), wall)) 0xFFFF9A7A.toInt() else 0xFFB3261E.toInt(), align = 'r').left - 14
         val news = Notifs.unread()
         if (news > 0) x = Skin.text(c, "$news NEW", x, 18f, 22f, accent, align = 'r').left - 14
         Skin.text(c, greeting(app), 57f, 14f, 27f, ink, maxW = x - 67)

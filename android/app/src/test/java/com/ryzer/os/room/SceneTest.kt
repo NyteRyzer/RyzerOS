@@ -192,4 +192,11 @@ class SceneTest {
                 assertTrue("$face $i", apart || behind >= f - .001f) }
         }
     }
+
+    @Test fun beside_a_list_the_chosen_case_is_left_of_it() {
+        val c = Cases.of("snes"); val s = ShelfScene(listOf(ShelfItems("a", List(9) { Item(c, "g$it") }, false)))
+        fun middle(aspect: Float, aside: Boolean): Pair<Float, Float> { s.aside = aside; s.select(0, 4); s.aim(aspect); s.settle(); s.build(aspect, 0f, 0f); return s.chosenRect()!!.let { (it.left + it.right) / 2 to (it.top + it.bottom) / 2 } }
+        assertEquals(.5f, middle(1.78f, false).first, .02f); assertEquals(.225f, middle(1.78f, true).first, .03f)
+        assertEquals("above it on a narrow screen", .5f, middle(1f, true).first, .02f); assertTrue(s.chosenRect()!!.bottom <= .4f)
+    }
 }

@@ -2,6 +2,24 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 4.1.0: My shelf
+
+Make the 3D shelf your own, and a round of fixes.
+
+#### New
+- **My shelf** (*Settings → Look & feel → My shelf*): change the room while you look at it. Six ready-made rooms, or pick your own wood or paint for the shelves, your own wall, and day or night light. The top screen changes along.
+- **Arrange by**: put every system's games in order of name, last played, most played, rating or cover colour. Holding left or right still jumps ahead on long shelves.
+
+#### Fixed
+- Holding a direction while you press A no longer skips the opening scene.
+- The swap-screens buttons no longer swap the screens in the middle of the scene; like any other button, they skip it. A tap on the top screen skips it too.
+- A case turned with the right stick no longer stays turned after you go back from the scene.
+- A button let go while a game was in front no longer counts as held afterwards, which could open the quick menu or scroll by itself.
+- L + R on the tablet or phone goes back to the app you were on instead of closing the screen.
+- Installing or removing an app no longer changes which app is chosen.
+- Changes made while a box is turned around no longer swap it for another game.
+- *Random* no longer starts a game if you leave Ryzer while the camera is on its way.
+
 ## 4.0.0: The 3D shelf
 
 Your games now stand on a real 3D shelf, each in the kind of case its console had. Pick one, press A, and the case opens and the game goes into its console.

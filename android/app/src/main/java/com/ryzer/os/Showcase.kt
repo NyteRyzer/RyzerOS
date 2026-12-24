@@ -77,6 +77,8 @@ object Showcase {
                 }
                 "back" -> (app.stack.firstOrNull() as? ShelfHome)?.let { home -> sys?.games?.firstOrNull()?.let { g -> home.goTo(g); app.push(BoxBack(app, home, g, null)) } }
                 "offer" -> app.push(ShelfOffer(app))
+                "room" -> com.ryzer.os.room.Decor.ROOMS.getOrNull(arg.toIntOrNull() ?: 0)?.decor?.let { app.cfg.shelfWood = it.wood; app.cfg.shelfWall = it.wall }
+                "myshelf" -> if (app.stack.firstOrNull() is ShelfHome) app.push(ShelfEditor(app))
                 "roomfail" -> app.ctx.room.fail(app, "asked for by a test")
                 "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }

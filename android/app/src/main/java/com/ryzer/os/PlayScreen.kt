@@ -53,10 +53,15 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
 
     override fun handle(a: String) {
         if (held) { if (a == "b") app.pop(); return }
+        if (a in MOVES) return      // still held from choosing the game
         if (a == "b") { if (clock.cancel(now)) { log("back"); reverse(); app.sounds.play("back") } } else if (clock.skip(now)) start()
     }
 
     override fun onTap(x: Float, y: Float, w: Float, h: Float) { handle("a") }
+
+    private var turn: Float? = null
+    /** The case stays as it is while the scene runs; it turns to where the stick is afterwards. */
+    override fun onTurn(x: Float) { turn = x }
 
     private fun reverse() { play = play.back(now, SystemClock.uptimeMillis()); app.ctx.redraw() }
 
@@ -75,6 +80,7 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
         if (clock.phase != PlayClock.Phase.STARTED) app.playOnceWith = null      // "Play with..." was for this start only
         clock.covered()
         if (!app.stack.remove(this)) return
+        turn?.let { home.onTurn(it) }
         val show = failed ?: if (clock.gaveUp) app.neverCame(game) else null; failed = null
         if (show != null) show()
         app.ctx.redraw()
@@ -84,6 +90,8 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
     fun onPause() { if (!held && clock.phase != PlayClock.Phase.STARTED) { clock.left(); log("left"); leave() } }
     /** Ryzer is back in front. */
     fun onReturn() { if (!held) leave() }
+
+    private companion object { val MOVES = setOf("up", "down", "left", "right") }
 
     private fun log(what: String) { Log.i("RyzerRoom", "PLAY $what") }
 

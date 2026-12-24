@@ -12,6 +12,12 @@ class AppGrid(private var count: Int, val cols: Int, val rows: Int) {
 
     /** Apps came or went. */
     fun update(count: Int) { this.count = count; index = index.coerceIn(0, (count - 1).coerceAtLeast(0)) }
+    private var keys = emptyList<String>()
+    /** The same, staying on the app that was chosen if it is still there. */
+    fun update(keys: List<String>) {
+        val was = this.keys.getOrNull(index); this.keys = keys
+        update(keys.size); keys.indexOf(was).let { if (it >= 0) index = it }
+    }
     fun select(i: Int) { if (i in 0 until count) index = i }
 
     /** Returns whether another icon is chosen now. */

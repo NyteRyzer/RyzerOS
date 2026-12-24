@@ -161,7 +161,7 @@ private class Stage(val p: Playing, now: Long, val aspect: Float, val up: Boolea
 
     private fun game(s: Stand) { out += mediaSolids(media, p.item, at * s.matrix()) }
 
-    fun plank(night: Float) { if (pose.console > 0f) out += Solid("board:play", { plank }, Paint("oak", "walnut", rough = .5f, coat = .12f, repeat = .17f), at * Mat4.translate(4.5f - console.w / 200 * size - .6f + (halfW * 1.35f + 3.4f) * (1 - pose.console), FLOOR - .16f, .1f)) }
+    fun plank(night: Float) { if (pose.console > 0f) out += Solid("board:play", { plank }, Paint(Decor.now.woodTex(false), Decor.now.woodTex(true), color = Decor.now.woodColor(), rough = .5f, coat = .12f, repeat = .17f), at * Mat4.translate(4.5f - console.w / 200 * size - .6f + (halfW * 1.35f + 3.4f) * (1 - pose.console), FLOOR - .16f, .1f)) }
 
     /** Darkens what is behind the stage. */
     fun dim(z: Float) { if (pose.forward > 0) out += dim(.45f * pose.forward, at * Mat4.translate(0f, 0f, z) * Mat4.scale(30f, 30f, 1f)) }

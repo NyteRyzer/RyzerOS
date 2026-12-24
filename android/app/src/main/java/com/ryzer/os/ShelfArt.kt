@@ -190,11 +190,7 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     // ----- pictures, on the engine's loading thread -----
 
     override fun make(key: String): Bitmap? {
-        when (key) {
-            "oak" -> return stored(key) { Surfaces.wood(512, false) }
-            "walnut" -> return stored(key) { Surfaces.wood(512, true) }
-            "plaster" -> return stored(key) { Surfaces.plaster(512) }
-        }
+        if (':' !in key) return stored(key) { Decor.picture(key, 512) ?: Surfaces.plaster(512) }
         val id = key.substringAfter(':')
         if (key.startsWith("card:")) return card(id)
         if (key.startsWith("back:")) return backs[id]?.let { back(it) }

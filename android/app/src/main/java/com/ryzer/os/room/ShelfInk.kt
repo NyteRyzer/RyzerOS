@@ -10,8 +10,18 @@ object ShelfInk {
     const val NIGHT_WALL = 0xFF3A2114.toInt()
 
     fun wall(night: Float) = if (night > .5f) NIGHT_WALL else DAY_WALL
-    fun text(night: Float) = if (night > .5f) 0xFFF6EADB.toInt() else 0xFF241D18.toInt()
-    fun dim(night: Float) = if (night > .5f) 0xFFCDB9A4.toInt() else 0xFF6B5D50.toInt()
+    fun text(night: Float) = textOn(wall(night))
+    fun dim(night: Float) = dimOn(wall(night))
+    private const val LIGHT = 0xFFF6EADB.toInt()
+    private const val DARK = 0xFF241D18.toInt()
+    /** The same on any wall, see [Decor.lit]. */
+    fun textOn(wall: Int): Int {
+        val best = listOf(LIGHT, DARK).maxByOrNull { contrast(it, wall) }!!
+        return if (contrast(best, wall) >= 4.5f) best else if (contrast(-1, wall) > contrast(BLACK, wall)) -1 else BLACK
+    }
+    fun dimOn(wall: Int) = (if (onDark(wall)) 0xFFCDB9A4.toInt() else 0xFF6B5D50.toInt()).let { if (contrast(it, wall) >= 4f) it else textOn(wall) }
+    private const val BLACK = 0xFF000000.toInt()
+    private fun onDark(wall: Int) = contrast(textOn(wall), -1) < contrast(textOn(wall), BLACK)
     /** The dark bar behind the tabs and the button hints. */
     fun bar(night: Float) = if (night > .5f) 0xFF140C07.toInt() else 0xFF2A221D.toInt()
 
@@ -23,14 +33,15 @@ object ShelfInk {
     fun contrast(a: Int, b: Int): Float { val x = light(a); val y = light(b); return ((max(x, y) + .05) / (min(x, y) + .05)).toFloat() }
 
     /** The theme's accent, darkened by day or lightened by night until it stands out from the wall. */
-    fun accent(theme: Int, night: Float): Int {
-        val to = if (night > .5f) 255 else 0
+    fun accent(theme: Int, night: Float) = accentOn(theme, wall(night))
+    fun accentOn(theme: Int, wall: Int): Int {
+        val to = if (onDark(wall)) 255 else 0
         for (i in 0..20) {
             fun ch(s: Int) = ((theme shr s) and 255).let { it + (to - it) * i / 20 } shl s
             val c = (0xFF shl 24) or ch(16) or ch(8) or ch(0)
-            if (contrast(c, wall(night)) >= 2f) return c
+            if (contrast(c, wall) >= 2f) return c
         }
-        return text(night)
+        return textOn(wall)
     }
 
     /** Words on top of the accent. */
