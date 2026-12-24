@@ -96,7 +96,7 @@ object Consoles {
 private val QUARTER = (PI / 2).toFloat()
 
 /** Collects shapes in millimetres, each standing on its own y. */
-private class Kit {
+internal class Kit {
     val parts = ArrayList<MeshData>()
     fun box(w: Float, h: Float, d: Float, x: Float = 0f, y: Float = 0f, z: Float = 0f, r: Float = 3f, steps: Int = 1) {
         parts += CaseMesh.box(w / 100, h / 100, d / 100, r / 100, steps, x / 100, y / 100, z / 100) }
@@ -352,8 +352,13 @@ object MediaMesh {
     }
 }
 
+private val shapes = java.util.concurrent.ConcurrentHashMap<String, Map<*, MeshData>>()
+/** Shapes are worked out once. */
+@Suppress("UNCHECKED_CAST")
+internal fun <K> kept(key: String, make: () -> Map<K, MeshData>) = shapes.getOrPut(key, make) as Map<K, MeshData>
+
 /** The console: [open] 0..1 is its lid, tray or door; [lit] 0..1 its marquee. */
-fun consoleSolids(s: ConsoleSpec, item: Item, open: Float, lit: Float, at: Mat4): List<Solid> = ConsoleMesh.build(s).keys.map { part ->
+fun consoleSolids(s: ConsoleSpec, item: Item, open: Float, lit: Float, at: Mat4): List<Solid> = kept("console:${s.look}") { ConsoleMesh.build(s) }.map { (part, shape) ->
     val key = "console:${s.look}:$part"
     val paint = when (part) {
         ConsolePart.BODY -> Paint(color = s.color, rough = .42f, coat = .15f)
@@ -362,15 +367,16 @@ fun consoleSolids(s: ConsoleSpec, item: Item, open: Float, lit: Float, at: Mat4)
         ConsolePart.MOVING -> if (s.way == Way.COIN) Paint("front:${item.id}", color = item.base, rough = .4f, coat = .3f, glow = .9f * lit)
             else Paint(color = s.color, rough = .4f, coat = .2f)
     }
-    Solid(key, mesh(key) { ConsoleMesh.build(s).getValue(part) }, paint, if (part == ConsolePart.MOVING) at * ConsoleMesh.moving(s, open) else at)
+    Solid(key, { shape }, paint, if (part == ConsolePart.MOVING) at * ConsoleMesh.moving(s, open) else at)
 }
 
 /** A cartridge, card or disc with a piece of the game's cover on its label. */
 fun mediaSolids(m: MediaSpec, item: Item, at: Mat4): List<Solid> {
     val art = Cases.printed(item.spec); val key = "media:${m.look}:${m.w}:${art}"
+    val (body, label) = kept(key) { MediaMesh.build(m, art) }.let { it.getValue(Surface.BODY) to it.getValue(Surface.FRONT) }
     val shiny = m.kind == Media.DISC || m.kind == Media.MINI_DISC || m.kind == Media.COIN
     return listOf(
-        Solid("$key:BODY", mesh("$key:BODY") { MediaMesh.build(m, art).getValue(Surface.BODY) }, Paint(color = m.color, rough = if (shiny) .2f else .45f, coat = if (shiny) .6f else .15f), at),
-        if (m.kind == Media.COIN) Solid("$key:FRONT", mesh("$key:FRONT") { MediaMesh.build(m, art).getValue(Surface.FRONT) }, Paint(color = 0xFFE0BE6A.toInt(), rough = .3f, coat = .5f), at)
-        else Solid("$key:FRONT", mesh("$key:FRONT") { MediaMesh.build(m, art).getValue(Surface.FRONT) }, Paint("front:${item.id}", color = item.base, rough = .4f, coat = .3f), at))
+        Solid("$key:BODY", { body }, Paint(color = m.color, rough = if (shiny) .2f else .45f, coat = if (shiny) .6f else .15f), at),
+        if (m.kind == Media.COIN) Solid("$key:FRONT", { label }, Paint(color = 0xFFE0BE6A.toInt(), rough = .3f, coat = .5f), at)
+        else Solid("$key:FRONT", { label }, Paint("front:${item.id}", color = item.base, rough = .4f, coat = .3f), at))
 }

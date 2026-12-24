@@ -142,7 +142,7 @@ object CaseMesh {
     }
 
     /** A small raised rib, the grip pattern on a CD case's hinge. */
-    private fun ridge(x0: Float, x1: Float, y: Float, tall: Float, z: Float) = Builder().run {
+    internal fun ridge(x0: Float, x1: Float, y: Float, tall: Float, z: Float) = Builder().run {
         val mid = y + tall / 2; val out = z + .008f; val n = Mat4.unit(floatArrayOf(0f, .008f, tall / 2))
         fun side(ya: Float, za: Float, yb: Float, zb: Float, ny: Float) {
             val c = listOf(floatArrayOf(x0, ya, za), floatArrayOf(x1, ya, za), floatArrayOf(x1, yb, zb), floatArrayOf(x0, yb, zb)).map { corner(it, 0f, ny, n[2], 0f, 0f) }
