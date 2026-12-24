@@ -17,6 +17,9 @@ class ShelfCamera {
     /** Goes straight to where it is aimed. */
     fun settle() { x = toX; y = toY; distance = toDistance }
 
+    /** Keeps the way that [old] still had to go. */
+    fun goOnFrom(old: ShelfCamera) { x = toX + old.x - old.toX; y = toY + old.y - old.toY; distance = toDistance + old.distance - old.toDistance }
+
     /** Returns whether it is still moving. */
     fun step(dt: Float): Boolean {
         val k = 1 - exp(-10f * dt)

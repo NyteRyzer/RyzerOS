@@ -14,6 +14,8 @@ class RoomView(val scene: Scene, val x: Int, val y: Int, val w: Int, val h: Int)
 interface RoomSource : Pictures {
     /** Moves things on by [dtMs]. Returns whether there is something new to draw. */
     fun frame(dtMs: Float): Boolean
+    /** How long to rest when nothing moves; [RoomThread.wake] ends it. */
+    val restMs: Long get() = 8
     fun views(surface: Int, w: Int, h: Int): List<RoomView>
     /** The screens that are really being drawn on changed. */
     fun screens(ids: Set<Int>) {}
@@ -30,6 +32,8 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private val jobs = ArrayDeque<() -> Unit>()
     private var running = true
     private var paused = false
+    private var poked = false
+    private var stale = true   // a screen came back or changed, so it needs a picture even if nothing moves
     private val targets = sortedMapOf<Int, Target>()
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -58,7 +62,9 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
 
     /** Changes the quality. Everything is set up again, because smoothing belongs to the surfaces. */
     fun quality(t: Tier) = post { if (t != tier) { tier = t; tearDown() } }
-    fun pause(p: Boolean) = synchronized(lock) { paused = p; lock.notifyAll() }
+    fun pause(p: Boolean) = synchronized(lock) { paused = p; if (!p) stale = true; lock.notifyAll() }
+    /** There is something new to show. */
+    fun wake() = synchronized(lock) { poked = true; lock.notifyAll() }
     fun quit() { synchronized(lock) { running = false; lock.notifyAll() }; join(3000) }
 
     override fun run() {
@@ -71,11 +77,18 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
                     if (!running) return
                     job = jobs.removeFirstOrNull()
                 }
-                if (job != null) { job!!(); continue }
+                if (job != null) { job!!(); stale = true; continue }
                 val now = SystemClock.elapsedRealtimeNanos()
                 val dt = if (last == 0L) 16f else (now - last) / 1e6f
                 last = now
-                if (!source.frame(dt) && gl?.loading != true) { synchronized(lock) { if (jobs.isEmpty()) lock.wait(8) }; continue }
+                val moved = source.frame(dt)
+                val due = synchronized(lock) {
+                    val d = moved || stale || gl?.loading == true
+                    if (d) stale = false else if (jobs.isEmpty() && !poked && !paused && running) lock.wait(source.restMs)
+                    poked = false
+                    d
+                }
+                if (!due) continue
                 if (!drawAll()) return
             }
         } catch (e: Throwable) {

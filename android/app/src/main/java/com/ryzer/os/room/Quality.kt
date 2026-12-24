@@ -7,6 +7,12 @@ enum class Tier(val label: String, val shadow: Int, val samples: Int, val scale:
     LOW("Low", 0, 0, .75f, 24), MEDIUM("Medium", 1024, 2, 1f, 48), HIGH("High", 2048, 4, 1f, 48)
 }
 
+/** What to start with. [setting] is what you chose, [remembered] where automatic ended last time. */
+fun startTier(setting: String, remembered: String, batterySaver: Boolean): Tier {
+    fun named(s: String) = Tier.entries.firstOrNull { it.name.equals(s, true) }
+    return if (batterySaver) Tier.LOW else named(setting) ?: named(remembered) ?: Tier.HIGH
+}
+
 private fun median(v: List<Float>) = v.sorted()[v.size / 2]
 
 /** Steps the quality down when a full second of frames is slow. It never steps back up while running. */

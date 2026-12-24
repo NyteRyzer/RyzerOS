@@ -1,0 +1,98 @@
+package com.ryzer.os
+
+import com.ryzer.os.room.*
+import com.ryzer.os.room.Item
+import kotlin.math.abs
+import kotlin.math.exp
+
+/** Everything the 3D picture of Home needs to know. Made by Home, read by the drawing thread, never changed. */
+class RoomState(
+    /** Counts up when [shelves] is another list. */
+    val version: Int, val shelves: List<ShelfItems>, val row: Int, val index: Int,
+    /** What stands on the top screen, and how far a finger has turned it. */
+    val hero: Item?, val yaw: Float,
+    val night: Float, val insetTop: Float, val insetBottom: Float,
+    /** One tall screen that stands in for two. */
+    val split: Boolean, val swapped: Boolean,
+    /** Animations are off: everything is where it belongs at once. */
+    val still: Boolean,
+)
+
+/** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */
+class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private val onSlower: (Tier) -> Unit) : RoomSource, Pictures by art {
+    @Volatile var state: RoomState? = null
+    /** Which screen shows the shelves: 0 = the one the app runs on, 1 = the second. */
+    @Volatile var mainOn = 0
+    @Volatile private var scene: ShelfScene? = null
+
+    private val governor = QualityGovernor(start)
+    private var shown: RoomState? = null
+    private var shownOn = 0
+    private var aspect = 4 / 3f
+    private var framed = false      // the shape of the picture is known
+    private var night = 0f
+    private var yaw = 0f
+    private var time = 0f
+    private var sunAt = 0f
+    private var moving = false
+    override val restMs get() = 500L
+
+    /** The case at a point of the shelves' picture, 0..1 from the top left. */
+    fun pick(x: Float, y: Float) = scene?.pick(x, y)
+
+    override fun frame(dtMs: Float): Boolean {
+        val s = state ?: return false
+        val dt = (if (moving) dtMs else 16f).coerceAtMost(100f) / 1000
+        if (moving && auto) { val t = governor.tier; governor.frame(dtMs); if (governor.tier != t) onSlower(governor.tier) }
+        time += if (moving) dt else dtMs / 1000
+        val before = shown
+        var busy = s !== before || mainOn != shownOn
+        if (s !== before) {
+            var sc = scene
+            if (sc == null || before == null || before.version != s.version) {
+                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.aim(aspect)
+                if (sc != null) made.goOnFrom(sc) else made.settle()
+                sc = made; scene = made
+            }
+            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.aim(aspect)
+            if (before == null) night = s.night
+            if (before == null) yaw = REST + s.yaw else if (before.hero?.name != s.hero?.name) yaw = REST + s.yaw - SWING
+            shown = s; shownOn = mainOn
+        }
+        shownOn = mainOn
+        val sc = scene!!
+        if (s.still) { sc.settle(); night = s.night; yaw = REST + s.yaw }
+        else {
+            if (sc.step(dt)) busy = true
+            if (sc.camera.step(dt)) busy = true
+            if (night != s.night) { night += (s.night - night).coerceIn(-dt / FADE, dt / FADE); busy = true }
+            val to = REST + s.yaw
+            if (yaw != to) { yaw += (to - yaw) * (1 - exp(-9 * dt)); if (abs(to - yaw) < .002f) yaw = to; busy = true }
+        }
+        moving = busy
+        if (time - sunAt > SUN_EVERY) { sunAt = time; return true }
+        return busy
+    }
+
+    override fun views(surface: Int, w: Int, h: Int): List<RoomView> {
+        val s = shown ?: return emptyList(); val sc = scene ?: return emptyList()
+        fun shelf(y: Int, h: Int): RoomView {
+            val a = w.toFloat() / h
+            if (a != aspect || !framed) { aspect = a; sc.aim(a); if (!framed) sc.settle() else sc.camera.settle(); framed = true }
+            return RoomView(sc.build(a, night, time), 0, y, w, h)
+        }
+        fun hero(y: Int, h: Int) = RoomView(heroScene(s.hero, yaw, w.toFloat() / h, night, time), 0, y, w, h)
+        return when {
+            surface != mainOn -> listOf(hero(0, h))
+            s.split -> if (s.swapped) listOf(shelf(0, h / 2), hero(h / 2, h - h / 2)) else listOf(hero(0, h / 2), shelf(h / 2, h - h / 2))
+            else -> listOf(shelf(0, h))
+        }
+    }
+
+    private companion object {
+        const val REST = .42f       // the top screen's case is turned a little, so its side shows
+        const val SWING = 1.1f      // and swings in from further round
+        const val FADE = 1.2f       // seconds from day to night
+        const val SUN_EVERY = 10f
+    }
+}

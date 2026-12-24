@@ -126,6 +126,18 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     private var height = 0f
     private var distance = ShelfCamera.DISTANCE
 
+    /**
+     * Carries on with the movement of [old], the same shelves before some covers were known. Call it after [aim].
+     * When the chosen game isn't the same one, everything starts at rest.
+     */
+    fun goOnFrom(old: ShelfScene) {
+        if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { settle(); return }
+        for (i in shelves.indices) if (i != shelf) places[i] = old.places[i].coerceAtMost((shelves[i].items.size - 1).coerceAtLeast(0))
+        pulled.clear(); for ((at, v) in old.pulled) if (at.second < shelves[at.first].items.size) pulled[at] = v
+        old.slid.copyInto(slid)
+        camera.goOnFrom(old.camera)
+    }
+
     /** Shows everything where it will end up. */
     fun settle() { step(99f); step(99f); camera.settle() }
 
@@ -202,17 +214,18 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
 }
 
 /** One case close up on a ledge, a little left of the middle so words fit beside it. */
-fun heroScene(item: Item, yaw: Float, aspect: Float, night: Float, time: Float): Scene {
-    val out = ArrayList<Solid>(); val s = item.spec
-    val floor = -1.15f; val size = (2.05f / (maxOf(s.h, s.w * .92f) / 100)).coerceAtMost(1.9f)
-    val left = if (aspect >= 1.2f) -1.05f * (aspect / 1.333f) else 0f
+/** One case close up; without one, just the wall and the board. */
+fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float): Scene {
+    val out = ArrayList<Solid>(); val floor = -1.15f
+    val dist = if (aspect < 1f) 7.6f / aspect else 7.6f; val eye = floatArrayOf(0f, .55f, dist)
     out.add(wall(0f, 0f, ShelfLayout.WALL_Z)); out.addAll(board(0f, floor, 2.1f, 0))
+    fun scene() = Scene(out, Mat4.lookAt(eye, floatArrayOf(0f, -.02f, 0f)), Mat4.perspective(FOV, aspect, 1f, 60f), eye, floatArrayOf(0f, 0f, 0f), night, time)
+    val s = (item ?: return scene()).spec; val size = (2.05f / (maxOf(s.h, s.w * .92f) / 100)).coerceAtMost(1.9f)
+    val left = if (aspect >= 1.2f) -1.05f * (aspect / 1.333f) else 0f
     val at = Mat4.translate(left, floor, .35f) * Mat4.rotateY(yaw)
     case(item, at * Mat4.scale(size), true, out)
     out.add(Solid("contact", contactMesh, Paint(color = 0x9A000000.toInt()), at * Mat4.translate(0f, .003f, 0f) * Mat4.scale(s.w / 100 * size + .3f, 1f, s.d / 100 * size + .36f), Kind.CONTACT))
-    val dist = if (aspect < 1f) 7.6f / aspect else 7.6f
-    val eye = floatArrayOf(0f, .55f, dist)
-    return Scene(out, Mat4.lookAt(eye, floatArrayOf(0f, -.02f, 0f)), Mat4.perspective(FOV, aspect, 1f, 60f), eye, floatArrayOf(0f, 0f, 0f), night, time)
+    return scene()
 }
 
 /** The way to the light the shadows come from (the same numbers as SUN and LAMP in the shader). */
