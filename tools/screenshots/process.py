@@ -74,8 +74,8 @@ def glow(base: Image.Image, xy, radius, color):
 SHELF = {"shelf": "pictures/day-0-continue", "shelf-night": "pictures/night-0-continue", "shelf-systems": "pictures/day-1-systems",
          "shelf-collections": "pictures/day-2-collections", "shelf-open": "play/play-ps2-07", "shelf-phone": "pictures/phone",
          "shelf-play": "play/play-snes", "shelf-back": "play/back", "shelf-desk": "play/desk",
-         "shelf-my": "pictures/my-shelf", "shelf-study": "pictures/study", "shelf-beach": "pictures/beach",
-         "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-14"}
+         "shelf-my": "pictures/my-shelf", "shelf-study": "pictures/study", "shelf-beach": "pictures/beach", "shelf-menu": "menu/menu-home-anew",
+         "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-14", "land-menu": "menu/menu-wide"}
 
 
 def shelf(shots: dict, out: Path):
@@ -116,7 +116,7 @@ def hero(shots: dict, out: Path, version: str):
     d.text((x, 160), "YOUR HANDHELD,", font=display(50), fill=(243, 243, 247))
     d.text((x, 214), "YOUR CONSOLE.", font=display(50), fill=(255, 92, 92))
     lines = ["A console-style frontend for", "Anbernic, AYN, Retroid & AYANEO.", "",
-             "Your games on a 3D shelf, in your own room", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
+             "Your games on a 3D shelf, one menu in every game", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
     y = 300
     for ln in lines:
         d.text((x, y), ln, font=font(24, "Medium"), fill=(190, 190, 205))

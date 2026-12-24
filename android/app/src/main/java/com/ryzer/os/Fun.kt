@@ -600,7 +600,10 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "4.1: My shelf. Settings > Look & feel > My shelf changes the room while you look at it: ready-made rooms, eleven woods and paints, " +
+const val WHATS_NEW = "4.2: One menu in every game. Resume, switch game, quit back to the shelf, volume, brightness and more; the game pauses behind it. " +
+    "Press Home if Ryzer is your home app, tap Menu on the second screen, or hold SELECT + START: switch that on in Settings > Ryzer menu in games. " +
+    "RetroArch also gets save states, fast forward and restart there.\n\n" +
+    "4.1: My shelf. Settings > Look & feel > My shelf changes the room while you look at it: ready-made rooms, eleven woods and paints, " +
     "twelve walls and the light. 'Arrange by' puts each system's games in order of name, last played, most played, rating or cover colour. " +
     "Plus fixes for starting games, the right stick, L + R on the tablet and turned boxes.\n\n" +
     "4.0: the 3D shelf. Your games stand on a real shelf in the kind of case each console had, in daylight or by lamplight. " +

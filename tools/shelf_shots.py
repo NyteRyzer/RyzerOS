@@ -399,6 +399,10 @@ def menu():
     keys("b"); time.sleep(3); expect("StandIn" in in_front() and heard("RESUMED") >= 1 and heard("CLOSED") == 0, "closing it leaves the panel and the game")
     pad(*HOLD); keys("up a a"); time.sleep(5); shot("two-screens-after-quit"); expect("MainActivity" in in_front(), "Quit with two screens")
     sh("settings put global overlay_display_devices none"); no_errors("menu two screens")
+
+    # On a wide handheld, for the README
+    sh(f"wm size {WIDE}"); time.sleep(2); play_with("retroarch"); time.sleep(3); pad(*HOLD); time.sleep(1); opened("One wide screen"); shot("menu-wide")
+    keys("b"); sh("wm size reset"); no_errors("menu wide")
     sh("rm -f /sdcard/RyzerOS/crash.txt")
 
 

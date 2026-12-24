@@ -30,6 +30,7 @@ GALLERY = [
     ("shelf-collections", "Collections", "On shelves of their own (4.0)"),
     ("shelf-phone", "Apps", "On a 3D phone (4.0)"),
     ("shelf-desk", "Tools", "Your tools on a desk (4.0)"),
+    ("shelf-menu", "One menu in every game", "After Home, over the shelf (4.2)"),
     ("shelf-my", "My shelf", "Your own wood, wall and light (4.1)"),
     ("shelf-study", "The Study", "One of six ready-made rooms (4.1)"),
     ("shelf-beach", "The Beach house", "Birch and a sky-blue wall (4.1)"),
@@ -75,6 +76,7 @@ GALLERY = [
     ("home-ribbon", "Ribbon layout", "With the analog clock"),
 ]
 LANDSCAPE = [
+    ("land-menu", "The menu over a game", "The same in every emulator (4.2)"),
     ("land-shelf", "The shelf on one screen", "For Retroid, Odin and friends (4.0)"),
     ("land-shelf-play", "Starting a game on one screen", "The console comes on a plank (4.0)"),
     ("land-home", "Single-screen handhelds", "Retroid, Odin and friends get a one-screen layout"),

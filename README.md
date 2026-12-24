@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  Your games on a 3D shelf · new in 4.1: a room of your own · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
+  Your games on a 3D shelf · new in 4.2: one menu in every game · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -84,6 +84,7 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 ## Highlights
 
 - **Game shelf**: your games in 3D cases on a shelf, by daylight or lamplight. The case opens when you play.
+- **One menu in every game**: pause any emulator, switch game, or quit straight back to the shelf.
 - **Blades Home**: four tabs of tall slanted cards on the bottom screen, and a big hero card with your box art and "power bars" on the top. Prefer something else? Pick one of five **console styles**, the **Cover Flow**, **Ribbon** or **Grid** layout, or the rounded **Classic** look.
 - **Real dual-screen play** on the RG DS, AYN Thor, AYANEO Pocket DS and Retroid Dual. GBA, SNES, PSP and other single-screen games open on one screen, with a **Now Playing** touch panel on the other: timer, volume, notes, ratings and emulator controls. **Swap the screens mid-game** from the panel. DS and 3DS games get both screens. In the menus, **L3 / R3** swaps the screens.
 - **Theme Studio**: design every colour, pattern, live wallpaper, font, corner and panel. You can also make a theme from any photo, and share themes as codes.
@@ -100,7 +101,23 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
 
-## New in 4.1: My shelf
+## New in 4.2: one menu in every game
+
+The same menu opens in every game, whichever emulator runs it, and the game pauses behind it: **Resume, Back to Ryzer, Switch game, volume, brightness, notes and Quit**. Depending on your device and emulator there is also a screenshot, swap screens and the emulator's own menu. RetroArch gets save states, fast forward and restart (turn on *Settings → Network → Network Commands* in RetroArch).
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/shelf-menu.png" alt="The menu after Home"><br><sub><b>After Home, over the shelf</b></sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/land-menu.png" alt="The menu over a game"><br><sub><b>Over a game</b></sub></td>
+  </tr>
+</table>
+
+Open it with **Home** (when Ryzer is your home app), **SELECT + START** held for a moment, or **Menu** on the Now Playing panel. Set it up in *Settings → Ryzer menu in games*.
+
+> The button pair uses an Android accessibility service, "Ryzer menu button", which is off until you switch it on. It only looks for those two buttons, passes every button on to the game, and can't read your screen.
+> From Android 14 on, no app can close another one: Quit takes you back to the shelf, but most emulators stay in recent apps until you swipe them away.
+
+## My shelf (4.1)
 
 Make the shelf your own, and watch the room change while you choose: six ready-made rooms, eleven woods and paints, twelve walls, daylight or lamps. Each system's games can stand in order of name, last played, most played, rating or cover colour.
 

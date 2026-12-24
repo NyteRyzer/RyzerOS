@@ -2,6 +2,21 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 4.2.0: One menu in every game
+
+The same Ryzer menu now opens in every game, whichever emulator runs it. The game pauses behind it.
+
+#### New
+- **The Ryzer menu**: Resume, Back to Ryzer, Switch game, volume, brightness, your notes, and Quit, which takes you straight back to the shelf. Where the emulator and device allow it: a screenshot, swap screens, and the emulator's own menu. What can't work in a game isn't shown.
+- **Three ways to open it**: press **Home** if Ryzer is your home app (Home again goes to the shelf), hold **SELECT + START** in any game, or tap **Menu** on the Now Playing panel, where the Ryzer button used to be.
+- **Setup page** (*Settings → Ryzer menu in games*): switch on the button pair, pick other buttons and set how long to hold them. The pair needs Android's accessibility switch "Ryzer menu button". It only looks for those two buttons, passes every button on to the game, and can't read your screen.
+- **RetroArch**: save state, load state, fast forward, restart and a clean quit from the menu, once *Settings → Network → Network Commands* is on in RetroArch.
+
+#### Better
+- Going back to a paused game no longer shows the shelf for a moment before the emulator appears.
+- If Android cleared Ryzer from memory while you played, Home brings you to the menu without the boot animation.
+- After Quit, Ryzer tells you if the emulator is still in recent apps. From Android 14 on, no app can close another; swipe it away there.
+
 ## 4.1.0: My shelf
 
 Make the 3D shelf your own, and a round of fixes.
