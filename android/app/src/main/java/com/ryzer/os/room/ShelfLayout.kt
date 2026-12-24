@@ -30,16 +30,19 @@ class ShelfLayout(private val shelves: List<Shelf>) {
      * Where a case is while [selected] is pulled out, [open] 0..1 of the way: it turns its cover to you
      * and comes forward, and its neighbours make room.
      */
-    fun place(shelf: Int, index: Int, selected: Int = -1, open: Float = 1f): Placed {
+    fun place(shelf: Int, index: Int, selected: Int = -1, open: Float = 1f) = place(shelf, index, mapOf(selected to open))
+
+    /** The same with several cases on their way out or back: [pulled] says how far each one is. */
+    fun place(shelf: Int, index: Int, pulled: Map<Int, Float>): Placed {
         val s = shelves[shelf]; val c = s.cases[index]
         val turned = if (s.faceOut) 0f else QUARTER
-        val mine = index == selected
+        val mine = index in pulled; val open = pulled[index] ?: 0f
         val yaw = if (mine) turned * (1 - open) + (if (s.faceOut) TURN * open else 0f) else turned
         var x = middles[shelf][index]
-        if (selected in s.cases.indices && !mine) {
-            val sel = s.cases[selected]; val a = turned * (1 - open)
-            val room = ((sel.w * cos(a) + sel.d * sin(a)) / 100 - side(s, selected)) / 2 + PULLED_GAP * open
-            x += if (index < selected) -room else room
+        for ((other, far) in pulled) if (other in s.cases.indices && other != index) {
+            val sel = s.cases[other]; val a = turned * (1 - far)
+            val room = ((sel.w * cos(a) + sel.d * sin(a)) / 100 - side(s, other)) / 2 + PULLED_GAP * far
+            x += if (index < other) -room else room
         }
         val deep = (c.w * sin(yaw) + c.d * cos(yaw)) / 200
         val z = if (s.faceOut) FACE_Z else FRONT_Z - deep

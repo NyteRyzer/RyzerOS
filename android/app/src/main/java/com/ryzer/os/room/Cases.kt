@@ -61,16 +61,20 @@ object Cases {
     fun known(id: String) = id in table
     fun of(system: String): CaseSpec = table[system] ?: plain
 
+    /** Width over height of the part that is printed: a CD case's hinge strip is not. */
+    private fun printed(spec: CaseSpec) = if (spec.kind == CaseKind.JEWEL) (spec.w - 15.5f) / (spec.h - 5) else spec.w / spec.h
+
     /** How far the cover's shape is from the case's: 0 = the same. */
-    private fun off(spec: CaseSpec, coverW: Int, coverH: Int) = (coverW.toFloat() / coverH) / (spec.w / spec.h) - 1
+    private fun off(spec: CaseSpec, coverW: Int, coverH: Int) = (coverW.toFloat() / coverH) / printed(spec) - 1
 
     /** A cardboard box takes the shape of its cover (a Japanese SNES box stands, a US one lies). Plastic never changes. */
     fun fitted(spec: CaseSpec, coverW: Int, coverH: Int): CaseSpec {
         if (spec.kind != CaseKind.CARDBOARD || coverW <= 0 || coverH <= 0 || abs(off(spec, coverW, coverH)) <= TOLERANCE) return spec
         val ratio = (coverW.toFloat() / coverH).coerceIn(0.5f, 2f)
         val long = max(spec.w, spec.h)
-        return if (ratio >= 1f) CaseSpec(spec.kind, long, long / ratio, spec.d, spec.plastic, spec.media)
-        else CaseSpec(spec.kind, long * ratio, long, spec.d, spec.plastic, spec.media)
+        fun step(v: Float) = Math.round(v / 3) * 3f   // to 3 mm: a big library then shares a few shapes
+        return if (ratio >= 1f) CaseSpec(spec.kind, long, step(long / ratio), spec.d, spec.plastic, spec.media)
+        else CaseSpec(spec.kind, step(long * ratio), long, spec.d, spec.plastic, spec.media)
     }
 
     fun crop(spec: CaseSpec, coverW: Int, coverH: Int): Crop {

@@ -31,6 +31,7 @@ class DemoActivity : Activity(), RoomSource {
     private var night = 0f
     private var time = 0f
     private var shown = ""
+    private var aspect = 4 / 3f   // of the picture with the shelves
     @Volatile private var again = true
     @Volatile private var finished = false
     @Volatile private var hasSecond = false
@@ -133,9 +134,8 @@ class DemoActivity : Activity(), RoomSource {
         val dt = (dtMs / 1000).coerceAtMost(.1f)
         time += dt
         night = (night + if (s.night) dt / 1.2f else -dt / 1.2f).coerceIn(0f, 1f)
-        if (s.shelf != shelf.shelf || s.index != shelf.index) { shelf.select(s.shelf, s.index); shelf.open = 0f }
-        shelf.open += (1 - shelf.open) * (1 - kotlin.math.exp(-12 * dt))
-        shelf.camera.aim(shelf.aimX(), shelf.aimY()); shelf.camera.step(dt)
+        if (s.shelf != shelf.shelf || s.index != shelf.index) shelf.select(s.shelf, s.index)
+        shelf.step(dt); shelf.aim(aspect); shelf.camera.step(dt)
         val text = "Speed test: ${s.tier.label}, ${s.secondsLeft} s left"
         if (text != shown) { shown = text; runOnUiThread { line.text = text } }
         return true
@@ -146,7 +146,7 @@ class DemoActivity : Activity(), RoomSource {
     override fun views(surface: Int, w: Int, h: Int): List<RoomView> {
         "$w x $h".let { if (sizes.put(surface, it) != it) android.util.Log.i("RyzerDemo", "SIZE screen $surface: $it") }
         fun close(x: Int, y: Int, w: Int, h: Int) = RoomView(heroScene(shelf.chosen!!, .5f + .35f * sin(time * .8f), w.toFloat() / h, night, time), x, y, w, h)
-        fun row(x: Int, y: Int, w: Int, h: Int) = RoomView(shelf.build(w.toFloat() / h, night, time), x, y, w, h)
+        fun row(x: Int, y: Int, w: Int, h: Int): RoomView { aspect = w.toFloat() / h; return RoomView(shelf.build(aspect, night, time), x, y, w, h) }
         return when {
             surface == 1 -> listOf(close(0, 0, w, h))
             !hasSecond && h > w * 1.2f -> listOf(close(0, 0, w, h / 2), row(0, h / 2, w, h - h / 2))   // one tall screen stands in for two

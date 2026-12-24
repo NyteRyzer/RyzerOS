@@ -53,4 +53,11 @@ class CasesTest {
         assertEquals(178f, Cases.fitted(Cases.of("snes"), 0, 0).w)
         assertFalse(Cases.crop(Cases.of("ps2"), 0, 10).border)
     }
+
+    @Test fun a_square_cd_cover_fills_a_jewel_case() = Cases.crop(Cases.of("psx"), 500, 500).let { assertFalse(it.border); assertTrue(it.u1 - it.u0 > .92f && it.v1 - it.v0 > .92f) }
+
+    @Test fun odd_covers_share_a_few_shapes() {
+        val shapes = (300..900 step 7).map { Cases.fitted(Cases.of("snes"), it, 500) }.map { it.w to it.h }.toSet()
+        assertTrue("${shapes.size}", shapes.size <= 50)
+    }
 }

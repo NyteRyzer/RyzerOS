@@ -1,10 +1,12 @@
 package com.ryzer.os.room
 
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.tan
 
-/** One game on a shelf. */
-class Item(val spec: CaseSpec, val name: String)
+/** One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known. */
+class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null)
 class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean)
 
 /**
@@ -24,6 +26,7 @@ class Scene(val solids: List<Solid>, val view: Mat4, val projection: Mat4, val e
 
 const val WALL_HALF = 24f
 private const val FOV = .5236f     // 30 degrees
+private const val NEAREST = 1.1f       // how far forward a pulled case's front comes
 private const val WALL_REPEAT = .22f
 private const val WOOD_REPEAT = .17f
 
@@ -61,15 +64,15 @@ private fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> {
 /** A case. [art]: the front picture is worth loading (it can be seen); otherwise its base colour stands in. */
 private fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>) {
     val s = item.spec; val id = "case:${s.kind}:${s.w}:${s.h}:${s.d}"
-    val base = PALETTES[posterStyle(item.name).palette][0] or (0xFF shl 24)
+    val base = item.color ?: (PALETTES[posterStyle(item.name).palette][0] or (0xFF shl 24))
     val card = s.kind == CaseKind.CARDBOARD
     for (part in Surface.entries) {
         if (part == Surface.GLASS && s.kind != CaseKind.JEWEL) continue
         val printed = Paint(color = base, rough = if (card) .55f else .34f, coat = if (card) .1f else .55f)
         val paint = when (part) {
             Surface.BODY -> Paint(color = if (card) base else s.plastic, rough = if (card) .6f else .36f, coat = if (card) 0f else .2f)
-            Surface.FRONT -> if (art) Paint("front:${item.name}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE) .55f else 0f) else printed
-            Surface.SPINE -> Paint("spine:${item.name}", color = base, rough = printed.rough, coat = printed.coat)
+            Surface.FRONT -> if (art) Paint("front:${item.id}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE) .55f else 0f) else printed
+            Surface.SPINE -> Paint("spine:${item.id}", color = base, rough = printed.rough, coat = printed.coat)
             Surface.BACK -> printed
             Surface.GLASS -> Paint(coat = 1f, rough = .05f)
         }
@@ -87,34 +90,114 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     val camera = ShelfCamera()
     var shelf = 0; private set
     var index = 0; private set
-    var open = 1f
+    /** The chosen place on every shelf. */
+    private val places = IntArray(shelves.size)
+    /** How far shelves have slid sideways: the others keep their chosen case right above or below the camera. */
+    private val slid = FloatArray(shelves.size)
+    /** Cases that are out, or on their way back: shelf and index to 0..1. */
+    private val pulled = HashMap<Pair<Int, Int>, Float>()
 
-    fun select(shelf: Int, index: Int) { this.shelf = shelf; this.index = index }
+    fun select(shelf: Int, index: Int) {
+        this.shelf = shelf; this.index = index; places[shelf] = index
+        pulled.getOrPut(shelf to index) { 0f }
+    }
+
+    /** Moves cases out and back. Returns whether any still moves. */
+    fun step(dt: Float): Boolean {
+        val k = 1 - exp(-12 * dt); var moving = false
+        for ((at, v) in pulled.toMap()) {
+            val to = if (at.first == shelf && at.second == index) 1f else 0f
+            val n = v + (to - v) * k
+            if (abs(to - n) < .002f) { if (to == 0f) pulled.remove(at) else pulled[at] = 1f } else pulled[at] = n
+            if (v != to) moving = true
+        }
+        return moving
+    }
+
+    private fun out(shelf: Int) = pulled.entries.filter { it.key.first == shelf }.associate { it.key.second to it.value }
     val chosen: Item? get() = shelves[shelf].items.getOrNull(index)
-    fun aimX() = if (chosen == null) 0f else layout.place(shelf, index).x
-    fun aimY() = layout.boardY(shelf) + .12f
+
+    private var top = 0f
+    private var bottom = 0f
+    /** The parts of the picture under bars, 0..1 of its height: cases stay clear of them. */
+    fun insets(top: Float, bottom: Float) { this.top = top; this.bottom = bottom }
+
+    private var framedFor = emptyList<Any>()
+    private var height = 0f
+    private var distance = ShelfCamera.DISTANCE
+
+    /** Shows everything where it will end up. */
+    fun settle() { step(99f); step(99f); camera.settle() }
+
+    /** Points the camera at the chosen case, as close as the biggest case on its shelf allows. */
+    fun aim(aspect: Float) {
+        listOf(shelf, aspect, top, bottom).let { if (it != framedFor) { framedFor = it; frame(aspect) } }
+        camera.aim(slid[shelf] + if (chosen == null) 0f else layout.place(shelf, index).x, height, distance)
+    }
+
+    private fun frame(aspect: Float) {
+        val s = shelves[shelf].items; val board = layout.boardY(shelf)
+        val tall = (s.maxOfOrNull { it.spec.h } ?: 0f) / 100; val wide = (s.maxOfOrNull { it.spec.w } ?: 0f) / 100
+        // The board's front edge sits a little below the middle of what is left of the picture
+        val line = top + (1 - top - bottom) * .6f
+        fun heightFor(dist: Float): Float {   // the camera height that puts the board there
+            var lo = board - 6; var hi = board + 6
+            repeat(24) { val y = (lo + hi) / 2; if (across(y, dist, board - ShelfLayout.BOARD, ShelfLayout.EDGE_Z) > line) hi = y else lo = y }
+            return (lo + hi) / 2
+        }
+        fun fits(dist: Float) = across(heightFor(dist), dist, board + tall, NEAREST) >= top && wide * 1.1f <= 2 * tan(FOV / 2) * (dist - NEAREST) * aspect
+        var dist = ShelfCamera.DISTANCE
+        while (dist < 30f && !fits(dist)) dist += .1f
+        height = heightFor(dist); distance = dist
+    }
+
+    /** How far down the picture (0 top, 1 bottom) a point in front of the camera shows. */
+    private fun across(camY: Float, dist: Float, y: Float, z: Float): Float {
+        val p = (Mat4.perspective(FOV, 1f, 1f, 60f) * Mat4.lookAt(floatArrayOf(0f, camY + ShelfCamera.LIFT, dist), floatArrayOf(0f, camY, 0f))).point(0f, y, z)
+        return (1 - p[1]) / 2
+    }
+
+    /** Where a case is in the picture, 0..1 from the top left. */
+    class Rect(val shelf: Int, val index: Int, val left: Float, val top: Float, val right: Float, val bottom: Float, val near: Float)
+    /** Every case of the last picture, the nearest first. Read by the touch screen's thread too. */
+    @Volatile var rects = emptyList<Rect>(); private set
+    fun pick(x: Float, y: Float): Pair<Int, Int>? = rects.firstOrNull { x >= it.left && x <= it.right && y >= it.top && y <= it.bottom }?.let { it.shelf to it.index }
+    internal fun chosenRect() = rects.firstOrNull { it.shelf == shelf && it.index == index }
+
+    private fun rect(vp: Mat4, p: Placed, s: CaseSpec): Rect {
+        val at = vp * Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw)
+        var l = 9f; var t = 9f; var r = -9f; var b = -9f
+        for (i in 0..7) at.point(s.w / 200 * if (i and 1 == 0) -1 else 1, if (i and 2 == 0) 0f else s.h / 100, s.d / 200 * if (i and 4 == 0) -1 else 1).let { q ->
+            val u = (q[0] + 1) / 2; val v = (1 - q[1]) / 2
+            l = minOf(l, u); r = maxOf(r, u); t = minOf(t, v); b = maxOf(b, v)
+        }
+        return Rect(p.shelf, p.index, l, t, r, b, p.z)
+    }
 
     fun build(aspect: Float, night: Float, time: Float): Scene {
         val x = camera.x; val y = camera.y
         val out = ArrayList<Solid>()
-        // A narrow picture steps back so the chosen case still fits
-        val back = if (aspect < 1f) 1 / aspect else 1f
-        val dist = ShelfCamera.DISTANCE * back
+        val dist = camera.distance
+        val eye = floatArrayOf(x, y + ShelfCamera.LIFT, dist)
+        val view = Mat4.lookAt(eye, floatArrayOf(x, y, 0f)); val projection = Mat4.perspective(FOV, aspect, 1f, 60f); val vp = projection * view
+        val seen = ArrayList<Rect>()
         val halfH = tan(FOV / 2) * (dist - ShelfLayout.WALL_Z); val halfW = halfH * aspect + .3f
         out.add(wall(x, y, ShelfLayout.WALL_Z))
         for (i in shelves.indices) {
             val top = layout.boardY(i)
             if (top > y + halfH + .6f || top < y - halfH - 3f) continue
             out.addAll(board(x, top, ShelfLayout.EDGE_Z, i))
-            for (k in layout.visible(i, x, halfW)) {
-                val item = shelves[i].items[k]; val mine = i == shelf && k == index
-                val p = layout.place(i, k, if (i == shelf) index else -1, open)
-                case(item, Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw), shelves[i].faceOut || mine, out)
-                out.add(contact(item.spec, p, top))
+            if (i != shelf) slid[i] = x - if (shelves[i].items.isEmpty()) 0f else layout.place(i, places[i]).x
+            val pulledHere = out(i)
+            for (k in layout.visible(i, x - slid[i], halfW)) {
+                val item = shelves[i].items[k]
+                val p = layout.place(i, k, pulledHere).let { Placed(i, k, it.x + slid[i], it.y, it.z, it.yaw) }
+                case(item, Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw), shelves[i].faceOut || k in pulledHere, out)
+                out.add(contact(item.spec, p, top)); seen.add(rect(vp, p, item.spec))
             }
         }
-        val eye = floatArrayOf(x, y + ShelfCamera.LIFT, dist)
-        return Scene(out, Mat4.lookAt(eye, floatArrayOf(x, y, 0f)), Mat4.perspective(FOV, aspect, 1f, 60f), eye, floatArrayOf(x, y, 0f), night, time)
+        rects = seen.sortedByDescending { it.near }
+        return Scene(out, view, projection, eye, floatArrayOf(x, y, 0f), night, time)
     }
 }
 

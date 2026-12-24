@@ -6,15 +6,15 @@ import org.junit.Test
 class SceneTest {
     private val items = List(60) { Item(Cases.of(listOf("ps2", "snes", "psx", "gba")[it % 4]), "Game $it") }
     private val shelves = listOf(ShelfItems("Recent", items.take(12), true), ShelfItems("All", items.drop(12), false))
-    private fun scene(sel: Int, open: Float = 1f, aspect: Float = 4 / 3f) =
-        ShelfScene(shelves).apply { select(1, sel); camera.jump(aimX(), aimY()); this.open = open }.build(aspect, 0f, 0f)
+    private fun scene(sel: Int, aspect: Float = 4 / 3f) =
+        ShelfScene(shelves).apply { select(1, sel); aim(aspect); settle() }.build(aspect, 0f, 0f)
 
     private fun Scene.cases() = solids.filter { it.meshKey.endsWith("BODY") && it.meshKey.startsWith("case") }
 
     @Test fun draws_only_what_the_camera_can_see() {
         val many = List(2000) { Item(Cases.of(listOf("ps2", "snes", "psx", "gba")[it % 4]), "Game $it") }
         val sc = ShelfScene(listOf(ShelfItems("Recent", many, true), ShelfItems("All", many, false)))
-        sc.select(1, 1000); sc.camera.jump(sc.aimX(), sc.aimY())
+        sc.select(1, 1000); sc.aim(4 / 3f); sc.settle()
         val n = sc.build(4 / 3f, 0f, 0f).cases().size
         assertTrue("$n", n in 20..75)
     }
@@ -41,5 +41,62 @@ class SceneTest {
     @Test fun an_empty_shelf_can_be_drawn() {
         val s = ShelfScene(listOf(ShelfItems("Empty", emptyList(), true))); s.select(0, 0)
         assertTrue(s.build(1.3f, 0f, 0f).solids.isNotEmpty())
+    }
+
+    private fun settled(items: List<Item>, top: Float, bottom: Float, aspect: Float, index: Int = 0) =
+        ShelfScene(listOf(ShelfItems("All", items, false), ShelfItems("Next", items, true))).apply {
+            insets(top, bottom); select(0, index); aim(aspect); settle(); build(aspect, 0f, 0f)
+        }
+
+    @Test fun every_case_stands_between_the_bars() {
+        // tabs and name: 78 of 480 high; hints: 38 of 480. One screen: the strip makes it 140.
+        for (top in listOf(78f, 140f)) for (id in com.ryzer.os.demo.DemoLibrary.systems.distinct()) for (aspect in listOf(1.333f, 1.148f, 1.778f, .8f)) {
+            val r = settled(listOf(Item(Cases.of(id), "Game")), top / 480, 38f / 480, aspect).chosenRect()!!
+            assertTrue("$id $top $aspect top ${r.top}", r.top >= top / 480 - .005f)
+            assertTrue("$id $top $aspect bottom ${r.bottom}", r.bottom <= 1 - 38f / 480)
+            assertTrue("$id $top $aspect sides", r.left >= 0 && r.right <= 1)
+        }
+    }
+
+    @Test fun the_next_shelf_can_be_seen_below() {
+        val s = settled(com.ryzer.os.demo.DemoLibrary.shelves[1].items, .16f, .08f, 1.333f, 7)
+        assertTrue(s.rects.any { it.shelf == 1 && it.top < .8f })
+    }
+
+    @Test fun touching_a_case_picks_it() {
+        val s = settled(com.ryzer.os.demo.DemoLibrary.shelves[1].items, .16f, .08f, 1.333f, 7)
+        assertEquals(0 to 7, s.chosenRect()!!.let { s.pick((it.left + it.right) / 2, (it.top + it.bottom) / 2) })
+        for (r in s.rects.filter { it.shelf == 0 && it.index != 7 && it.left > 0 && it.right < 1 }) {
+            val hit = s.pick((r.left + r.right) / 2, (r.top + r.bottom) / 2)
+            assertTrue("${r.index} gave $hit", hit != null && hit.first == 0 && kotlin.math.abs(hit.second - r.index) <= 1)
+        }
+        assertNull(s.pick(.01f, .2f))
+    }
+
+    @Test fun two_games_with_the_same_name_keep_their_own_pictures() {
+        val two = listOf(Item(Cases.of("gb"), "Tetris", "a"), Item(Cases.of("nes"), "Tetris", "b", 0xFF102030.toInt()))
+        val s = ShelfScene(listOf(ShelfItems("All", two, true))).apply { aim(1.3f); settle() }.build(1.3f, 0f, 0f)
+        assertEquals(setOf("front:a", "front:b"), s.solids.mapNotNull { it.paint.tex }.filter { it.startsWith("front") }.toSet())
+        assertTrue(s.solids.any { it.meshKey.startsWith("case") && it.paint.color == 0xFF102030.toInt() })
+    }
+
+    @Test fun other_shelves_wait_right_above_and_below() {
+        val long = List(300) { Item(Cases.of("gba"), "L$it") }; val short = List(9) { Item(Cases.of("nes"), "S$it") }
+        val s = ShelfScene(listOf(ShelfItems("Long", long, false), ShelfItems("Short", short, false))); s.insets(.16f, .08f)
+        s.select(0, 280); s.aim(1.333f); s.settle(); s.build(1.333f, 0f, 0f)
+        assertTrue("the short shelf can be seen", s.rects.count { it.shelf == 1 } == 9)
+        val x = s.camera.x; s.select(1, 0); s.aim(1.333f); s.settle(); s.build(1.333f, 0f, 0f)
+        assertEquals("straight down", x, s.camera.x, .01f)
+        s.select(0, 280); s.aim(1.333f); s.settle(); s.build(1.333f, 0f, 0f)
+        assertNotNull(s.rects.firstOrNull { it.shelf == 0 && it.index == 280 })
+    }
+
+    @Test fun the_old_game_goes_back_while_the_new_one_comes_out() {
+        val s = ShelfScene(shelves); s.select(1, 5); s.aim(1.3f); s.settle(); s.step(9f); s.select(1, 6)
+        s.build(1.3f, 0f, 0f); val before = s.rects.first { it.shelf == 1 && it.index == 5 }.let { it.right - it.left }
+        s.step(.05f); s.build(1.3f, 0f, 0f); val during = s.rects.first { it.shelf == 1 && it.index == 5 }.let { it.right - it.left }
+        s.step(9f); s.build(1.3f, 0f, 0f); val after = s.rects.first { it.shelf == 1 && it.index == 5 }.let { it.right - it.left }
+        assertTrue("$before $during $after", before > during && during > after)
+        assertFalse(s.step(.1f))
     }
 }
