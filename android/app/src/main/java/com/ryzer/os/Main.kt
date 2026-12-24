@@ -251,6 +251,7 @@ class Ryzer(val ctx: MainActivity) {
 
     /** What to do when Ryzer is in front again, set by the menu over a game. */
     var onReturn: ((Ryzer) -> Unit)? = null
+    var menuAfterScan = false
 
     /** The paused game is over. [asked]: its emulator took the request to close itself. */
     fun endSuspended(run: Running, asked: Boolean) {
@@ -1032,7 +1033,10 @@ class MainActivity : Activity() {
         if (intent.action == Updater.ACTION_STATUS) { app?.let { Updater.onStatus(it, intent) }; return }
         if (intent.hasCategory(Intent.CATEGORY_HOME)) app?.let { a ->
             if (a.current is GameMenuScreen) a.pop()        // Home in the menu: the shelf
-            else if (a.cfg.homeMenu && a.state.pendingKey != null) a.onReturn = { GameMenu.show(it) }
+            else if (a.cfg.homeMenu && a.state.pendingKey != null) {
+                // Just restarted: the game is only known once the library is read
+                if (a.scanning && a.allGames().isEmpty()) a.menuAfterScan = true else a.onReturn = { GameMenu.show(it) }
+            }
         }
         openShowcase(intent)
     }
@@ -1063,6 +1067,7 @@ class MainActivity : Activity() {
         // Home in a game, but Ryzer had been cleared from memory (or this is Android's own copy of it as the home app)
         val fromGame = intent?.hasCategory(Intent.CATEGORY_HOME) == true && a.cfg.homeMenu && a.state.pendingKey != null &&
             MenuRules.stillThere(a.state.pendingStart, System.currentTimeMillis() - SystemClock.elapsedRealtime())
+        a.menuAfterScan = fromGame
         a.stack.add(if (a.cfg.boot && !fromGame) BootScreen(a, homeScreen) else homeScreen)
         if (!hasStorageAccess(this)) a.push(PermissionScreen(a))
         else if (SetupRules.needsWizard(configExisted = true, setupDone = a.cfg.setupDone)) a.push(SetupWizard(a))
@@ -1087,7 +1092,11 @@ class MainActivity : Activity() {
         val offer = a.cfg.resumePrompt && a.stack.size == 1
         val bootGame = a.cfg.bootLastGame && a.stack.size == 1 && !a.cfg.kidMode
         a.rescan {
-            if (fromGame) { if (a.stack.size == 1) GameMenu.show(a); return@rescan }
+            if (a.menuAfterScan) {
+                a.menuAfterScan = false
+                if (a.stack.size == 1) { a.stack[0] = homeScreen; GameMenu.show(a) }      // the boot animation can go
+                return@rescan
+            }
             // "Start with my last game": straight into it, Home stays underneath for when you come back
             val last = if (bootGame) a.state.recent.firstNotNullOfOrNull { Library.find(a.systems, it) } else null
             if (last != null) a.launch(last) else if (offer) a.offerResume()
