@@ -62,6 +62,8 @@ object Showcase {
                 "style" -> app.push(StylePicker(app).apply { sel = arg.toIntOrNull() ?: 0 })
                 "paused" -> app.allGames().firstOrNull()?.let {   // as if you had left this game a moment ago
                     app.state.suspendedKey = it.key; app.state.suspendedAt = System.currentTimeMillis(); app.applyHomeLayout() }
+                "menu" -> GameMenu.show(app)            // after "paused": as if you had pressed Home in that game
+                "menusetup" -> app.push(MenuSetup(app))
                 "doodlepad" -> { sampleDoodle(app); app.push(DoodleScreen(app)) }
                 "doodled" -> sampleDoodle(app)
                 "widgets" -> { app.cfg.topScreen = "widgets"; Widgets.randomPick = app.allGames().firstOrNull() }

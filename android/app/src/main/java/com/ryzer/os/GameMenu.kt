@@ -201,7 +201,7 @@ class GameMenuPanel(private val app: Ryzer, val run: Running, private val host: 
         val beside = w / h >= BESIDE
         val pw = if (beside) min(w * .46f, 430f) else w
         edge = pw
-        G.rect(c, RectF(0f, 0f, w, h), withAlpha(BLACK, .58f * ease))
+        G.rect(c, RectF(0f, 0f, w, h), withAlpha(BLACK, (if (run.inFront) .58f else .76f) * ease))
         c.save(); c.translate(-(1f - ease) * pw * .35f, 0f)
         G.rect(c, RectF(0f, 0f, pw, h), withAlpha(PAPER, .95f * ease))
         if (ease > .4f) {

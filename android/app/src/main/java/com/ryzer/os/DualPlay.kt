@@ -431,7 +431,7 @@ class NowPlayingView(private val act: NowPlayingActivity, private val app: Ryzer
             app.cfg.save(); lastBreak = elapsed() / max(1L, app.cfg.breakMinutes * 60L)
         }
         button(c, th, cell(4, row2), "Screen off") { dimmed = true; act.setBrightness(0.01f) }
-        button(c, th, cell(5, row2), "Menu") { GameMenu.open(app, act) }
+        button(c, th, cell(5, row2), "Menu") { if (!GameMenu.open(app, act)) act.backToRyzer() }
     }
 
     private fun swap() {
