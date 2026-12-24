@@ -83,7 +83,7 @@ object MenuRules {
     fun quitMessage(title: String, emulator: String, asked: Boolean, sdk: Int) = when {
         asked -> "Closed $title"
         sdk < 34 -> "Closed $title. If it still shows in Android's recent apps, swipe it away there."
-        else -> "$title is over. $emulator itself stays in Android's recent apps; swipe it away there to free its memory."
+        else -> "Game closed. $emulator stays in recent apps until you swipe it away."
     }
 }
 

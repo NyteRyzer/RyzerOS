@@ -1,6 +1,6 @@
 # The Ryzer menu: one menu in every game
 
-Status: draft, waiting for approval. Not built.
+Status: approved and built; checked on an Android 14 emulator with a stand-in game, not yet on a real handheld.
 
 ## What was asked for
 
@@ -43,13 +43,13 @@ A setup page explains the switch, opens the right Android page and shows when it
 
 - `GameMenuActivity`: a see-through screen in its own task. Opening it takes the emulator out of the foreground, which is what makes emulators pause themselves.
 - `MenuButtonService` (accessibility service): the button combination and Android's Back and Screenshot actions. Its decision logic (`ComboWatch`) is free of Android and unit tested: press order, hold time, let-go, combinations started and abandoned.
-- `EmulatorControl`: what an emulator supports (state, fast forward, own menu). RetroArch: UDP to this device, port 55355, checked with `VERSION` before the items are offered.
+- `MenuRules` and `RetroLink`: what an emulator supports (state, fast forward, own menu). RetroArch: UDP to this device, port 55355, checked with `VERSION` before the items are offered.
 - The existing Paused game logic (`suspendedGame`, `resumeSuspended`, `quitSuspended`) stays the one place that knows which game is running.
 
 ## Limits, said plainly
 
 - Android doesn't let one app fully control another. Save states from this menu work only where the emulator offers a way in. RetroArch does; others open their own menu through "Emulator options".
-- Android lets Ryzer close an emulator only once it is in the background, and an emulator can keep itself alive. If that happens, Ryzer says so.
+- Closing: up to Android 13, Ryzer can close an emulator once it is in the background. From Android 14 on no app can close another. RetroArch closes itself when asked (Network Commands on); any other emulator stays in Android's recent apps until it is swiped away or Android needs the memory. The game is over for Ryzer either way, the next one starts fresh, and Ryzer says which it was.
 - An emulator's own start logo can't be removed, only covered.
 - An emulator that doesn't pause in the background keeps running behind the menu. Which ones do has to be tested on real devices.
 

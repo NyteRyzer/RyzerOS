@@ -92,7 +92,7 @@ class MenuRulesTest {
     @Test fun `quit says what really happened`() {
         assertEquals("Closed Mario", MenuRules.quitMessage("Mario", "RetroArch", asked = true, sdk = 34))
         assertEquals("Closed Mario. If it still shows in Android's recent apps, swipe it away there.", MenuRules.quitMessage("Mario", "PPSSPP", asked = false, sdk = 33))
-        assertEquals("Mario is over. PPSSPP itself stays in Android's recent apps; swipe it away there to free its memory.", MenuRules.quitMessage("Mario", "PPSSPP", asked = false, sdk = 34))
+        assertEquals("Game closed. PPSSPP stays in recent apps until you swipe it away.", MenuRules.quitMessage("Mario", "PPSSPP", asked = false, sdk = 34))
     }
 }
 
