@@ -67,7 +67,11 @@ object Showcase {
                 "widgets" -> { app.cfg.topScreen = "widgets"; Widgets.randomPick = app.allGames().firstOrNull() }
                 "thor" -> thorShots(app, arg.ifEmpty { "screen" })
                 "search" -> app.push(universalSearch(app, arg))
-                "tab" -> (app.stack.firstOrNull() as? BladesHome)?.let { it.rebuild(); it.showTab(arg.toIntOrNull() ?: 0) }
+                "tab" -> when (val home = app.stack.firstOrNull()) {
+                    is BladesHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
+                    is ShelfHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
+                }
+                "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }
         }
     }

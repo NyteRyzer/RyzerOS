@@ -5,7 +5,7 @@ import android.graphics.RectF
 import android.os.SystemClock
 import kotlin.math.min
 
-/** Settings > Look & feel > Console style: six looks, each previewed before you put it on. */
+/** Settings > Look & feel > Console style: the looks, each previewed before you put it on. */
 class StylePicker(app: Ryzer) : Menu(app, "Console style", emptyList()) {
     init { load(); sel = Styles.ALL.indexOfFirst { it.id == Styles.byId(app.cfg.consoleStyle).id } }
 
@@ -98,6 +98,15 @@ object StylePreview {
                 box(x + 3, 50 + k * 22f - 6, 18f, 12f, if (lit) t.c("accent2") else off, 1f); box(x + 26, 50 + k * 22f - 3, w * 0.35f, 6f, if (lit) ink else off, 1f)
                 if (lit) ring(x, 41f, w - 2 * x, 18f, 2f)
             }
+            "shelf" -> {
+                box(0f, 0f, w, 100f, 0xFFE6E1D8.toInt()); box(0f, 0f, w, 9f, 0xFF261E19.toInt()); Skin.parallelogram(c, RectF(6f, 0f, 34f, 9f), on, 3f)
+                val cols = intArrayOf(0xFF1F6B4A.toInt(), 0xFFE0662F.toInt(), 0xFF2E4FA8.toInt(), 0xFF8A2036.toInt(), 0xFFE3C04A.toInt(), 0xFF2B2430.toInt(), 0xFF3C86B4.toInt())
+                for (y in listOf(64f, 118f)) {
+                    box(0f, y, w, 6f, 0xFFD9B87C.toInt()); box(0f, y + 6, w, 2f, 0xFFB08E55.toInt())
+                    for (k in -7..7) if (y > 64f || k !in -1..1) { val hh = 30f + ((k * 7 + 50) % 5) * 3; box(m + k * 8f - 3.6f, y - hh, 7.2f, hh, cols[(k + 7) % cols.size], .6f) }
+                }
+                box(m - 14, 24f, 28f, 41f, 0xFFD8432F.toInt(), 1f); G.circle(c, m, 47f, 8f, 0xFFF2E3C2.toInt())
+            }
             else -> {
                 box(8f, 8f, w * 0.45f, 9f, ink, 1f); box(8f, 21f, w * 0.3f, 5f, on, 1f)
                 for (k in 0..4) { val x = 14 + k * (w - 20) / 5; Skin.parallelogram(c, RectF(x, if (k == 1) 34f else 40f, x + (w - 20) / 5 - 5, 92f), if (k == 1) on else off, 8f) }
@@ -110,4 +119,4 @@ object StylePreview {
 
 /** Names of the Home layouts, in the order the "Home layout" row goes through them. */
 val HOME_LAYOUTS = linkedMapOf("blades" to "Blades", "coverflow" to "Cover Flow", "3ds" to "Twin Lens", "pocketwave" to "Pocket Wave", "snaprow" to "Snap Row",
-    "classicduo" to "Classic Duo", "arcade" to "Arcade Stick", "ribbon" to "Ribbon", "grid" to "Grid")
+    "classicduo" to "Classic Duo", "arcade" to "Arcade Stick", "ribbon" to "Ribbon", "grid" to "Grid", "shelf" to "Game shelf")

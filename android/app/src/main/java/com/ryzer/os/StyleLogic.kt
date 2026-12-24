@@ -12,6 +12,9 @@ data class Look(
 
 data class ConsoleStyle(val id: String, val name: String, val help: String, val look: Look)
 
+/** Lamps or daylight on the 3D shelf; [light] is the setting. The same hours as day / night themes. */
+fun nightNow(light: String, hour: Int): Boolean = when (light) { "day" -> false; "night" -> true; else -> hour !in 7..18 }
+
 object Styles {
     val ALL = listOf(
         ConsoleStyle("blades", "Blades (default)", "Tall slanted cards in tabs, with a big hero on top.", Look("blades", "ryzer-strike", "strike", "classic")),
@@ -20,6 +23,7 @@ object Styles {
         ConsoleStyle("snaprow", "Snap Row", "One big row of square icons that slides, with a clock and calendar on top.", Look("snaprow", "snap-row", "pop", "pip")),
         ConsoleStyle("classicduo", "Classic Duo", "Big crisp buttons made for touch, and a pad for your own doodles.", Look("classicduo", "classic-duo", "type", "chiptune")),
         ConsoleStyle("arcade", "Arcade Stick", "Neon marquee cards, with your high scores on top.", Look("arcade", "arcade-stick", "coin", "arcade")),
+        ConsoleStyle("shelf", "Game shelf", "Your games in their boxes on a 3D shelf, with daylight and lamps.", Look("shelf", "ryzer-strike", "strike", "classic")),
     )
 
     fun byId(id: String): ConsoleStyle = ALL.firstOrNull { it.id == id } ?: ALL[0]

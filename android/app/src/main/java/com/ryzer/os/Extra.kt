@@ -184,7 +184,14 @@ fun settingsMenu(app: Ryzer): Menu {
             change = { d -> cfg.screensaver = cycle(listOf(0, 1, 2, 5, 10, 15), cfg.screensaver, d); cfg.save() }),
     )) }
 
-    val look = { Menu(app, "Look & feel", listOf(
+    val onShelf = if (cfg.homeLayout != "shelf") emptyList() else listOf(
+        Item("Light", "Daylight or lamps on the 3D shelf. Automatic: lamps from 7 in the evening to 7 in the morning.",
+            value = { cfg.shelfLight.let { if (it == "auto") "Automatic" else it.replaceFirstChar { c -> c.uppercase() } } },
+            change = { d -> cfg.shelfLight = cycle(listOf("auto", "day", "night"), cfg.shelfLight, d); cfg.save() }),
+        Item("3D quality", "Automatic starts high and steps down if your device can't keep up. Lower: smoother, with simpler shadows.",
+            value = { if (cfg.quality3d == "auto") "Automatic" + (if (cfg.tier3d.isEmpty()) "" else " (${cfg.tier3d})") else cfg.quality3d.replaceFirstChar { c -> c.uppercase() } },
+            change = { d -> cfg.quality3d = cycle(listOf("auto", "high", "medium", "low"), cfg.quality3d, d); cfg.tier3d = ""; cfg.save(); app.ctx.room.restart() }))
+    val look = { Menu(app, "Look & feel", onShelf + listOf(
         Item("Console style", "A whole look in one go, inspired by classic handhelds: its own Home, theme, boot animation and sounds.",
             value = { Styles.label(cfg.consoleStyle, app.look()) }, select = { app.push(StylePicker(app)) }),
         Item("Interface style", "Blades: the bold, slanted 3.0 look. Classic: the rounded look from Ryzer OS 2.",

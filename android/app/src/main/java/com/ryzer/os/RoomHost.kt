@@ -82,11 +82,12 @@ class RoomHost(private val act: MainActivity) {
     fun pick(x: Float, y: Float) = room?.pick(x, y)
     fun pause(p: Boolean) { thread?.pause(p) }
     /** The quality was changed in Settings: start again with it. */
-    fun restart() { val s = shown; quit(); if (s != null) act.redraw() }
+    fun restart() { val s = shown; stop(); if (s != null) act.redraw() }
+
+    private fun stop() { thread?.quit(); thread = null; room = null; shown = null; drawn.fill(false) }
 
     fun quit() {
-        thread?.quit(); thread = null; room = null; shown = null
-        drawn.fill(false)
+        stop()
         pictures?.quit(); pictures = null
     }
 

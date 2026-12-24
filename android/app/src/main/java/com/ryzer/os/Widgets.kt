@@ -66,7 +66,17 @@ object Widgets {
     /** Settings changed (widget list, picture): show it at once. */
     fun invalidate() { cachedAt = 0L }
 
+    /** On the 3D shelf: plain square cards instead of slanted ones. */
+    private var flat = false
+
+    fun drawFlat(c: Canvas, app: Ryzer, th: Theme, w: Float, h: Float) {
+        if (randomPick == null) randomPick = app.allGames().randomOrNull()
+        flat = true
+        try { draw(c, app, th, w, h) } finally { flat = false }
+    }
+
     private fun card(c: Canvas, th: Theme, r: RectF, label: String) {
+        if (flat) { G.rect(c, r, withAlpha(th.c("panel"), 0.97f), 4f); Skin.text(c, label, r.left + 18, r.top + 8, 15f, th.c("accent")); return }
         Skin.parallelogram(c, r, withAlpha(th.c("panel"), 0.9f * G.panelAlpha), 12f)
         Skin.outlinePara(c, r, th.c("panel_border"), 1f, 12f)
         Skin.text(c, label, r.left + 18, r.top + 8, 15f, th.c("accent"))
@@ -128,7 +138,7 @@ object Widgets {
                 val art = RectF(r.left + 16, r.top + 30, r.left + 16 + (r.height() - 42) * 0.75f, r.bottom - 12)
                 cover(c, g, art)
                 Skin.text(c, app.title(g), art.right + 12, r.top + 34, 22f, th.c("text"), maxW = r.right - art.right - 26)
-                G.text(c, "A: play it", art.right + 12, r.top + 62, 17f, th.c("accent"))
+                G.text(c, if (flat) "Tap to play" else "A: play it", art.right + 12, r.top + 62, 17f, th.c("accent"))
                 app.hit(r) { app.launch(g) }
             }
             "picture" -> {

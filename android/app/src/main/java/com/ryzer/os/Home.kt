@@ -500,7 +500,6 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
         }
     }
 
-    private fun cycleCfg(list: List<String>, cur: String, d: Int) = list[((list.indexOf(cur).coerceAtLeast(0) + d) % list.size + list.size) % list.size]
 
     private fun viewItems(): List<Item> = listOf(
         Item("Sort by", value = { ListView.label(app.cfg.sort) }, change = { d -> app.cfg.sort = cycleCfg(ListView.SORTS, app.cfg.sort, d); app.cfg.save() }),
@@ -530,74 +529,8 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
 
     private fun listOptions() = app.push(Menu(app, title, viewItems()))
 
-    private fun options(g: Game) {
-        val st = app.state
-        val kid = app.cfg.kidMode
-        val items = mutableListOf(
-            Item("Play", select = { app.pop(); app.launch(g) }),
-            Item("Select several", "Tick games with A, then START to favorite, tag, hide, queue or delete them all at once.",
-                select = { app.pop(); bulk = BulkSelection().apply { toggle(g.key) } }),
-            Item("Favorite", value = { if (st.isFavorite(g.key)) "Yes" else "No" }, change = { st.toggleFavorite(g.key); Milestones.check(app) }),
-            Item("Rating", value = { ListView.stars(st.ratings[g.key] ?: 0) }, change = { d ->
-                val r = ((st.ratings[g.key] ?: 0) + d).coerceIn(0, 5)
-                if (r == 0) st.ratings.remove(g.key) else st.ratings[g.key] = r
-                st.save(); Milestones.check(app) }),
-            Item("Status", "Track your backlog: Backlog, Playing, Beaten, Completed.", value = { ListView.label(st.status[g.key] ?: "") }, change = { d ->
-                val s = cycleCfg(ListView.STATUSES, st.status[g.key] ?: "", d)
-                if (s.isEmpty()) st.status.remove(g.key) else st.status[g.key] = s
-                st.save(); Milestones.check(app) }),
-            Item("Add to collection", select = { app.push(addToCollectionMenu(app, g)) }),
-            Item("Pin to Home", "Puts this game on its own Home tile.", value = { if (g.key in st.pins) "Pinned" else "No" }, change = {
-                if (!st.pins.remove(g.key)) st.pins.add(g.key); st.save() }),
-            Item("Notes", "Codes, passwords, where you left off. Shown on the Now Playing screen too.",
-                value = { st.notes[g.key]?.takeIf { it.isNotBlank() }?.let { if (it.length > 18) it.take(18) + "..." else it } ?: "None" },
-                select = { app.push(Keyboard(app, "Notes for ${app.title(g)}", st.notes[g.key] ?: "", 120) { text ->
-                    if (text.isBlank()) st.notes.remove(g.key) else st.notes[g.key] = text
-                    st.save() }) }),
-        )
-        items += gameExtraItems(app, g) { refresh() }
-        items += listOf(
-            Item("Emulator controls", "How to open the emulator's menu, save states and more.", select = {
-                app.push(Message(app, "Controls: ${Launcher.label(app, st.gameEmu[g.key] ?: Launcher.chosen(app, g.system))}",
-                    DualPlay.hotkeys(app, st.gameEmu[g.key] ?: Launcher.chosen(app, g.system)))) }),
-        )
-        if (collection != null) items += Item("Remove from '$collection'", select = {
-            st.collections[collection]?.remove(g.key); st.save(); app.pop(); refresh() })
-        if (!kid) {
-            items += Item("Rename", "Shown everywhere in Ryzer. The file isn't renamed.", value = { app.title(g) }, select = {
-                app.push(Keyboard(app, "Rename game", app.title(g), 40) { name ->
-                    if (name.isEmpty() || name == g.name) st.titles.remove(g.key) else st.titles[g.key] = name
-                    st.save() })
-            })
-            items += Item("Hide game", "Hidden games disappear from lists. Turn on 'Show hidden games' to see them.",
-                value = { if (g.key in st.hidden) "Hidden" else "Shown" }, change = { st.toggleHidden(g.key) })
-            items += Item("Emulator for this game", value = { st.gameEmu[g.key]?.let { Launcher.label(app, it) } ?: "Same as system" },
-                select = { app.push(EmulatorPicker(app, g.system, g)) }, help = "Overrides the ${g.system.short} emulator for just this game.")
-            items += Item("${g.system.short} emulator", value = { Launcher.label(app, Launcher.chosen(app, g.system)) },
-                select = { app.push(EmulatorPicker(app, g.system)) }, help = "Applies to every ${g.system.short} game.")
-            items += Item("Open with another app", select = { app.pop(); st.startPlay(g.key)
-                runCatching { app.ctx.startActivity(Launcher.anyAppIntent(g, null)) } }, help = "Pick any installed app for just this launch.")
-        }
-        items += viewItems()
-        items += Item("Game info", "Details, screenshots and your play history for this game.", select = { app.pop(); app.push(GameInfo(app, g)) })
-        items += Item("View cover", "The box art, full screen.", select = { app.push(CoverViewer(app, g)) })
-        if (g.system.id !in DualPlay.DUAL_SYSTEMS && app.ctx.secondaryDisplays().isNotEmpty()) items += Item("Opens on (dual screen)",
-            "Which screen this game opens on. 'System default' follows the system's setting.",
-            value = { when (st.gameScreen[g.key]) { "main" -> "Main screen"; "second" -> "Second screen"; else -> "System default" } },
-            change = { d -> val opts = listOf("", "main", "second")
-                val next = opts[(opts.indexOf(st.gameScreen[g.key] ?: "") + d + opts.size) % opts.size]
-                if (next.isEmpty()) st.gameScreen.remove(g.key) else st.gameScreen[g.key] = next; st.save() })
-        if (Scraper.supports(g.system)) items += Item("Find artwork online", "Reads the ROM, finds the game in the libretro database and downloads its picture.",
-            select = { app.pop(); Scraper.start(app, listOf(g), auto = false, force = true) })
-        items += Item("Check ROM (CRC32)", "Reads the whole file and shows its checksum, to spot a damaged download.", select = { app.pop(); Sharing.checksum(app, g) })
-        if (!kid) items += Item("Delete ROM file", "Permanently deletes the file from your storage.", select = {
-            app.push(Confirm(app, "Delete ${g.file.name} permanently? This can't be undone.", yes = "Delete") {
-                if (g.file.delete()) { st.forget(g.key); app.notify("Deleted ${app.title(g)}"); app.pop(); app.rescan() }
-                else app.notify("Couldn't delete (file is read-only?)")
-            })
-        })
-        app.push(Menu(app, app.title(g), items))
-    }
+    private fun options(g: Game) = gameOptions(app, g, collection, viewItems(), Item("Select several", "Tick games with A, then START to favorite, tag, hide, queue or delete them all at once.",
+        select = { app.pop(); bulk = BulkSelection().apply { toggle(g.key) } })) { refresh() }
 
     private val sysBackground by lazy {
         system?.let { s -> listOf("jpg", "png", "webp").map { java.io.File(app.home, "backgrounds/${s.id}.$it") }.firstOrNull { it.isFile } }?.let { G.image(it) }
@@ -824,3 +757,77 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
     override fun hints() = if (bulk != null) listOf("B" to "Done", "START" to "Actions", "X" to "All", "A" to "Tick")
         else listOf("START" to "Options", "SELECT" to "View", "X" to "Fav", "A" to "Play")
 }
+
+/**
+ * Everything you can do with one game. [collection]: the collection it is shown in. [more]: what the list adds for itself.
+ * [changed] is called when the list may have to be made again.
+ */
+fun gameOptions(app: Ryzer, g: Game, collection: String? = null, more: List<Item> = emptyList(), several: Item? = null, changed: () -> Unit) {
+    val st = app.state
+    val kid = app.cfg.kidMode
+    val items = mutableListOf(
+        Item("Play", select = { app.pop(); app.launch(g) }),
+        Item("Favorite", value = { if (st.isFavorite(g.key)) "Yes" else "No" }, change = { st.toggleFavorite(g.key); Milestones.check(app) }),
+        Item("Rating", value = { ListView.stars(st.ratings[g.key] ?: 0) }, change = { d ->
+            val r = ((st.ratings[g.key] ?: 0) + d).coerceIn(0, 5)
+            if (r == 0) st.ratings.remove(g.key) else st.ratings[g.key] = r
+            st.save(); Milestones.check(app) }),
+        Item("Status", "Track your backlog: Backlog, Playing, Beaten, Completed.", value = { ListView.label(st.status[g.key] ?: "") }, change = { d ->
+            val s = cycleCfg(ListView.STATUSES, st.status[g.key] ?: "", d)
+            if (s.isEmpty()) st.status.remove(g.key) else st.status[g.key] = s
+            st.save(); Milestones.check(app) }),
+        Item("Add to collection", select = { app.push(addToCollectionMenu(app, g)) }),
+        Item("Pin to Home", "Puts this game on its own Home tile.", value = { if (g.key in st.pins) "Pinned" else "No" }, change = {
+            if (!st.pins.remove(g.key)) st.pins.add(g.key); st.save() }),
+        Item("Notes", "Codes, passwords, where you left off. Shown on the Now Playing screen too.",
+            value = { st.notes[g.key]?.takeIf { it.isNotBlank() }?.let { if (it.length > 18) it.take(18) + "..." else it } ?: "None" },
+            select = { app.push(Keyboard(app, "Notes for ${app.title(g)}", st.notes[g.key] ?: "", 120) { text ->
+                if (text.isBlank()) st.notes.remove(g.key) else st.notes[g.key] = text
+                st.save() }) }),
+    )
+    several?.let { items.add(1, it) }
+    items += gameExtraItems(app, g) { changed() }
+    items += listOf(
+        Item("Emulator controls", "How to open the emulator's menu, save states and more.", select = {
+            app.push(Message(app, "Controls: ${Launcher.label(app, st.gameEmu[g.key] ?: Launcher.chosen(app, g.system))}",
+                DualPlay.hotkeys(app, st.gameEmu[g.key] ?: Launcher.chosen(app, g.system)))) }),
+    )
+    if (collection != null) items += Item("Remove from '$collection'", select = {
+        st.collections[collection]?.remove(g.key); st.save(); app.pop(); changed() })
+    if (!kid) {
+        items += Item("Rename", "Shown everywhere in Ryzer. The file isn't renamed.", value = { app.title(g) }, select = {
+            app.push(Keyboard(app, "Rename game", app.title(g), 40) { name ->
+                if (name.isEmpty() || name == g.name) st.titles.remove(g.key) else st.titles[g.key] = name
+                st.save() })
+        })
+        items += Item("Hide game", "Hidden games disappear from lists. Turn on 'Show hidden games' to see them.",
+            value = { if (g.key in st.hidden) "Hidden" else "Shown" }, change = { st.toggleHidden(g.key) })
+        items += Item("Emulator for this game", value = { st.gameEmu[g.key]?.let { Launcher.label(app, it) } ?: "Same as system" },
+            select = { app.push(EmulatorPicker(app, g.system, g)) }, help = "Overrides the ${g.system.short} emulator for just this game.")
+        items += Item("${g.system.short} emulator", value = { Launcher.label(app, Launcher.chosen(app, g.system)) },
+            select = { app.push(EmulatorPicker(app, g.system)) }, help = "Applies to every ${g.system.short} game.")
+        items += Item("Open with another app", select = { app.pop(); st.startPlay(g.key)
+            runCatching { app.ctx.startActivity(Launcher.anyAppIntent(g, null)) } }, help = "Pick any installed app for just this launch.")
+    }
+    items += more
+    items += Item("Game info", "Details, screenshots and your play history for this game.", select = { app.pop(); app.push(GameInfo(app, g)) })
+    items += Item("View cover", "The box art, full screen.", select = { app.push(CoverViewer(app, g)) })
+    if (g.system.id !in DualPlay.DUAL_SYSTEMS && app.ctx.secondaryDisplays().isNotEmpty()) items += Item("Opens on (dual screen)",
+        "Which screen this game opens on. 'System default' follows the system's setting.",
+        value = { when (st.gameScreen[g.key]) { "main" -> "Main screen"; "second" -> "Second screen"; else -> "System default" } },
+        change = { d -> val opts = listOf("", "main", "second")
+            val next = opts[(opts.indexOf(st.gameScreen[g.key] ?: "") + d + opts.size) % opts.size]
+            if (next.isEmpty()) st.gameScreen.remove(g.key) else st.gameScreen[g.key] = next; st.save() })
+    if (Scraper.supports(g.system)) items += Item("Find artwork online", "Reads the ROM, finds the game in the libretro database and downloads its picture.",
+        select = { app.pop(); Scraper.start(app, listOf(g), auto = false, force = true) })
+    items += Item("Check ROM (CRC32)", "Reads the whole file and shows its checksum, to spot a damaged download.", select = { app.pop(); Sharing.checksum(app, g) })
+    if (!kid) items += Item("Delete ROM file", "Permanently deletes the file from your storage.", select = {
+        app.push(Confirm(app, "Delete ${g.file.name} permanently? This can't be undone.", yes = "Delete") {
+            if (g.file.delete()) { st.forget(g.key); app.notify("Deleted ${app.title(g)}"); app.pop(); app.rescan() }
+            else app.notify("Couldn't delete (file is read-only?)")
+        })
+    })
+    app.push(Menu(app, app.title(g), items))
+}
+
+private fun cycleCfg(list: List<String>, cur: String, d: Int) = list[((list.indexOf(cur).coerceAtLeast(0) + d) % list.size + list.size) % list.size]

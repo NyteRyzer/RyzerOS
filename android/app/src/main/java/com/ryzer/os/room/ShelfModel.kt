@@ -24,6 +24,8 @@ class ShelfNav(rows: List<ShelfRow>) {
     private var jumpedAt = 0L
 
     private val now get() = rows[row]
+    /** The chosen place on another shelf. */
+    fun placeOn(row: Int) = places[rows[row].id] ?: 0
     val index get() = (places[now.id] ?: 0).coerceIn(0, (now.keys.size - 1).coerceAtLeast(0))
     val tab get() = now.tab
     val key: String? get() = now.keys.getOrNull(index)

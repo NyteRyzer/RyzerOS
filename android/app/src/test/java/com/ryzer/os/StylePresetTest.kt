@@ -2,6 +2,7 @@ package com.ryzer.os
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StylePresetTest {
@@ -9,7 +10,7 @@ class StylePresetTest {
 
     @Test fun presets() {
         fun l(id: String) = Styles.byId(id).look
-        assertEquals(listOf("blades", "pocketwave", "twinlens", "snaprow", "classicduo", "arcade"), Styles.ALL.map { it.id })
+        assertEquals(listOf("blades", "pocketwave", "twinlens", "snaprow", "classicduo", "arcade", "shelf"), Styles.ALL.map { it.id })
         assertEquals(Look("blades", "ryzer-strike", "strike", "classic"), l("blades"))
         assertEquals(Look("pocketwave", "pocket-wave", "wave", "glass"), l("pocketwave"))
         assertEquals(Look("3ds", "twin-lens-light", "layers", "soft"), l("twinlens"))
@@ -41,5 +42,17 @@ class StylePresetTest {
         assertEquals(mine, Styles.previousToKeep(mine, "blades", blades))   // Use Blades, then another style (or Blades again)
         val own = blades.copy(theme = "snow")                              // but a Blades you made your own is your look now
         assertEquals(own, Styles.previousToKeep(mine, "blades", own))
+    }
+
+    @Test fun the_shelf_is_last_and_blades_is_still_the_default() {
+        assertEquals("shelf", Styles.ALL.last().id); assertEquals("blades", Styles.byId("").id); assertEquals("shelf", Styles.byId("shelf").look.home)
+    }
+    @Test fun putting_on_the_shelf_and_restoring_gives_back_my_look() {
+        val kept = Styles.previousToKeep(null, "blades", mine)
+        assertEquals(mine, Styles.previousToKeep(kept, "shelf", Styles.byId("shelf").look))
+    }
+    @Test fun night_starts_at_seven() {
+        assertFalse(nightNow("auto", 18)); assertTrue(nightNow("auto", 19)); assertTrue(nightNow("auto", 6)); assertFalse(nightNow("auto", 7))
+        for (h in 0..23) { assertFalse(nightNow("day", h)); assertTrue(nightNow("night", h)) }
     }
 }

@@ -13,7 +13,7 @@ object ShelfInk {
     fun text(night: Float) = if (night > .5f) 0xFFF6EADB.toInt() else 0xFF241D18.toInt()
     fun dim(night: Float) = if (night > .5f) 0xFFCDB9A4.toInt() else 0xFF6B5D50.toInt()
     /** The dark bar behind the tabs and the button hints. */
-    fun bar(night: Float) = if (night > .5f) 0xED120A06.toInt() else 0xED261E19.toInt()
+    fun bar(night: Float) = if (night > .5f) 0xFF140C07.toInt() else 0xFF2A221D.toInt()
 
     private fun light(c: Int): Double {
         fun ch(s: Int): Double { val v = ((c shr s) and 255) / 255.0; return if (v <= .03928) v / 12.92 else ((v + .055) / 1.055).pow(2.4) }

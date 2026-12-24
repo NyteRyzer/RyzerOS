@@ -521,9 +521,11 @@ class Ryzer(val ctx: MainActivity) {
     /** Screens call this while drawing to make a region tappable. */
     fun hit(r: RectF, action: () -> Unit) { hits.getOrPut(hitRole) { mutableListOf() }.add(RectF(r) to action) }
 
-    fun tap(role: Role, x: Float, y: Float) {
+    fun tap(role: Role, x: Float, y: Float, w: Float) {
+        lastInput = SystemClock.uptimeMillis()
         val list = hits[role] ?: return
         for ((r, action) in list.reversed()) if (r.contains(x, y)) { action(); ctx.redraw(); return }
+        if (role == Role.MAIN) { safely { current?.onTap(x, y, w, logicalH) }; ctx.redraw() }
     }
 
     private var wallpaperName = ""
@@ -661,7 +663,7 @@ class Ryzer(val ctx: MainActivity) {
                 if (stack.size > 1 && stack.last() === scr) { stack.removeAt(stack.size - 1); main.post { ctx.redraw() } }
                 return
             }
-            G.hints(c, th, scr.hints(), w, h) { r, action -> hit(r) { handle(action) } }
+            if (scr !is RoomScreen) G.hints(c, th, scr.hints(), w, h) { r, action -> hit(r) { handle(action) } }
             val now = SystemClock.uptimeMillis()
             if (now < toastUntil) {   // 3.3: slides up 150 ms in, down 150 ms out
                 val inP = ((now - toastAt) / 150f).coerceIn(0f, 1f); val outP = ((toastUntil - now) / 150f).coerceIn(0f, 1f)
@@ -669,6 +671,7 @@ class Ryzer(val ctx: MainActivity) {
                 G.toast(c, th, toastMsg, ((toastUntil - now) / 330f).coerceAtMost(1f), w, h, rise)
             }
             Notifs.drawBanner(c, this, th, w)
+            if (scr is RoomScreen) return   // it shows this in its own place
             if (scanning) G.text(c, "Scanning...", w - 16, 46f, 18f, th.c("accent"), align = 'r')
             else if (Scraper.running && scr !is ScrapeScreen) G.text(c, "Artwork ${Scraper.checked}/${Scraper.total}", w - 16, 46f, 18f, th.c("accent"), align = 'r')
         } else {
@@ -792,7 +795,7 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
     init { isFocusable = role == Role.MAIN; isFocusableInTouchMode = role == Role.MAIN }
 
     /** One tall screen that shows both halves. */
-    fun split() = app()?.let { a -> role == Role.MAIN && !a.dual && a.cfg.dual != "off" && height >= width * 1.5f } ?: false
+    fun split() = app()?.let { a -> role == Role.MAIN && !a.dual && a.cfg.dual != "off" && width > 0 && height >= width * 1.5f } ?: false
 
     private fun regions(): List<Pair<Role, RectF>> {
         val w = width.toFloat(); val h = height.toFloat()
@@ -850,6 +853,27 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
         return mine
     }
 
+    private var turning: Screen? = null
+    private var turnedFrom = 0f
+
+    /** A finger on the screen without the menu, for screens that have something there to turn. */
+    private fun topDrag(a: Ryzer, e: MotionEvent): Boolean {
+        val rect = regions().firstOrNull { it.first == Role.TOP }?.second ?: return false
+        val k = a.logicalH / rect.height()
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                turning = null; turnedFrom = e.x
+                val s = a.current ?: return false
+                if (!rect.contains(e.x, e.y)) return false
+                a.safely { if (s.onTopDrag(0f, 0)) turning = s }
+            }
+            MotionEvent.ACTION_MOVE -> turning?.let { s -> a.safely { s.onTopDrag((e.x - turnedFrom) * k, 1) } }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> turning?.let { s -> a.safely { s.onTopDrag((e.x - turnedFrom) * k, 2) }; turning = null; a.ctx.redraw(); return true }
+        }
+        if (turning != null) { a.lastInput = SystemClock.uptimeMillis(); a.ctx.redraw() }
+        return turning != null
+    }
+
     private var pinchSpan = 0f
     private var pinched = false   // this touch had two fingers, so lifting them is no tap or swipe
 
@@ -873,7 +897,7 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = app() ?: return false
-        if (drag(a, e) || pinch(a, e)) return true
+        if (topDrag(a, e) || drag(a, e) || pinch(a, e)) return true
         if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y; return true }
         if (e.actionMasked != MotionEvent.ACTION_UP) return true
         // Swipes: sideways moves through Home / pages, up-down scrolls lists
@@ -884,12 +908,12 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
             return true
         }
         if (abs(dy) > step && abs(dy) > abs(dx)) {
-            repeat((abs(dy) / (step / 1.5f)).toInt().coerceIn(1, 10)) { a.handle(if (dy < 0) "down" else "up") }
+            repeat(if (a.current is RoomScreen) 1 else (abs(dy) / (step / 1.5f)).toInt().coerceIn(1, 10)) { a.handle(if (dy < 0) "down" else "up") }
             return true
         }
         for ((r, rect) in regions()) if (rect.contains(e.x, e.y)) {
             val scale = rect.height() / a.logicalH
-            a.tap(r, (e.x - rect.left) / scale, (e.y - rect.top) / scale)
+            a.tap(r, (e.x - rect.left) / scale, (e.y - rect.top) / scale, rect.width() / scale)
         }
         return true
     }
@@ -1339,6 +1363,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "snaprow" -> SnapRowHome(app)
     "classicduo" -> ClassicDuoHome(app)
     "arcade" -> ArcadeHome(app)
-    "shelf" -> BladesHome(app)   // replaced in the next step
+    "shelf" -> if (RoomHost.failed) BladesHome(app) else ShelfHome(app)
     else -> HomeScreen(app)
 }
