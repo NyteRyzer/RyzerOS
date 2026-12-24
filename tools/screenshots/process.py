@@ -116,7 +116,7 @@ def hero(shots: dict, out: Path, version: str):
     d.text((x, 160), "YOUR HANDHELD,", font=display(50), fill=(243, 243, 247))
     d.text((x, 214), "YOUR CONSOLE.", font=display(50), fill=(255, 92, 92))
     lines = ["A console-style frontend for", "Anbernic, AYN, Retroid & AYANEO.", "",
-             "Your games on a 3D shelf, one menu in every game", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
+             "3D game shelf · one menu in every game", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
     y = 300
     for ln in lines:
         d.text((x, y), ln, font=font(24, "Medium"), fill=(190, 190, 205))
