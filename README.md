@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  New in 3.4: five console styles · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
+  New in 4.0: your games on a 3D shelf · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -18,8 +18,7 @@
 <p align="center">
   <a href="https://github.com/NyteRyzer/RyzerOS/releases/latest/download/RyzerOS.apk"><b>⬇ Download the APK</b></a> ·
   <a href="https://github.com/NyteRyzer/RyzerOS/releases/latest/download/RyzerOS-Linux.zip">Linux edition</a> ·
-  <a href="https://nyteryzer.github.io/RyzerOS/">Website</a> ·
-  <a href="https://nyteryzer.github.io/RyzerOS/releases.html">Releases</a> ·
+  <a href="https://github.com/NyteRyzer/RyzerOS/releases">All releases</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -32,6 +31,11 @@ Ryzer OS replaces your handheld's home screen with a fast, good-looking console 
 Real captures of Ryzer OS running with a sample library. Each one shows the top and bottom screen of a dual-screen handheld.
 
 <table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf.png" alt="The 3D shelf"><br><sub><b>The 3D shelf</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-night.png" alt="The same shelf at night"><br><sub><b>The same shelf at night</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-systems.png" alt="A shelf per system"><br><sub><b>A shelf per system</b></sub></td>
+  </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Blades Home"><br><sub><b>Blades Home</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/home-system.png" alt="Systems tab with power bars"><br><sub><b>Systems tab with power bars</b></sub></td>
@@ -66,15 +70,20 @@ Real captures of Ryzer OS running with a sample library. Each one shows the top 
 
 <table>
   <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/land-shelf.png" alt="The shelf on one screen"><br><sub><b>The shelf on one screen</b></sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/land-shelf-play.png" alt="Starting a game"><br><sub><b>Starting a game</b></sub></td>
+  </tr>
+  <tr>
     <td align="center" width="50%"><img src="docs/screenshots/land-home.png" alt="Single-screen layout"><br><sub><b>Single-screen handhelds (Retroid, Odin...)</b></sub></td>
     <td align="center" width="50%"><img src="docs/screenshots/land-games.png" alt="Game list on one screen"><br><sub><b>Game list with details panel</b></sub></td>
   </tr>
 </table>
 
-More screenshots (2048, Game Roulette, quick menu, the Classic style and the Ribbon layout) are on the [website](https://nyteryzer.github.io/RyzerOS/#screens).
+More screenshots (2048, Game Roulette, quick menu, the Classic style and the Ribbon layout) are in the [screenshots folder](docs/screenshots).
 
 ## Highlights
 
+- **Game shelf**: your games in 3D cases on a shelf, by daylight or lamplight. The case opens when you play.
 - **Blades Home**: four tabs of tall slanted cards on the bottom screen, and a big hero card with your box art and "power bars" on the top. Prefer something else? Pick one of five **console styles**, the **Cover Flow**, **Ribbon** or **Grid** layout, or the rounded **Classic** look.
 - **Real dual-screen play** on the RG DS, AYN Thor, AYANEO Pocket DS and Retroid Dual. GBA, SNES, PSP and other single-screen games open on one screen, with a **Now Playing** touch panel on the other: timer, volume, notes, ratings and emulator controls. **Swap the screens mid-game** from the panel. DS and 3DS games get both screens. In the menus, **L3 / R3** swaps the screens.
 - **Theme Studio**: design every colour, pattern, live wallpaper, font, corner and panel. You can also make a theme from any photo, and share themes as codes.
@@ -90,6 +99,31 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 <p align="center"><img src="docs/screenshots/thor.png" alt="Ryzer OS on the AYN Thor layout" width="420"></p>
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
+
+## New in 4.0: the 3D shelf
+
+Your games stand on a real 3D shelf, each in the kind of case its console had. Press **A** and the case opens and the game goes into its console.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-play.png" alt="The game goes into its console"><br><sub><b>The game goes into its console</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-back.png" alt="Turn the box around"><br><sub><b>Turn the box around</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-tablet.png" alt="Android games on a tablet"><br><sub><b>Android games on a tablet</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-phone.png" alt="Your apps on a phone"><br><sub><b>Your apps on a phone</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-desk.png" alt="Your tools on a desk"><br><sub><b>Your tools on a desk</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-collections.png" alt="Collections"><br><sub><b>Collections</b></sub></td>
+  </tr>
+</table>
+
+- **Jewel cases, keep cases, card cases and cardboard boxes** in true-to-life sizes, with your box art on them. The right stick turns a case by hand.
+- **Daylight by day, lamps at night**, and one room across both screens.
+- **START turns the box around**: the description, your own screenshots, and everything you can do with the game.
+- **3D quality sets itself** to what your handheld can do. If a device can't show 3D, Ryzer goes on with Blades.
+- **Updating keeps your look.** Ryzer asks once whether you want to try the shelf, and every earlier Home is still here.
+
+Full list in the [changelog](CHANGELOG.md#400-the-3d-shelf).
 
 ## New in 3.4: Console styles
 

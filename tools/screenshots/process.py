@@ -70,6 +70,21 @@ def glow(base: Image.Image, xy, radius, color):
     base.alpha_composite(layer.filter(ImageFilter.GaussianBlur(radius // 2)))
 
 
+# Pictures of the 3D shelf come from tools/shelf_shots.py (docs/screenshots/shelf)
+SHELF = {"shelf": "pictures/day-0-continue", "shelf-night": "pictures/night-0-continue", "shelf-systems": "pictures/day-1-systems",
+         "shelf-collections": "pictures/day-2-collections", "shelf-tablet": "pictures/tablet", "shelf-phone": "pictures/phone",
+         "shelf-play": "play/play-snes-10", "shelf-back": "play/back", "shelf-desk": "play/desk",
+         "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-10"}
+
+
+def shelf(shots: dict, out: Path):
+    for name, src in SHELF.items():
+        im = Image.open(ROOT / "docs/screenshots/shelf" / f"{src}.jpg")
+        shots[name] = im
+        small = dual(im) if im.height > im.width else im.convert("RGB").resize((960, 960 * im.height // im.width), Image.LANCZOS)
+        small.save(out / f"{name}.png", optimize=True)
+
+
 def hero(shots: dict, out: Path, version: str):
     W, H = 1280, 640
     img = Image.new("RGBA", (W, H), (11, 11, 16, 255))
@@ -84,7 +99,7 @@ def hero(shots: dict, out: Path, version: str):
     img.alpha_composite(grid)
 
     # three devices, the middle one in front
-    order = [("style-pocketwave", -7, 700, 70), ("style-arcade", 7, 1170, 70), ("home", 0, 935, 22)]
+    order = [("shelf-night", -7, 700, 70), ("shelf-play", 7, 1170, 70), ("shelf", 0, 935, 22)]
     for name, angle, cx, top in order:
         if name not in shots:
             continue
@@ -100,7 +115,7 @@ def hero(shots: dict, out: Path, version: str):
     d.text((x, 160), "YOUR HANDHELD,", font=display(50), fill=(243, 243, 247))
     d.text((x, 214), "YOUR CONSOLE.", font=display(50), fill=(255, 92, 92))
     lines = ["A console-style frontend for", "Anbernic, AYN, Retroid & AYANEO.", "",
-             "New in 3.4: five console styles", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
+             "New in 4.0: your games on a 3D shelf", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
     y = 300
     for ln in lines:
         d.text((x, y), ln, font=font(24, "Medium"), fill=(190, 190, 205))
@@ -137,6 +152,7 @@ def main(raw: Path, out: Path):
             im.convert("RGB").resize((960, 960 * im.height // im.width), Image.LANCZOS).save(out / f.name, optimize=True)
     import re
     version = re.search(r'VERSION = "([^"]+)"', (ROOT / "ryzer/__init__.py").read_text()).group(1)
+    shelf(shots, out)
     hero(shots, out, version)
     thor(raw / "thor", out)
     print(f"{len(shots)} screenshots + hero.png -> {out}")

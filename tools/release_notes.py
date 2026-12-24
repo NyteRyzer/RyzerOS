@@ -56,7 +56,7 @@ Installing over an older version keeps your settings, themes and play history.
             out.append(f"### Also new in {major}.{minor}: {base_title}\n\n" + base_body + "\n")
     out.append(f"""---
 
-[Full changelog]({REPO}/blob/HEAD/CHANGELOG.md) · [Website](https://nyteryzer.github.io/RyzerOS/) · \
+[Full changelog]({REPO}/blob/HEAD/CHANGELOG.md) · \
 [Report a bug]({REPO}/issues) · If Ryzer ever closes by itself, the error is saved in `RyzerOS/crash.txt`.""")
     return "\n".join(out)
 

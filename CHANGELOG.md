@@ -2,6 +2,33 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 4.0.0: The 3D shelf
+
+Your games now stand on a real 3D shelf, each in the kind of case its console had. Pick one, press A, and the case opens and the game goes into its console.
+
+#### The Game shelf
+- **A new Home in 3D.** Wooden shelves with your games in jewel cases, keep cases, card cases and cardboard boxes, in true-to-life sizes. Your box art is on the front, and the title and system are on the spine.
+- **Day and night.** Daylight by day, lamps from 7 in the evening. *Settings → Look & feel → Light* keeps it on one of them.
+- **Two screens, one room.** The top screen shows the chosen game up close, and the touch screen the whole shelf. On single-screen handhelds everything fits on one.
+- **Turn a case by hand** with the right stick.
+
+#### Playing
+- **The case opens and the game goes in.** Cartridges, cards and discs go into a console drawn for that system. Any button skips it, B goes back, and *Launch animation* turns it off.
+- **Turn the box around** with START: the back has the description and your own screenshots of the game, and everything you can do with the game is next to it.
+- **A paused game's case lies open** on the shelf until you go on or quit.
+- If an emulator never appears, Ryzer now says so and doesn't count any play time.
+
+#### Apps and tools
+- **A new ANDROID tab**: your Android games on a 3D tablet and your apps on a 3D phone.
+- **A desk for your tools**: settings, mini-games, stats and the rest are objects you can pick up.
+
+#### Good to know
+- **Updating keeps your look.** Ryzer asks once whether you want to try the shelf. *Restore my previous look* always brings the old one back, and Blades and the five console styles are all still here.
+- **New installs start on the shelf.**
+- **3D quality** sets itself to what your handheld can do. You can also choose High, Medium or Low. If a device can't show 3D, Ryzer goes on with Blades.
+- Put your own box backs next to your covers as `<name>-back.png`, or in ES-DE's `backcovers` folder.
+- All cases, consoles and furniture are original designs without logos. Ryzer isn't affiliated with any console maker.
+
 ## 3.4.0: Console styles
 
 Make Ryzer feel like your favourite handheld. *Settings → Look & feel → Console style* changes everything in one go: Home, theme, boot animation, sounds and top screen. All five are original designs, inspired by classic consoles.
