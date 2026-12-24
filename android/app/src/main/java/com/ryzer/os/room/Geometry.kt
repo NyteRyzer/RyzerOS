@@ -57,8 +57,18 @@ class MeshData(val vertices: FloatArray, val indices: ShortArray)
 
 enum class Surface { BODY, FRONT, BACK, SPINE, GLASS }
 
+/** The same shape somewhere else. [m] may move and turn it, not stretch it. */
+fun MeshData.moved(m: Mat4): MeshData {
+    val v = vertices.copyOf(); val o = m.point(0f, 0f, 0f)
+    for (i in v.indices step 8) {
+        m.point(v[i], v[i + 1], v[i + 2]).copyInto(v, i)
+        val n = m.point(vertices[i + 3], vertices[i + 4], vertices[i + 5]); for (k in 0..2) v[i + 3 + k] = n[k] - o[k]
+    }
+    return MeshData(v, indices)
+}
+
 /** Collects triangles. */
-private class Builder {
+internal class Builder {
     private var v = FloatArray(1024); private var n = 0
     private val ix = ArrayList<Short>()
 
@@ -142,14 +152,14 @@ object CaseMesh {
         build()
     }
 
-    private fun merge(parts: List<MeshData>): MeshData {
+    internal fun merge(parts: List<MeshData>): MeshData {
         val v = ArrayList<Float>(); val ix = ArrayList<Short>()
         for (p in parts) { val base = v.size / 8; p.vertices.forEach(v::add); p.indices.forEach { ix.add((it + base).toShort()) } }
         return MeshData(v.toFloatArray(), ix.toShortArray())
     }
 
     /** A flat plate whose four corners are round when seen from the front, with softly rounded edges. */
-    private fun slab(w: Float, h: Float, d: Float, r: Float) = Builder().run {
+    internal fun slab(w: Float, h: Float, d: Float, r: Float) = Builder().run {
         val steps = 6; val bevel = d * .22f
         // Outline from the front, anticlockwise: corner arcs, each point with its outward direction
         val rim = (0 until 4).flatMap { q ->
@@ -167,10 +177,28 @@ object CaseMesh {
         build()
     }
 
+    /** Round about the upright axis, standing on y = 0; [hole]: the radius of a hole through it. The top shows the middle of a square picture. */
+    fun cylinder(r: Float, h: Float, sides: Int, hole: Float = 0f): MeshData = Builder().run {
+        fun ring(rad: Float, y: Float, side: Float, ny: Float) = IntArray(sides) { i ->
+            val a = i * 2 * Math.PI.toFloat() / sides; val c = kotlin.math.cos(a); val s = kotlin.math.sin(a)
+            corner(floatArrayOf(c * rad, y, s * rad), c * side, ny, s * side, .5f + c * rad / r / 2, .5f + s * rad / r / 2)
+        }
+        fun band(a: IntArray, b: IntArray) { for (i in 0 until sides) { val j = (i + 1) % sides; quad(a[i], b[i], b[j], a[j]) } }
+        band(ring(r, 0f, 1f, 0f), ring(r, h, 1f, 0f))
+        if (hole > 0) {
+            band(ring(r, h, 0f, 1f), ring(hole, h, 0f, 1f)); band(ring(hole, h, -1f, 0f), ring(hole, 0f, -1f, 0f)); band(ring(hole, 0f, 0f, -1f), ring(r, 0f, 0f, -1f))
+        } else {
+            val top = corner(floatArrayOf(0f, h, 0f), 0f, 1f, 0f, .5f, .5f); val low = corner(floatArrayOf(0f, 0f, 0f), 0f, -1f, 0f, .5f, .5f)
+            val a = ring(r, h, 0f, 1f); val b = ring(r, 0f, 0f, -1f)
+            for (i in 0 until sides) { val j = (i + 1) % sides; tri(top, a[j], a[i]); tri(low, b[i], b[j]) }
+        }
+        build()
+    }
+
     fun roundedBox(w: Float, h: Float, d: Float, r: Float, steps: Int) = box(w, h, d, r, steps)
 
     /** A box with rounded edges standing on [y0]; its texture is laid flat on every side, 1 unit = one picture. */
-    private fun box(w: Float, h: Float, d: Float, r: Float, steps: Int, x0: Float = 0f, y0: Float = 0f, z0: Float = 0f): MeshData {
+    internal fun box(w: Float, h: Float, d: Float, r: Float, steps: Int, x0: Float = 0f, y0: Float = 0f, z0: Float = 0f): MeshData {
         val half = floatArrayOf(w / 2, h / 2, d / 2)
         val rr = min(r, min(half[0], min(half[1], half[2])) * .98f)
         val b = Builder()

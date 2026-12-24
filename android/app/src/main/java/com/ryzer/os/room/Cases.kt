@@ -68,7 +68,7 @@ object Cases {
     fun of(system: String): CaseSpec = table[system] ?: plain
 
     /** Width over height of the part that is printed: a CD case's hinge strip is not. */
-    private fun printed(spec: CaseSpec) = if (spec.kind == CaseKind.JEWEL) (spec.w - 15.5f) / (spec.h - 5) else spec.w / spec.h
+    fun printed(spec: CaseSpec) = if (spec.kind == CaseKind.JEWEL) (spec.w - 15.5f) / (spec.h - 5) else spec.w / spec.h
 
     /** How far the cover's shape is from the case's: 0 = the same. */
     private fun off(spec: CaseSpec, coverW: Int, coverH: Int) = (coverW.toFloat() / coverH) / printed(spec) - 1

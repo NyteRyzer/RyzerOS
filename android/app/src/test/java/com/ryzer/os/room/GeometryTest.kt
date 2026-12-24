@@ -31,12 +31,7 @@ class GeometryTest {
 
     @Test fun triangles_face_outwards() = ids.forEach { id ->
         CaseMesh.build(Cases.of(id)).forEach { (k, m) ->
-            for (t in m.indices.indices step 3) {
-                val (a, b, c) = (0..2).map { m.v(m.indices[t + it].toInt()) }
-                val e = FloatArray(3) { b[it] - a[it] }; val f = FloatArray(3) { c[it] - a[it] }
-                val n = floatArrayOf(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
-                for (q in listOf(a, b, c)) assertTrue("$id $k", n[0] * q[3] + n[1] * q[4] + n[2] * q[5] > 0)
-            }
+            assertFacesPointOutwards("$id $k", m)
         }
     }
 

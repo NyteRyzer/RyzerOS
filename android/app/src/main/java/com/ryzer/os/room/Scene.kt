@@ -6,7 +6,10 @@ import kotlin.math.floor
 import kotlin.math.tan
 
 /** One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known. */
-class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id)
+class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id) {
+    /** The colour of its cover, or of the poster that stands in for one. */
+    val base get() = color ?: (PALETTES[posterStyle(name).palette][0] or (0xFF shl 24))
+}
 class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean)
 
 /**
@@ -25,13 +28,13 @@ class Solid(val meshKey: String, val mesh: () -> MeshData, val paint: Paint, val
 class Scene(val solids: List<Solid>, val view: Mat4, val projection: Mat4, val eye: FloatArray, val focus: FloatArray, val night: Float, val time: Float)
 
 const val WALL_HALF = 24f
-private const val FOV = .5236f     // 30 degrees
+internal const val FOV = .5236f     // 30 degrees
 private const val NEAREST = 1.1f       // how far forward a pulled case's front comes
 private const val WALL_REPEAT = .22f
 private const val WOOD_REPEAT = .17f
 
 private val meshes = HashMap<String, MeshData>()
-private fun mesh(key: String, make: () -> MeshData): () -> MeshData = { synchronized(meshes) { meshes.getOrPut(key, make) } }
+internal fun mesh(key: String, make: () -> MeshData): () -> MeshData = { synchronized(meshes) { meshes.getOrPut(key, make) } }
 
 private fun flat(x0: Float, x1: Float, y0: Float, y1: Float, toUv: (Float, Float) -> Pair<Float, Float>, up: Boolean = false): MeshData {
     val v = FloatArray(32)
@@ -43,16 +46,16 @@ private fun flat(x0: Float, x1: Float, y0: Float, y1: Float, toUv: (Float, Float
 }
 
 private val wallMesh = mesh("wall") { flat(-WALL_HALF, WALL_HALF, -WALL_HALF, WALL_HALF, { x, y -> x to -y }) }
-private val contactMesh = mesh("contact") { flat(-.5f, .5f, -.5f, .5f, { x, y -> x + .5f to .5f - y }, up = true) }
+internal val contactMesh = mesh("contact") { flat(-.5f, .5f, -.5f, .5f, { x, y -> x + .5f to .5f - y }, up = true) }
 private val shadeMesh = mesh("shade") { flat(-WALL_HALF, WALL_HALF, -1f, 0f, { x, y -> x to -y }) }
 
 /** Moves something endless along with the camera in whole picture widths, so its pattern stays put. */
 private fun snap(x: Float, repeat: Float) = floor(x * repeat) / repeat
 
-private fun wall(x: Float, y: Float, z: Float) = Solid("wall", wallMesh,
+internal fun wall(x: Float, y: Float, z: Float) = Solid("wall", wallMesh,
     Paint("plaster", "walnut", rough = .92f, repeat = WALL_REPEAT), Mat4.translate(snap(x, WALL_REPEAT), snap(y, WALL_REPEAT), z))
 
-private fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> {
+internal fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> {
     val deep = front - ShelfLayout.WALL_Z; val key = "board:$deep"
     return listOf(
         Solid(key, mesh(key) { CaseMesh.roundedBox(WALL_HALF * 2, ShelfLayout.BOARD, deep, .025f, 2) },
@@ -64,7 +67,7 @@ private fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> {
 /** A case. [art]: the front picture is worth loading (it can be seen); otherwise its base colour stands in. */
 private fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>) {
     val s = item.spec; val id = "case:${s.kind}:${s.w}:${s.h}:${s.d}"
-    val base = item.color ?: (PALETTES[posterStyle(item.name).palette][0] or (0xFF shl 24))
+    val base = item.base
     val card = s.kind == CaseKind.CARDBOARD
     for (part in Surface.entries) {
         if (part == Surface.GLASS && s.kind != CaseKind.JEWEL) continue
