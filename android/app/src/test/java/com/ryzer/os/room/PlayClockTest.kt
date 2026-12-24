@@ -19,4 +19,9 @@ class PlayClockTest {
     @Test fun a_refused_start_runs_back_and_ends() { val c = PlayClock(2f); c.tick(2f); c.refused(2.3f); assertEquals(BACK, c.phase); c.tick(3f); assertEquals(BACK, c.phase); c.tick(3.11f); assertEquals(DONE, c.phase) }
     @Test fun refused_right_after_a_skip_runs_back_from_there() { val c = PlayClock(2f); c.skip(.5f); c.refused(.5f); c.tick(.71f); assertEquals(DONE, c.phase) }
     @Test fun black_never_lasts() { val c = PlayClock(2f); c.tick(2f); c.tick(7.9f); assertEquals(STARTED, c.phase); c.tick(8.01f); assertEquals(DONE, c.phase) }
+    @Test fun an_emulator_that_never_comes_is_noticed() {
+        val c = PlayClock(2f); c.tick(2f); assertFalse(c.gaveUp); c.tick(8.1f); assertTrue(c.gaveUp)
+        val d = PlayClock(2f); d.tick(2f); d.covered(); d.tick(9f); assertFalse(d.gaveUp)
+        val e = PlayClock(2f); e.cancel(1f); e.tick(9f); assertFalse(e.gaveUp); val f = PlayClock(2f); f.tick(2f); f.refused(2f); f.tick(9f); assertFalse(f.gaveUp)
+    }
 }

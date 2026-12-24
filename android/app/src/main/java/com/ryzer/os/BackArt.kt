@@ -40,12 +40,13 @@ object BackArt {
             val top = g + head.height + g; val room = foot - g - top; val text = about.replace(Regex("\\s+"), " ").trim()
             if (text.isEmpty()) photos(c, pics, RectF(g, top, w - g, top + room), stacked = h > w)
             else if (pics.isEmpty()) c.put(words(text, m * .068f, w - g * 2, 6, ink, false), g, top)
-            else if (w > h * 1.15f) {      // a wide box: side by side
+            else if (w > h * .95f) {      // a square or wide box: side by side
                 photos(c, pics, RectF(g, top, w * .5f, top + room), stacked = pics.size > 1 && room > w * .4f)
                 c.put(words(text, m * .062f, w * .5f - g * 2, 6, ink, false), w * .5f + g, top)
             } else {
-                val t = words(text, m * .058f, w - g * 2, 6, ink, false); val space = room - t.height - g
-                photos(c, pics, RectF(g, top, w - g, top + space)).let { c.put(t, g, it + g) }
+                val one = words("A", m * .058f, w - g * 2, 1, ink, false).height * 1.06f; val n = backLines(room, g, one, m * .35f)
+                val t = words(text, m * .058f, w - g * 2, n.coerceAtLeast(1), ink, false)
+                if (n == 0) c.put(t, g, top) else photos(c, pics, RectF(g, top, w - g, top + room - t.height - g)).let { c.put(t, g, it + g) }
             }
         }
         c.drawRect(0f, foot, w.toFloat(), h.toFloat(), Paint().apply { color = band or (0xFF shl 24) })

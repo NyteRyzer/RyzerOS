@@ -21,4 +21,10 @@ class BackFilesTest {
         assertEquals(0f, stickTurn(.14f), 0f); assertEquals(0f, stickTurn(-.1f), 0f); assertEquals(1f, stickTurn(1f), .001f); assertEquals(-1f, stickTurn(-1.2f), .001f)
         assertEquals("starts softly", 0f, stickTurn(.151f), .01f)
     }
+
+    @Test fun pictures_on_the_back_keep_their_room() {
+        // room, gap, height of a line, the least the pictures need
+        assertEquals("all of it fits", 6, backLines(600f, 20f, 30f, 200f)); assertEquals(3, backLines(320f, 20f, 30f, 200f))
+        assertEquals("too little for both", 0, backLines(230f, 20f, 30f, 200f)); assertEquals(0, backLines(100f, 20f, 30f, 200f))
+    }
 }

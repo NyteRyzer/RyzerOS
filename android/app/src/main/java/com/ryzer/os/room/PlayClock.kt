@@ -5,13 +5,15 @@ class PlayClock(private val length: Float) {
     enum class Phase { RUNNING, STARTED, BACK, DONE }
     var phase = Phase.RUNNING; private set
     private var until = 0f
+    /** The game was started, but nothing came to cover Ryzer. */
+    var gaveUp = false; private set
 
     private fun begin(t: Float): Boolean { phase = Phase.STARTED; until = t + WAIT; return true }
 
     /** Returns true when the game has to be started now. */
     fun tick(t: Float): Boolean {
         if (phase == Phase.RUNNING) return if (t >= length) begin(t) else false
-        if (phase != Phase.DONE && t >= until) phase = Phase.DONE
+        if (phase != Phase.DONE && t >= until) { gaveUp = phase == Phase.STARTED; phase = Phase.DONE }
         return false
     }
 

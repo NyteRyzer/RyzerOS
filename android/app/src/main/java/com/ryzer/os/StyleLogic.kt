@@ -220,6 +220,9 @@ object Zoom {
     fun rows(now: Int, zoomIn: Boolean): Int = (now.coerceIn(2, 4) + if (zoomIn) -1 else 1).coerceIn(2, 4)
 }
 
+/** How many lines of text go under the pictures on a back, when the pictures need [need] of the [room]. 0: there isn't enough for both. */
+fun backLines(room: Float, gap: Float, line: Float, need: Float): Int = ((room - gap - need) / line).toInt().coerceIn(0, 6)
+
 /** Pictures of the back of a game's box that you put there yourself: next to its cover, then in ES-DE's folder for the system, [media]. */
 fun backFiles(cover: java.io.File?, rom: java.io.File, media: java.io.File): List<java.io.File> {
     val kinds = listOf("png", "jpg", "webp")

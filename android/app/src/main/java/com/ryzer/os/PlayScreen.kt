@@ -75,7 +75,7 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
         if (clock.phase != PlayClock.Phase.STARTED) app.playOnceWith = null      // "Play with..." was for this start only
         clock.covered()
         if (!app.stack.remove(this)) return
-        val show = failed; failed = null
+        val show = failed ?: if (clock.gaveUp) app.neverCame(game) else null; failed = null
         if (show != null) show()
         app.ctx.redraw()
     }

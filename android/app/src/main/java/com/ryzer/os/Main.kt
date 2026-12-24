@@ -328,6 +328,27 @@ class Ryzer(val ctx: MainActivity) {
     /** It is clear beforehand that [game] won't start: no emulator, or Kid mode's time is up. */
     fun cannotStart(game: Game) = timeIsUp || intentsFor(game, playOnceWith ?: state.gameEmu[game.key] ?: Launcher.chosen(this, game.system), true).isEmpty()
 
+    /** The game being started isn't running after all: no session, no panel, and Ryzer has its second screen and music again. */
+    private fun notStarted() {
+        DualPlay.close(); state.pendingKey = null; state.save()
+        if (!ctx.dualActive) ctx.updateDisplays()
+        music.resume()
+    }
+
+    /** Android took the start of [game], but no emulator appeared. What shows the message; null if the game is on the other screen. */
+    fun neverCame(game: Game): (() -> Unit)? {
+        val on = DualPlay.gameDisplay
+        if (on >= 0 && on != ctx.mainDisplayId()) return null
+        val name = Launcher.label(this, state.pendingEmu); notStarted()
+        return {
+            sounds.play("error")
+            push(Message(this, "$name didn't open", "Ryzer asked $name to start ${title(game)}, but nothing appeared.\n\nTry this:\n" +
+                "1. Open $name once by itself and give it access to your ROM folder (${game.file.parent}).\n" +
+                "2. Update $name to its newest version.\n" +
+                "3. In this game's options (START), pick another emulator."))
+        }
+    }
+
     /**
      * Starts [game]. With [resume] it goes back to the paused game instead: the same emulator and the game's own
      * intent without the "start fresh" flags, so a running emulator returns exactly where you left it.
@@ -397,9 +418,7 @@ class Ryzer(val ctx: MainActivity) {
                     Crash.log(ctx, RuntimeException("Launch attempt failed for $name: ${intent.toUri(0)}", e))
                 }
             }
-            DualPlay.close()
-            state.pendingKey = null
-            state.save()
+            notStarted()
             val why = lastError?.message?.take(80) ?: "unknown error"
             val show = {
                 sounds.play("error")
