@@ -45,6 +45,8 @@ def main(apk: str, demo: Path, out: Path):
     cfg.write_text(json.dumps(CONFIG))
     adb("push", str(cfg), "/sdcard/RyzerOS/config.json")
     cfg.unlink()
+    # As the home screen Android has started it already, before its settings were there
+    shell(f"am force-stop {PKG}")
     shell(f"am start -n {PKG}/.MainActivity")
     for i, wait in enumerate((20, 15, 45)):   # scan + check, the notice, then the finished download
         time.sleep(wait)
