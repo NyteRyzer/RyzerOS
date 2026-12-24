@@ -113,4 +113,17 @@ class SceneTest {
         assertFalse(b.step(.1f)); assertFalse(b.camera.step(.1f))
     }
     @Test fun a_top_screen_without_a_game_is_just_the_room() = assertTrue(heroScene(null, 0f, 1.3f, 0f, 0f).solids.none { it.meshKey.startsWith("case") })
+
+    @Test fun close_up_a_device_fills_the_space_between_the_bars() {
+        for (spec in listOf(Cases.PHONE, Cases.TABLET)) for (aspect in listOf(640 / 480f, 1240 / 1080f, 1920 / 1080f)) {
+            val s = ShelfScene(listOf(ShelfItems("Android", listOf(Item(Cases.TABLET, "T"), Item(Cases.PHONE, "P")), true))); val top = 80f / 480; val bottom = 38f / 480
+            s.insets(top, bottom); s.select(0, if (spec === Cases.TABLET) 0 else 1); s.zoom = true; s.aim(aspect); s.settle(); s.build(aspect, 0f, 0f)
+            val body = s.chosenRect()!!; val screen = deviceScreen(spec, aspect, top, bottom)
+            assertTrue("$aspect", body.top >= top - .005f && body.bottom <= 1 - bottom + .005f && body.left >= -.005f && body.right <= 1.005f)
+            assertTrue("fills it", body.bottom - body.top > .8f * (1 - top - bottom) || body.right - body.left > .85f)
+            assertTrue("the screen is inside the body", screen.left > body.left && screen.right < body.right && screen.top > body.top && screen.bottom < body.bottom)
+            s.zoom = false; s.aim(aspect); s.settle(); s.build(aspect, 0f, 0f)
+            assertTrue("back on the shelf", s.chosenRect()!!.let { it.bottom - it.top } < body.bottom - body.top)
+        }
+    }
 }

@@ -24,6 +24,8 @@ abstract class Screen(val app: Ryzer) {
     open fun onDrag(x: Float, y: Float, phase: Int): Boolean = false
     /** A tap on the menu screen that hit none of its buttons. */
     open fun onTap(x: Float, y: Float, w: Float, h: Float) {}
+    /** A sideways swipe on the menu screen, before it counts as button presses. True when it was used. */
+    open fun onSwipe(toRight: Boolean): Boolean = false
     /** The same as [onDrag] for the other screen: [dx] is how far the finger has gone sideways. */
     open fun onTopDrag(dx: Float, phase: Int): Boolean = false
     /** Two fingers moved apart ([zoomIn]) or together on the menu screen; once per pinch. True when it did something. */

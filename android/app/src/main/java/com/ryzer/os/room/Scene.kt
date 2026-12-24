@@ -71,9 +71,9 @@ private fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>)
         val printed = Paint(color = base, rough = if (card) .55f else .34f, coat = if (card) .1f else .55f)
         val paint = when (part) {
             Surface.BODY -> Paint(color = if (card) base else s.plastic, rough = if (card) .6f else .36f, coat = if (card) 0f else .2f)
-            Surface.FRONT -> if (art) Paint("front:${item.id}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE) .55f else 0f) else printed
-            Surface.SPINE -> Paint("spine:${item.spineId}", color = base, rough = printed.rough, coat = printed.coat)
-            Surface.BACK -> printed
+            Surface.FRONT -> if (art) Paint("front:${item.id}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE || s.kind == CaseKind.DEVICE) .55f else 0f) else printed
+            Surface.SPINE -> if (s.kind == CaseKind.DEVICE) Paint(color = 0xFF17181B.toInt(), rough = .4f) else Paint("spine:${item.spineId}", color = base, rough = printed.rough, coat = printed.coat)
+            Surface.BACK -> if (s.kind == CaseKind.DEVICE) Paint(color = s.plastic, rough = .5f) else printed
             Surface.GLASS -> Paint(coat = 1f, rough = .05f)
         }
         val key = "$id:$part"
@@ -105,6 +105,8 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     /** Moves cases out and back. Returns whether any still moves. */
     fun step(dt: Float): Boolean {
         val k = 1 - exp(-12 * dt); var moving = false
+        val near = if (zoom) 1f else 0f
+        if (close != near) { close += (near - close) * k; if (abs(near - close) < .002f) close = near; moving = true }
         for ((at, v) in pulled.toMap()) {
             val to = if (at.first == shelf && at.second == index) 1f else 0f
             val n = v + (to - v) * k
@@ -122,6 +124,16 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     /** The parts of the picture under bars, 0..1 of its height: cases stay clear of them. */
     fun insets(top: Float, bottom: Float) { this.top = top; this.bottom = bottom }
 
+    /** Close to the chosen phone or tablet, straight on, so its screen can be used. */
+    var zoom = false
+    private var close = 0f      // how far that has come, 0..1
+
+    private fun aimClose(aspect: Float) {
+        val s = chosen!!.spec; val p = layout.place(shelf, index, index); val v = closeHeight(s, aspect, top, bottom)
+        val middle = top + (1 - top - bottom) / 2
+        camera.aim(slid[shelf] + p.x, p.y + s.h / 200 - (.5f - middle) * v, p.z + s.d / 200 + v / (2 * tan(FOV / 2)), 0f)
+    }
+
     private var framedFor = emptyList<Any>()
     private var height = 0f
     private var distance = ShelfCamera.DISTANCE
@@ -134,7 +146,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { settle(); return }
         for (i in shelves.indices) if (i != shelf) places[i] = old.places[i].coerceAtMost((shelves[i].items.size - 1).coerceAtLeast(0))
         pulled.clear(); for ((at, v) in old.pulled) if (at.second < shelves[at.first].items.size) pulled[at] = v
-        old.slid.copyInto(slid)
+        old.slid.copyInto(slid); close = old.close
         camera.goOnFrom(old.camera)
     }
 
@@ -143,6 +155,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
 
     /** Points the camera at the chosen case, as close as the biggest case on its shelf allows. */
     fun aim(aspect: Float) {
+        if (zoom && chosen != null) { aimClose(aspect); return }
         listOf(shelf, aspect, top, bottom).let { if (it != framedFor) { framedFor = it; frame(aspect) } }
         camera.aim(slid[shelf] + if (chosen == null) 0f else layout.place(shelf, index).x, height, distance)
     }
@@ -190,7 +203,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         val x = camera.x; val y = camera.y
         val out = ArrayList<Solid>()
         val dist = camera.distance
-        val eye = floatArrayOf(x, y + ShelfCamera.LIFT, dist)
+        val eye = floatArrayOf(x, y + camera.lift, dist)
         val view = Mat4.lookAt(eye, floatArrayOf(x, y, 0f)); val projection = Mat4.perspective(FOV, aspect, 1f, 60f); val vp = projection * view
         val seen = ArrayList<Rect>()
         val halfH = tan(FOV / 2) * (dist - ShelfLayout.WALL_Z); val halfW = halfH * aspect + .3f
@@ -203,7 +216,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
             val pulledHere = out(i)
             for (k in layout.visible(i, x - slid[i], halfW)) {
                 val item = shelves[i].items[k]
-                val p = layout.place(i, k, pulledHere).let { Placed(i, k, it.x + slid[i], it.y, it.z, it.yaw) }
+                val p = layout.place(i, k, pulledHere).let { Placed(i, k, it.x + slid[i], it.y, it.z, if (i == shelf && k == index) it.yaw * (1 - close) else it.yaw) }
                 case(item, Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw), shelves[i].faceOut || k in pulledHere, out)
                 out.add(contact(item.spec, p, top)); seen.add(rect(vp, p, item.spec))
             }
@@ -214,6 +227,16 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
 }
 
 /** One case close up on a ledge, a little left of the middle so words fit beside it. */
+/** How much of the room's height fits in the picture when a device is close: its body is then just inside the bars. */
+private fun closeHeight(s: CaseSpec, aspect: Float, top: Float, bottom: Float) = maxOf(s.h / 100 / ((1 - top - bottom) * .95f), s.w / 100 / (aspect * .95f))
+
+/** Where the screen of a device is in the picture once the camera is close to it, 0..1 from the top left. */
+fun deviceScreen(s: CaseSpec, aspect: Float, top: Float, bottom: Float): ShelfScene.Rect {
+    val v = closeHeight(s, aspect, top, bottom); val middle = top + (1 - top - bottom) / 2
+    val w = (s.w - 2 * Cases.BEZEL) / 200 / v / aspect; val h = (s.h - 2 * Cases.BEZEL) / 200 / v
+    return ShelfScene.Rect(0, 0, .5f - w, middle - h, .5f + w, middle + h, 0f)
+}
+
 /** One case close up; without one, just the wall and the board. */
 fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float): Scene {
     val out = ArrayList<Solid>(); val floor = -1.15f

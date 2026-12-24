@@ -14,7 +14,9 @@ import kotlin.math.max
 class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     companion object {
         val TABS = listOf("CONTINUE", "SYSTEMS", "COLLECTIONS", "ANDROID", "TOOLS")
+        private const val ANDROID = 3
         const val TOOLS = 4
+        private const val ARRIVE = 550L     // the camera needs this long to reach a phone or tablet
         private const val BAR = 42f         // the tabs
         private const val HINTS = 38f
     }
@@ -47,6 +49,19 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     private val shelf get() = shelves[nav.row]
     private val game: Game? get() = shelf.games.getOrNull(nav.index)
+    /** The phone or tablet whose screen is open, up close. */
+    private var inside = false
+    private var insideAt = 0L
+    private val onTablet get() = tool?.kind == "tablet"
+    private val onDevice get() = tool?.let { it.kind == "tablet" || it.kind == "phone" } ?: false
+    private val tablet = art.deviceGrid(true, 0)
+    private val phone = art.deviceGrid(false, 0)
+    private val grid get() = if (onTablet) tablet else phone
+    private var deviceApps = mapOf<Boolean, List<AndroidApp>>()
+    private var deviceTurn = -1
+    private val apps get() = deviceApps[onTablet].orEmpty()
+    private val chosenApp get() = if (inside) apps.getOrNull(grid.index) else null
+
     private val tool: Tile? get() = shelf.tools.getOrNull(nav.index)
     private val empty get() = shelf.games.isEmpty() && shelf.tools.isEmpty()
 
@@ -74,7 +89,9 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (shown("played")) add("played", 2, "Most played", find(st.times.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key }))
         if (shown("added")) { add("added", 2, "New", app.visible(newest).filter { g -> Library.find(app.systems, g.key) === g }); findNewest(all) }
         if (all.isEmpty()) for (t in 0..2) out += Shelf("empty$t", t, "Add your games", emptyList(), emptyList(), true)
-        val tools = homeTiles(app).filter { BladeTabs.tabOf(it.kind) == 3 } + listOf(Tile("notifications", "Alerts"), Tile("wrapped", "Wrapped"), Tile("profile", "Profile"))
+        val android = app.cfg.showApps && !kid && shown("apps")
+        if (android) out += Shelf("android", ANDROID, "Android", emptyList(), listOf(Tile("tablet", "Android games"), Tile("phone", "Android apps")), true)
+        val tools = homeTiles(app).filter { BladeTabs.tabOf(it.kind) == 3 && it.kind != "apps" } + listOf(Tile("notifications", "Alerts"), Tile("wrapped", "Wrapped"), Tile("profile", "Profile"))
         out += Shelf("tools", TOOLS, "Tools", emptyList(), tools, true)
 
         shelves = out
@@ -82,6 +99,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val rows = out.map { s -> ShelfRow(s.id, s.tab, s.name, if (s.tools.isEmpty()) s.games.map { it.key } else s.tools.map { "tool:" + it.kind + it.label },
             s.games.map { g -> app.title(g).firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#' }, s.faceOut) }
         if (!::nav.isInitialized || !moved) nav = ShelfNav(rows) else nav.update(rows)
+        if (!onDevice) inside = false
         fill()
         art.prepare(out.map { it.games }, nav.row) { stale = true }
     }
@@ -104,16 +122,21 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private fun fill() {
         stale = false; filledAt = SystemClock.uptimeMillis(); version++
         val a = art
-        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { a.item(it) } else s.tools.map { a.tool(it.kind, it.label) }, s.faceOut) }
+        deviceTurn = AndroidApps.turn; deviceApps = listOf(true, false).associateWith { AndroidApps.list(app, it) }
+        tablet.update(deviceApps[true]!!.size); phone.update(deviceApps[false]!!.size)
+        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { a.item(it) } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label) }, s.faceOut) }
     }
 
-    override fun onResume() { rebuild(); lightNow() }
+    override fun onResume() { rebuild(); lightNow(); findApps() }
+
+    private fun findApps() { if (shelves.any { it.tab == ANDROID }) AndroidApps.load(app) { fill(); app.ctx.redraw() } }
 
     private fun lightNow() { isNight = nightNow(app.cfg.shelfLight, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
 
     override fun update(dt: Float) {
         lightNow()
         lookForArt()
+        if (deviceTurn != AndroidApps.turn && shelves.any { it.tab == ANDROID }) stale = true
         if (stale && SystemClock.uptimeMillis() - filledAt > 700) { fill(); app.ctx.redraw() }
     }
 
@@ -135,21 +158,22 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     override fun roomState(): RoomState {
         val h = app.logicalH; val hero = if (widgets) null else items[nav.row].items.getOrNull(nav.index)
-        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn)
+        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn, inside)
         state?.let { if (now == stateOf) return it }
         stateOf = now
-        return RoomState(version, items, nav.row, nav.index, hero, yaw, if (isNight) 1f else 0f, headerEnd / h, HINTS / h,
+        return RoomState(version, items, nav.row, nav.index, hero, yaw, if (isNight) 1f else 0f, headerEnd / h, HINTS / h, inside,
             app.ctx.splitScreen(), app.cfg.swapScreens, !app.animationsOn).also { state = it }
     }
 
     // ----- buttons and touch -----
 
-    fun showTab(n: Int) { moved = true; if (!nav.showTab(n)) app.sounds.play("error") else app.sounds.play("move") }
+    fun showTab(n: Int) { moved = true; inside = false; if (!nav.showTab(n)) app.sounds.play("error") else app.sounds.play("move") }
 
     override fun onShoulderCombo() { if (beforeTab in shelves.indices) nav.select(beforeTab, nav.placeOn(beforeTab)); beforeTab = -1 }
 
     override fun handle(a: String) {
         moved = true; surprise = null
+        if (inside) { handleInside(a); return }
         when (a) {
             "left", "right", "up", "down", "l", "r" -> {
                 if (a == "l" || a == "r") beforeTab = nav.row
@@ -159,6 +183,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             "start" -> game.let { g -> when {
                 g != null && g == paused && shelf.id == "recent" -> app.quitSuspended()
                 kid -> KidMode.unlock(app)
+                onDevice -> deviceOptions()
                 g != null -> gameOptions(app, g, shelf.id.takeIf { it.startsWith("collection:") }?.removePrefix("collection:")) { rebuild() }
                 else -> app.push(settingsMenu(app))
             } }
@@ -175,12 +200,54 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             g != null && g == paused -> app.resumeSuspended()
             g != null -> app.launch(g)
             t == null -> addGames()
+            onDevice -> enter()
             t.kind == "notifications" -> app.push(NotificationsScreen(app))
             t.kind == "wrapped" -> app.push(WrappedScreen(app))
             t.kind == "profile" -> app.push(profileMenu(app))
             t.kind == "random" -> random()
             else -> openTile(app, t)
         }
+    }
+
+    private fun enter() {
+        inside = true; insideAt = SystemClock.uptimeMillis()
+        if (app.animationsOn) ui.postDelayed({ app.ctx.redraw() }, ARRIVE + 20)
+    }
+
+    /** Buttons while a device's own screen is open. */
+    private fun handleInside(a: String) {
+        when (a) {
+            "b" -> { inside = false; app.sounds.play("back") }
+            "a" -> chosenApp?.let { app.sounds.play("select"); AndroidApps.open(app, it) }
+            "start" -> chosenApp?.let { appOptions(it) } ?: deviceOptions()
+            "select" -> app.push(settingsMenu(app))
+            "y" -> app.openSearch()
+            else -> if (grid.move(a)) app.sounds.play("move")
+        }
+    }
+
+    private fun appOptions(a: AndroidApp) {
+        val games = onTablet
+        fun put(place: String?, said: String) { app.pop(); AndroidApps.put(app, a, place); fill(); app.notify(said) }
+        app.push(Menu(app, a.label, listOf(
+            Item("Open", select = { app.pop(); AndroidApps.open(app, a) }),
+            if (games) Item("Move to the phone", "Shows it with your apps instead of your games.", select = { put("app", "${a.label} is on the phone now") })
+            else Item("Move to the tablet", "Shows it with your games instead of your apps.", select = { put("game", "${a.label} is on the tablet now") }),
+            Item("Hide here", "It stays installed. Bring it back with START on the phone or tablet.", select = { put("hidden", "${a.label} is hidden") }),
+            Item("App info", "Android's own page: storage, permissions, uninstall.", select = { app.pop(); runCatching {
+                app.ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${a.pkg}"))) } }))))
+    }
+
+    private fun deviceOptions() {
+        val hidden = AndroidApps.hidden(app)
+        app.push(Menu(app, tool?.label ?: "Android", listOf(Item("Open", select = { app.pop(); if (!inside) enter() })) +
+            hidden.map { a -> Item("Show ${a.label} again", "You hid this app from the shelf.", select = { app.pop(); AndroidApps.put(app, a, null); fill(); app.notify("${a.label} is back") }) }))
+    }
+
+    override fun onSwipe(toRight: Boolean): Boolean {
+        if (!inside) return false
+        if (grid.move(if (toRight) "l" else "r")) app.sounds.play("move")
+        return true
     }
 
     private fun addGames() {
@@ -200,13 +267,14 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val row = shelves.indexOfFirst { it.id == "system:${g.system.id}" }
         app.notify("Surprise! ${app.title(g)}")
         if (row < 0 || !app.animationsOn) { app.launch(g); return }
-        nav.select(row, shelves[row].games.indexOf(g)); surprise = g
+        inside = false; nav.select(row, shelves[row].games.indexOf(g)); surprise = g
         ui.postDelayed({ if (surprise === g && app.current === this) { surprise = null; app.launch(g) } }, 1100)
     }
 
     override fun onTap(x: Float, y: Float, w: Float, h: Float) {
         moved = true; surprise = null
-        if (y < headerEnd && y < BAR || y > h - HINTS) return
+        if (y < headerEnd || y > h - HINTS) return
+        if (inside) { val r = screen(w, h); if (!r.contains(x, y)) { inside = false; app.sounds.play("back") }; return }
         val (row, i) = app.ctx.room.pick(x / w, y / h) ?: run { if (empty) open(); return }
         if (row !in shelves.indices || i >= max(shelves[row].games.size, shelves[row].tools.size)) return
         if (row == nav.row && i == nav.index) open() else { nav.select(row, i); app.sounds.play("move") }
@@ -229,6 +297,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private val onBar = 0xFFF2E9DE.toInt()
 
     override fun hints(): List<Pair<String, String>> = when {
+        inside -> listOf("L/R" to "Page", "B" to "Back", "START" to "Options", "A" to "Open")
         empty -> listOf("L/R" to "Tabs", "A" to "Add games")
         tool != null -> listOf("L/R" to "Tabs", "X" to "Random", "Y" to "Search", "A" to "Open")
         else -> listOf("L/R" to "Tabs", "START" to if (paused != null && game == paused && shelf.id == "recent") "Quit" else if (kid) "Unlock" else "Options",
@@ -237,27 +306,40 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     override fun draw(c: Canvas, w: Float, h: Float) {
         drawTabs(c, w)
-        val n = max(shelf.games.size, shelf.tools.size)
+        val n = if (inside) apps.size else max(shelf.games.size, shelf.tools.size)
         val status = when {
             app.scanning -> "Scanning..."
             Scraper.running -> "Artwork ${Scraper.checked}/${Scraper.total}"
             n == 0 -> ""
+            inside -> "${grid.index + 1} of $n"
             else -> "${nav.index + 1} of $n"
         }
         val y = if (single) 80f else 46f; val soft = withAlpha(onBar, .7f)
         val right = if (status.isEmpty()) w - 18 else G.text(c, status, w - 18, y + 3, 20f, soft, align = 'r').left - 12
         if (single && !empty) {
-            val name = game?.let { app.title(it) } ?: tool?.label ?: ""
-            val lw = label(c, game?.system?.short ?: "TOOLS", 16f, 50f, 20f, w * .4f, barAccent)
+            val name = chosenApp?.label ?: game?.let { app.title(it) } ?: tool?.label ?: ""
+            val lw = label(c, game?.system?.short ?: TABS[shelf.tab], 16f, 50f, 20f, w * .4f, barAccent)
             Skin.text(c, name, lw + 12, 44f, 34f, onBar, maxW = w - lw - 30)
             G.text(c, shelf.name + (game?.let { "  ·  " + lineFor(it) } ?: ""), 18f, y + 3, 20f, soft, maxW = right - 18)
-        } else G.text(c, shelf.name, 18f, y, 26f, onBar, isBold = true, maxW = right - 18)
+        } else G.text(c, chosenApp?.label ?: if (onDevice) tool!!.label else shelf.name, 18f, y, 26f, onBar, isBold = true, maxW = right - 18)
         if (empty) {
             val lines = G.wrap(if (kid) "No games yet. Ask a grown-up to add some." else "Put games in ROMs/<system>, or press A to pick the folder they are in.", 26f, w * .8f)
             lines.forEachIndexed { i, l -> G.text(c, l, w / 2, h * .36f + i * 30, 26f, ink, align = 'c') }
         }
+        if (inside && (!app.animationsOn || SystemClock.uptimeMillis() - insideAt >= ARRIVE)) {
+            val r = screen(w, h); val g = grid
+            AndroidApps.drawScreen(c, app, r, onTablet, apps, g, true, barAccent)
+            AndroidApps.cells(r, g).forEachIndexed { k, cell ->
+                val i = g.page * g.size + k
+                if (i < apps.size) app.hit(cell) { if (g.index == i) handle("a") else { g.select(i); app.sounds.play("move") } }
+            }
+        }
         drawHints(c, w, h)
     }
+
+    /** Where the device's screen is once the camera is close to it. */
+    private fun screen(w: Float, h: Float) = deviceScreen(if (onTablet) Cases.TABLET else Cases.PHONE, w / h, headerEnd / h, HINTS / h)
+        .let { RectF(it.left * w, it.top * h, it.right * w, it.bottom * h) }
 
     /** A slanted label in the accent colour. Returns its right edge. */
     private fun label(c: Canvas, s: String, x: Float, y: Float, size: Float, room: Float, col: Int = accent): Float {
@@ -321,6 +403,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (news > 0) x = Skin.text(c, "$news NEW", x, 18f, 22f, accent, align = 'r').left - 14
         Skin.text(c, greeting(app), 57f, 14f, 27f, ink, maxW = x - 67)
         if (widgets) { Widgets.drawFlat(c, app, th, w, h); return }
+        if (onDevice) { deviceTop(c, w, h); return }
         val g = game ?: return
         if (w < h * 1.2f) {   // the case fills a narrow screen, so only its name fits
             val lw = label(c, g.system.short, 16f, 54f, 20f, w * .4f)
@@ -344,6 +427,20 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         }
     }
 
+    /** The top screen next to the phone or tablet. */
+    private fun deviceTop(c: Canvas, w: Float, h: Float) {
+        val a = chosenApp; val narrow = w < h * 1.2f
+        val left = if (narrow) 16f else w * .56f; val room = w - left - 20; var y = if (narrow) 54f else 88f
+        label(c, "Android", left, y, 20f, room); y += 34
+        var size = 42f; val name = (a?.label ?: tool!!.label).uppercase()
+        fun lines() = SkinMath.twoLines(name, room) { Skin.measure(it, size) }
+        while (size > 28f && (lines().size > 2 || lines().any { Skin.measure(it, size) > room })) size -= 2f
+        for (l in lines().take(2)) { Skin.text(c, l, left, y, size, ink, maxW = room); y += size * .88f }
+        y += 12
+        G.text(c, if (!AndroidApps.loaded) "Looking for apps..." else if (a != null) (if (onTablet) "Game" else "App") else plural(apps.size, if (onTablet) "game" else "app"), left + 2, y, 22f, dim)
+        if (a != null && !narrow) AndroidApps.icon(app, a)?.let { c.drawBitmap(it, null, RectF(left + 2, y + 40, left + 98, y + 136), G.bitmapPaint) }
+    }
+
     private fun meters(g: Game): List<Triple<String, String, Int>> {
         val st = app.state; val time = st.playtime(g.key)
         if (time > 0) {
@@ -356,5 +453,5 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             Triple("PLAYED", "$played / $n", SkinMath.segmentsOn(played.toDouble(), n.toDouble())))
     }
 
-    init { lightNow(); rebuild() }   // last, so everything above is set
+    init { lightNow(); rebuild(); findApps() }   // last, so everything above is set
 }

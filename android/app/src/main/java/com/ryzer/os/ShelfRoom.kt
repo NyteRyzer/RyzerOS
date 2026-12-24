@@ -12,6 +12,8 @@ class RoomState(
     /** What stands on the top screen, and how far a finger has turned it. */
     val hero: Item?, val yaw: Float,
     val night: Float, val insetTop: Float, val insetBottom: Float,
+    /** Close to the chosen phone or tablet. */
+    val zoom: Boolean,
     /** One tall screen that stands in for two. */
     val split: Boolean, val swapped: Boolean,
     /** Animations are off: everything is where it belongs at once. */
@@ -51,11 +53,11 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
         if (s !== before) {
             var sc = scene
             if (sc == null || before == null || before.version != s.version) {
-                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.aim(aspect)
+                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom; made.aim(aspect)
                 if (sc != null) made.goOnFrom(sc) else made.settle()
                 sc = made; scene = made
             }
-            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.aim(aspect)
+            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.aim(aspect)
             if (before == null) night = s.night
             if (before == null) yaw = REST + s.yaw else if (before.hero?.name != s.hero?.name) yaw = REST + s.yaw - SWING
             shown = s; shownOn = mainOn

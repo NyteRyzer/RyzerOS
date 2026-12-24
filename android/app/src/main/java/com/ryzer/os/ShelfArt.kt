@@ -57,6 +57,21 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         return Item(TOOL_BOX, label, id, CARD)
     }
 
+    private val screens = HashMap<Boolean, String>()
+
+    /** The Android tablet or phone, with its first page of apps on the screen. [turn] changes when that looks different. */
+    fun device(games: Boolean, turn: Int, label: String): Item {
+        val spec = if (games) Cases.TABLET else Cases.PHONE; val id = "device:$games:$turn"
+        if (screens[games] != id) {
+            val k = 720f / max(spec.w, spec.h); val w = ((spec.w - 2 * Cases.BEZEL) * k).toInt(); val h = ((spec.h - 2 * Cases.BEZEL) * k).toInt()
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val apps = AndroidApps.list(app, games)
+            b.eraseColor(0xFF17181B.toInt()); AndroidApps.drawScreen(Canvas(b), app, RectF(0f, 0f, w.toFloat(), h.toFloat()), games, apps, deviceGrid(games, apps.size), false, 0)
+            boxes[id] = b; screens.put(games, id)?.let { boxes.remove(it) }
+        }
+        return Item(spec, label, id, spec.plastic)
+    }
+    fun deviceGrid(games: Boolean, count: Int) = if (games) AppGrid(count, 5, 3) else AppGrid(count, 3, 5)
+
     /** Looks at the covers of [rows], the one at [from] first. [changed] is told each time a row turns out to look different. */
     fun prepare(rows: List<List<Game>>, from: Int, changed: () -> Unit) {
         val mine = ++round

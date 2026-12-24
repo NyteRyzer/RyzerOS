@@ -904,6 +904,9 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
         val dx = e.x - downX; val dy = e.y - downY
         val step = 48 * resources.displayMetrics.density
         if (abs(dx) > step && abs(dx) > abs(dy)) {
+            var used = false
+            a.safely { used = a.current?.onSwipe(dx > 0) == true }
+            if (used) { a.lastInput = SystemClock.uptimeMillis(); a.ctx.redraw(); return true }
             repeat((abs(dx) / (step * 2)).toInt().coerceIn(1, 5)) { a.handle(if (dx < 0) "right" else "left") }
             return true
         }

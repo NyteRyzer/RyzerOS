@@ -8,7 +8,7 @@ import kotlin.math.max
  * "published" = found in a source (see the 4.0 design); "estimated" = to be checked before 4.0 ships.
  */
 
-enum class CaseKind { KEEP, CLAMSHELL, JEWEL, CARDBOARD, MARQUEE }
+enum class CaseKind { KEEP, CLAMSHELL, JEWEL, CARDBOARD, MARQUEE, DEVICE }
 
 /** What comes out of the case. */
 enum class Media { CARTRIDGE, CARD, UMD, DISC, MINI_DISC, FLOPPY, COIN }
@@ -19,6 +19,12 @@ class CaseSpec(val kind: CaseKind, val w: Float, val h: Float, val d: Float, val
 class Crop(val u0: Float, val v0: Float, val u1: Float, val v1: Float, val border: Boolean)
 
 object Cases {
+    /** The Android shelf's tablet and phone: made up, no real model. */
+    val TABLET = CaseSpec(CaseKind.DEVICE, 200f, 135f, 9f, 0xFF2A2C31.toInt(), Media.CARD)
+    val PHONE = CaseSpec(CaseKind.DEVICE, 74f, 150f, 9f, 0xFF2A2C31.toInt(), Media.CARD)
+    /** Millimetres from a device's edge to its picture. */
+    const val BEZEL = 5f
+
     private const val CARD_BROWN = 0xFF8A7B66.toInt()
     private const val TOLERANCE = 0.08f
 

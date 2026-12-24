@@ -70,6 +70,7 @@ private class Builder {
     }
 
     fun quad(a: Int, b: Int, c: Int, d: Int) { for (i in intArrayOf(a, b, c, a, c, d)) ix.add(i.toShort()) }
+    fun tri(a: Int, b: Int, c: Int) { ix.add(a.toShort()); ix.add(b.toShort()); ix.add(c.toShort()) }
     fun build() = MeshData(v.copyOf(n), ix.toShortArray())
 }
 
@@ -102,6 +103,11 @@ object CaseMesh {
                 })
                 faces(floatArrayOf(-w / 2 + hinge, w / 2 - .025f, .025f, h - .025f), .02f, d * .4f + LIFT, d * .7f)
                 out[Surface.GLASS] = box(w, h, d, .008f, 1)
+            }
+            CaseKind.DEVICE -> {
+                val e = Cases.BEZEL / 100
+                out[Surface.BODY] = slab(w, h, d, .1f)
+                faces(floatArrayOf(-w / 2 + e, w / 2 - e, e, h - e), .12f, spineW = d * .4f)
             }
             CaseKind.MARQUEE -> {
                 out[Surface.BODY] = box(w, h, d, .02f, 1)
@@ -140,6 +146,25 @@ object CaseMesh {
         val v = ArrayList<Float>(); val ix = ArrayList<Short>()
         for (p in parts) { val base = v.size / 8; p.vertices.forEach(v::add); p.indices.forEach { ix.add((it + base).toShort()) } }
         return MeshData(v.toFloatArray(), ix.toShortArray())
+    }
+
+    /** A flat plate whose four corners are round when seen from the front, with softly rounded edges. */
+    private fun slab(w: Float, h: Float, d: Float, r: Float) = Builder().run {
+        val steps = 6; val bevel = d * .22f
+        // Outline from the front, anticlockwise: corner arcs, each point with its outward direction
+        val rim = (0 until 4).flatMap { q ->
+            val cx = (w / 2 - r) * (if (q == 0 || q == 3) 1 else -1); val cy = h / 2 + (h / 2 - r) * (if (q < 2) 1 else -1)
+            (0..steps).map { i -> val a = (q + i / steps.toFloat()) * (Math.PI / 2).toFloat(); floatArrayOf(cx, cy, kotlin.math.cos(a), kotlin.math.sin(a)) }
+        }
+        fun ring(rad: Float, z: Float, nz: Float, side: Float) = rim.map { p -> corner(floatArrayOf(p[0] + p[2] * rad, p[1] + p[3] * rad, z), p[2] * side, p[3] * side, nz, 0f, 0f) }
+        val soft = .7071f
+        val rings = listOf(ring(r - bevel, d / 2, 1f, 0f), ring(r - bevel * .3f, d / 2 - bevel * .3f, soft, soft), ring(r, d / 2 - bevel, 0f, 1f),
+            ring(r, -d / 2 + bevel, 0f, 1f), ring(r - bevel * .3f, -d / 2 + bevel * .3f, -soft, soft), ring(r - bevel, -d / 2, -1f, 0f))
+        val n = rim.size
+        for (k in 0 until rings.size - 1) for (i in 0 until n) { val j = (i + 1) % n; quad(rings[k][i], rings[k + 1][i], rings[k + 1][j], rings[k][j]) }
+        val front = corner(floatArrayOf(0f, h / 2, d / 2), 0f, 0f, 1f, 0f, 0f); val back = corner(floatArrayOf(0f, h / 2, -d / 2), 0f, 0f, -1f, 0f, 0f)
+        for (i in 0 until n) { val j = (i + 1) % n; tri(front, rings[0][i], rings[0][j]); tri(back, rings.last()[j], rings.last()[i]) }
+        build()
     }
 
     fun roundedBox(w: Float, h: Float, d: Float, r: Float, steps: Int) = box(w, h, d, r, steps)

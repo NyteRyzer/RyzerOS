@@ -321,6 +321,7 @@ class PlayState(private val file: File) {
     val lastPlayed = HashMap<String, Long>()      // when each game was last started
     val gameScreen = HashMap<String, String>()    // per-game "main" | "second" for dual-screen play
     val tags = HashMap<String, MutableList<String>>()   // your own labels per game (Co-op, RPG...)
+    val appPlace = HashMap<String, String>()     // Android apps you moved on the shelf: game | app | hidden
     val upNext = mutableListOf<String>()          // games you queued to play next (front of Continue)
     @Volatile var pendingKey: String? = null      // read by background work that waits while a game runs
     var pendingStart = 0L
@@ -359,6 +360,7 @@ class PlayState(private val file: File) {
             gameScreen.putAll(j.optJSONObject("gameScreen").stringMap())
             j.optJSONObject("tags")?.let { t -> t.keys().forEach { tags[it] = t.getJSONArray(it).strings().toMutableList() } }
             upNext += j.optJSONArray("upNext").strings()
+            j.optJSONObject("appPlace")?.let { p -> p.keys().forEach { appPlace[it] = p.getString(it) } }
             if (lastPlayed.isEmpty()) for ((k, t, _) in sessions) if (k !in lastPlayed) lastPlayed[k] = t   // from older versions
             pendingKey = j.optString("pendingKey").ifEmpty { null }
             pendingStart = j.optLong("pendingStart", 0)
@@ -389,7 +391,7 @@ class PlayState(private val file: File) {
         put("sessions", JSONArray().apply { sessions.forEach { (k, t, secs) -> put(JSONArray().put(k).put(t).put(secs)) } })
         put("bestScores", JSONObject(bestScores as Map<*, *>)); put("firstSeen", JSONObject(firstSeen as Map<*, *>))
         put("lastPlayed", JSONObject(lastPlayed as Map<*, *>)); put("gameScreen", JSONObject(gameScreen as Map<*, *>))
-        put("tags", JSONObject().apply { tags.forEach { (k, v) -> if (v.isNotEmpty()) put(k, JSONArray(v)) } }); put("upNext", JSONArray(upNext))
+        put("tags", JSONObject().apply { tags.forEach { (k, v) -> if (v.isNotEmpty()) put(k, JSONArray(v)) } }); put("upNext", JSONArray(upNext)); put("appPlace", JSONObject(appPlace as Map<*, *>))
         put("pendingKey", pendingKey ?: ""); put("pendingStart", pendingStart)
         put("pendingEmu", pendingEmu ?: ""); put("pendingPkg", pendingPkg ?: "")
         put("suspendedKey", suspendedKey ?: ""); put("suspendedEmu", suspendedEmu ?: "")
