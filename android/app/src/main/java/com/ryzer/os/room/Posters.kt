@@ -27,11 +27,10 @@ object Posters {
             4 -> { poly(shape, .5f, .36f, .84f, .93f, .16f, .93f); g.drawCircle(fw * .5f, fh * .72f, m * .11f, second) }
             else -> for (y in 0 until 4) for (x in 0 until 4) g.drawCircle(fw * (.17f + x * .22f), fh * .47f + y * fh * .14f, minOf(fw * .085f, fh * .062f), if ((x * y + x) % 3 == 0) second else shape)
         }
-        val words = name.uppercase().split(' ')
-        val t = ink(c).apply { typeface = black; letterSpacing = -.02f; textSize = m * .155f }
-        val widest = words.maxOf { t.measureText(it) }
-        if (widest > fw * .86f) t.textSize *= fw * .86f / widest
-        words.forEachIndexed { i, word -> g.drawText(word, fw * .065f, fh * .045f + t.textSize * (.8f + i * .92f), t) }
+        val t = ink(c).apply { typeface = black; letterSpacing = -.02f }
+        val text = posterText(name, m * .155f, fw * .86f, fh * .36f) { size, line -> t.textSize = size; t.measureText(line) }
+        t.textSize = text.size
+        text.lines.forEachIndexed { i, line -> g.drawText(line, fw * .065f, fh * .045f + t.textSize * (.8f + i * .92f), t) }
         return bmp
     }
 

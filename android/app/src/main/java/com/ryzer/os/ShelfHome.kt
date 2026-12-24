@@ -389,7 +389,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private fun lineFor(g: Game): String {
         val last = app.state.lastPlayed[g.key]
         return when {
-            g == paused -> "Paused. ${Suspend.label(app.state.suspendedAt, System.currentTimeMillis())}"
+            g == paused -> Suspend.label(app.state.suspendedAt, System.currentTimeMillis())
             g.key in app.state.upNext -> "Up next in your queue"
             shelf.id == "foryou" && nav.index == 0 && "gotd" !in app.cfg.hiddenTiles -> "Game of the day"
             last != null -> "Last played ${agoText(last)}" + if (single) ", ${formatDuration(app.state.playtime(g.key))} in all" else ""

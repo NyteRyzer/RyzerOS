@@ -63,3 +63,19 @@ fun posterStyle(name: String): PosterStyle {
     h = h xor (h ushr 15)
     return PosterStyle(Math.floorMod(h, 6), Math.floorMod(h / 6, PALETTES.size))
 }
+
+class PosterText(val lines: List<String>, val size: Float)
+
+/** A title in capitals for a poster: a word on each line if there is room, otherwise fuller lines and smaller letters. [measure] (size, text). */
+fun posterText(title: String, size: Float, room: Float, height: Float, measure: (Float, String) -> Float): PosterText {
+    val words = title.uppercase().split(' '); var s = size
+    while (true) {
+        val widest = words.maxOf { measure(s, it) }
+        if (widest > room) s *= room / widest * .999f
+        if (words.size * s * .92f <= height) return PosterText(words, s)
+        val full = ArrayList<String>()
+        for (w in words) if (full.isNotEmpty() && measure(s, full.last() + " " + w) <= room) full[full.size - 1] += " $w" else full += w
+        if (full.size * s * .92f <= height || s < 4f) return PosterText(full, s)
+        s *= .94f
+    }
+}
