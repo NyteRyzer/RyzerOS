@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Runs Shelf Home in an emulator: pictures of everything, the stress checks, or starting games. Exits 1 if a check fails.
+"""Runs Shelf Home in an emulator: pictures of everything, the stress checks, starting games, or the menu in games. Exits 1 if a check fails.
 
-    python3 tools/shelf_shots.py pictures|stress|play RYZER.apk DEMO_DIR OUT_DIR [ANOTHER.apk]
+    python3 tools/shelf_shots.py pictures|stress|play|menu RYZER.apk DEMO_DIR OUT_DIR [ANOTHER.apk]
 """
 import json
 import re
@@ -301,8 +301,95 @@ def play():
     sh("rm -f /sdcard/RyzerOS/crash.txt")
 
 
+PAD = {"select": 314, "start": 315, "a": 304, "b": 305, "up": 544, "down": 545, "l1": 310}
+
+
+def pad(*steps):
+    """A real gamepad for Android (typed keys skip the button filter): "select+", "start-", or a pause in ms."""
+    dev = [{"id": 1, "command": "register", "name": "Test Pad", "vid": 0x18d1, "pid": 0x2c42, "bus": "usb",
+            "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": list(PAD.values())}]}, {"id": 1, "command": "delay", "duration": 1500}]
+    for s in steps:
+        dev.append({"id": 1, "command": "delay", "duration": s} if isinstance(s, int) else
+                   {"id": 1, "command": "inject", "events": [1, PAD[s[:-1]], int(s[-1] == "+"), 0, 0, 0]})
+    dev.append({"id": 1, "command": "delay", "duration": 700})
+    f = DEMO / "pad.json"; f.write_text("\n".join(json.dumps(d) for d in dev)); adb("push", str(f), "/data/local/tmp/pad.json")
+    out = sh("uinput /data/local/tmp/pad.json").strip()
+    if out:
+        print("    uinput:", out[:300])
+
+
+HOLD = ("select+", "start+", 1100, "start-", "select-", 500)
+
+
+def heard(what):
+    return len(re.findall(rf"StandIn.*: {what}", log()))
+
+
+def in_front():
+    m = re.search(r"mCurrentFocus=\S+ \S+ ([^ }]+)", sh("dumpsys window")); return m.group(1) if m else "?"
+
+
+def menu():
+    """The menu over a stand-in game that writes down what happens to it."""
+    sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.MenuButtonService"); sh("settings put secure accessibility_enabled 1")
+    sh(f"cmd package set-home-activity {PKG}/.MainActivity")
+    emus = json.loads(Path("android/app/src/main/assets/emulators.json").read_text())
+    for e in ("ppsspp", "retroarch"):
+        emus["emulators"][e]["components"] = ["com.ryzer.os.demo/com.ryzer.os.demo.StandInActivity"]
+    f = DEMO / "emulators.json"; f.write_text(json.dumps(emus)); adb("push", str(f), "/sdcard/RyzerOS/emulators.json")
+
+    def play_with(emulator):
+        st = json.loads((DEMO / "RyzerOS" / "state.json").read_text()); st["gameEmu"] = {k: emulator for k in st["recent"]}
+        f = DEMO / "state-now.json"; f.write_text(json.dumps(st)); sh("am force-stop com.ryzer.os.demo"); sh(f"am force-stop {PKG}"); adb("push", str(f), "/sdcard/RyzerOS/state.json")
+        start(launchScene="off", notifBanners=False); time.sleep(3); keys("right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}"); time.sleep(4)
+        ok = "StandIn" in in_front(); expect(ok, f"{emulator}: the game is in front"); return ok
+
+    def opened(why):
+        there = "GameMenuActivity" in in_front(); expect(there, f"{why}: the menu is over the game"); return there
+
+    play_with("ppsspp"); time.sleep(4)
+    bound = sh("dumpsys accessibility"); expect("Ryzer menu button" in bound.split("Bound services", 1)[-1][:400], "the menu button service runs")
+    pad("select+", 200, "select-", 200, "start+", 200, "start-", 200, "l1+", 100, "select+", "start+", 900, "start-", "select-", "l1-")
+    expect("StandIn" in in_front(), "single presses and other combinations are left alone")
+    expect(all(heard(f"KEY {w} {k}") >= 2 for w in ("down", "up") for k in (108, 109)), "every button reaches the game")
+    adb("logcat", "-c"); pad(*HOLD); opened("SELECT + START"); shot("menu-over"); expect(heard("PAUSED") == 1, "the game is paused")
+    adb("logcat", "-c"); keys("b"); time.sleep(1); expect("StandIn" in in_front() and heard("RESUMED") == 1 and heard("OPENED") == 0, "B goes on with the same game")
+    m = re.search(r"RESUMED at (\d+)", log()); expect(m and int(m.group(1)) > 0, f"where it was (frame {m and m.group(1)})")
+    # resume, ryzer, switch, options, shot, volume, brightness, quit
+    adb("logcat", "-c"); pad(*HOLD); keys("down down down a"); time.sleep(2); expect(heard("OWN MENU true") == 1, "Emulator options opens the emulator's own menu")
+    n = lambda: len([x for x in sh("find /sdcard/Pictures/Screenshots /sdcard/DCIM/Screenshots -name '*.png' 2>/dev/null").split("\n") if x.strip()])
+    before = n(); pad(*HOLD); keys("down down down down a"); time.sleep(5); expect(n() == before + 1, f"Screenshot: {n() - before} new"); shot("after-screenshot")
+    pad(*HOLD); keys("down a"); time.sleep(3); shot("menu-to-ryzer"); expect("MainActivity" in in_front() and room_there("menu-to-ryzer"), "Back to Ryzer")
+    front(); time.sleep(1); adb("logcat", "-c"); keys("a"); time.sleep(3); expect("StandIn" in in_front() and heard("OPENED") == 0, "A on the paused game goes on with it")
+    # Home
+    adb("logcat", "-c"); sh("input keyevent 3"); time.sleep(3); shot("menu-home"); expect("MainActivity" in in_front() and heard("PAUSED") == 1, "Home leaves the game")
+    keys("a"); time.sleep(3); expect("StandIn" in in_front() and heard("RESUMED") == 1 and heard("OPENED") == 0, "Home, then A: back in the game, so the menu was there")
+    sh("input keyevent 3"); time.sleep(2.5); sh("input keyevent 3"); time.sleep(2); shot("menu-home-twice"); expect(room_there("menu-home-twice"), "Home twice is the shelf")
+    keys("a"); time.sleep(3); expect("StandIn" in in_front(), "the paused game again")
+    # Switch, then quit
+    adb("logcat", "-c"); pad(*HOLD); keys("down down a"); time.sleep(.5); shot("menu-switch"); keys("a"); time.sleep(5); expect("StandIn" in in_front() and heard("OPENED") == 1, "Switch game starts the other game")
+    pad(*HOLD); keys("up a"); time.sleep(.5); shot("menu-quit"); expect("GameMenuActivity" in in_front(), "Quit asks first"); keys("a"); time.sleep(3.5); shot("after-quit")
+    expect("MainActivity" in in_front() and room_there("after-quit"), "Quit ends on the shelf"); no_errors("menu")
+    pad(*HOLD); expect("MainActivity" in in_front(), "without a game the buttons do nothing")
+
+    # RetroArch's commands
+    play_with("retroarch"); time.sleep(3); pad(*HOLD); time.sleep(1); opened("RetroArch"); shot("menu-retroarch")
+    keys("down down down a"); time.sleep(1.5); expect(heard("COMMAND SAVE_STATE") == 1 and "StandIn" in in_front(), "Save state")
+    adb("logcat", "-c"); pad(*HOLD); time.sleep(1); keys("up a a"); time.sleep(4); shot("after-retroarch-quit")
+    expect(heard("COMMAND QUIT") == 2 and heard("CLOSED") == 1 and "MainActivity" in in_front(), f"RetroArch closes itself ({heard('COMMAND QUIT')}, {heard('CLOSED')})")
+
+    # Two screens: the button on the panel
+    sh("settings put global overlay_display_devices 640x480/160"); time.sleep(5); play_with("ppsspp"); shot("menu-panel")
+    ids = [int(x) for x in re.findall(r"mDisplayId=(\d+)", sh("dumpsys display"))]; second = max(ids or [0]); adb("logcat", "-c")
+    sh(f"input -d {second} tap 576 445"); time.sleep(2); opened(f"Menu on the panel (screen {second})"); shot("menu-two-screens")
+    keys("b"); time.sleep(3); expect("StandIn" in in_front() and heard("RESUMED") >= 1 and heard("CLOSED") == 0, "closing it leaves the panel and the game")
+    pad(*HOLD); keys("up a a"); time.sleep(5); shot("two-screens-after-quit"); expect("MainActivity" in in_front(), "Quit with two screens")
+    sh("settings put global overlay_display_devices none"); no_errors("menu two screens")
+    sh("rm -f /sdcard/RyzerOS/crash.txt")
+
+
 if __name__ == "__main__":
     setup()
-    {"pictures": pictures, "stress": stress, "play": play}[PART]()
+    {"pictures": pictures, "stress": stress, "play": play, "menu": menu}[PART]()
     print("FAILED:\n  " + "\n  ".join(fails) if fails else "All checks passed")
     sys.exit(1 if fails else 0)

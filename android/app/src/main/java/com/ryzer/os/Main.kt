@@ -233,21 +233,36 @@ class Ryzer(val ctx: MainActivity) {
     fun resumeSuspended() {
         val g = suspendedGame() ?: return
         sounds.play("select")
-        launchNow(g, resume = true)   // no splash: you're going back, not starting
+        // No splash: you're going back, not starting. Black until the emulator is in front, so the shelf doesn't flash by
+        val cover = ResumeCover(this)
+        push(cover)
+        launchNow(g, resume = true) { show -> stack.remove(cover); show() }
+        if (current !== cover) stack.remove(cover)      // told why it can't: that's what you see now
     }
 
     /** Asks, then closes the paused game's emulator (it's in the background, so Android lets Ryzer stop it). */
     fun quitSuspended() {
         val g = suspendedGame() ?: return
-        val pkg = state.suspendedPkg
         push(Confirm(this, "Quit ${title(g)}? Unsaved progress will be lost.", yes = "Quit game") {
-            if (pkg != null) runCatching {
-                (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).killBackgroundProcesses(pkg)
-            }
-            state.clearSuspended(); state.save()
-            notify("Closed ${title(g)}. If it still shows in Android's recent apps, swipe it away there.", 4f)
-            current?.onResume()
+            val run = GameMenu.running(this) ?: return@Confirm
+            GameMenu.askToClose(run) { asked -> endSuspended(run, asked) }
         })
+    }
+
+    /** What to do when Ryzer is in front again, set by the menu over a game. */
+    var onReturn: ((Ryzer) -> Unit)? = null
+
+    /** The paused game is over. [asked]: its emulator took the request to close itself. */
+    fun endSuspended(run: Running, asked: Boolean) {
+        if (state.suspendedKey == run.game.key) { state.clearSuspended(); state.save() }
+        // A moment later: right after Ryzer came to the front Android doesn't see the emulator as background yet
+        if (run.pkg != null) main.postDelayed({
+            if (state.pendingKey == null && state.suspendedKey == null) runCatching {
+                (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).killBackgroundProcesses(run.pkg) }
+        }, 1200)
+        notify(MenuRules.quitMessage(title(run.game), Launcher.label(this, run.emu), asked, Build.VERSION.SDK_INT), 4f)
+        safely { current?.onResume() }
+        ctx.redraw()
     }
 
     /** Emulator id for the next launch only (game options > Play with...). */
@@ -1015,6 +1030,10 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == Updater.ACTION_STATUS) { app?.let { Updater.onStatus(it, intent) }; return }
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) app?.let { a ->
+            if (a.current is GameMenuScreen) a.pop()        // Home in the menu: the shelf
+            else if (a.cfg.homeMenu && a.state.pendingKey != null) a.onReturn = { GameMenu.show(it) }
+        }
         openShowcase(intent)
     }
 
@@ -1087,6 +1106,7 @@ class MainActivity : Activity() {
             a.lastInput = SystemClock.uptimeMillis()
             a.safely { (a.current as? PlayScreen)?.onReturn() }
             a.safely { a.current?.onResume() }
+            a.onReturn?.let { a.onReturn = null; a.safely { it(a) } }
         }
         updateDisplays()
         room.pause(false)
@@ -1235,6 +1255,9 @@ class MainActivity : Activity() {
         KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_A -> "select"
         else -> null
     }
+
+    /** What a button does in Ryzer, or null. */
+    fun button(code: Int): String? = action(code)?.let { swap(it) }
 
     private fun swap(a: String) = if (app?.cfg?.swapAB == true) when (a) { "a" -> "b"; "b" -> "a"; else -> a } else a
 

@@ -128,6 +128,10 @@ class Config(private val file: File) {
     var consoleStyle = "shelf"   // the console style last picked (Styles.ALL)
     var shelfAsked = false       // 4.0: "Try the shelf" was answered, or never needed asking
     var previousLook: Look? = null   // your look from before the first style, for "Restore my previous look"
+    // 4.2: the menu in every game
+    var homeMenu = true          // Home (when Ryzer is the home app) opens it while a game runs
+    var menuCombo = "select+start"   // Combos
+    var menuHold = 500           // ms
     // 2.2
     var autoArt = true           // download missing artwork after each library scan
     var artWifiOnly = true
@@ -204,6 +208,7 @@ class Config(private val file: File) {
         artTint = j.optBoolean("artTint", artTint); systemAccent = j.optBoolean("systemAccent", systemAccent)
         rgb = j.optBoolean("rgb", rgb); nightLight = j.optInt("nightLight", nightLight); glass = j.optBoolean("glass", glass)
         shelfWood = j.optString("shelfWood", shelfWood); shelfWall = j.optString("shelfWall", shelfWall); shelfOrder = j.optString("shelfOrder", shelfOrder)
+        homeMenu = j.optBoolean("homeMenu", homeMenu); menuCombo = j.optString("menuCombo", menuCombo); menuHold = j.optInt("menuHold", menuHold)
         shelfLight = j.optString("shelfLight", shelfLight); quality3d = j.optString("quality3d", quality3d); tier3d = j.optString("tier3d", tier3d)
         homeLayout = j.optString("homeLayout", "blades"); bootStyle = j.optString("bootStyle", bootStyle)
         soundPack = j.optString("soundPack", soundPack); music = j.optBoolean("music", music)
@@ -267,6 +272,7 @@ class Config(private val file: File) {
         put("companion", companion); put("gameScreen", gameScreen); put("breakMinutes", breakMinutes); put("dailyLimit", dailyLimit)
         put("artTint", artTint); put("systemAccent", systemAccent); put("rgb", rgb); put("nightLight", nightLight); put("glass", glass)
         put("shelfWood", shelfWood); put("shelfWall", shelfWall); put("shelfOrder", shelfOrder)
+        put("homeMenu", homeMenu); put("menuCombo", menuCombo); put("menuHold", menuHold)
         put("shelfLight", shelfLight); put("quality3d", quality3d); put("tier3d", tier3d)
         put("homeLayout", homeLayout); put("bootStyle", bootStyle); put("soundPack", soundPack); put("music", music)
         put("musicVolume", musicVolume); put("userName", userName)

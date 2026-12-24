@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The stand-in takes commands like RetroArch, on this device only -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
@@ -17,6 +19,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".StandInActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.ryzer.os.demo.standin"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density">
             <!-- Stands in for an emulator when Ryzer is tested -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

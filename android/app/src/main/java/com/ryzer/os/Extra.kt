@@ -354,6 +354,7 @@ fun settingsMenu(app: Ryzer): Menu {
         Item("Themes", "Pick one of 20+ themes or build your own.", select = { app.push(ThemePicker(app)) }),
         Item("Sound & music", select = { app.push(sound()) }),
         Item("Controls", select = { app.push(controls()) }),
+        Item("Ryzer menu in games", "One menu in every game: quit, switch game, save states, brightness and more.", select = { app.push(MenuSetup(app)) }),
         Item("Set as home screen", "Make Ryzer OS your device's home screen, like Cocoon or iiSU.", select = {
             runCatching { app.ctx.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 .onFailure { app.notify("Open Android Settings > Apps > Default apps > Home app") } }),
@@ -375,7 +376,7 @@ fun settingsMenu(app: Ryzer): Menu {
     ).styled(mapOf("Personalize" to "palette", "Notifications" to "bell", "Emulators" to "controller", "Library" to "folder",
         "Display & dual screen" to "display", "Look & feel" to "grid", "Play stats" to "chart", "Goals & reminders" to "star",
         "Tools & games" to "tools", "Performance" to "power", "Themes" to "palette", "Sound & music" to "music", "Controls" to "controller",
-        "Set as home screen" to "home", "Kid mode" to "person", "Back up settings" to "folder", "Restore latest backup" to "refresh",
+        "Set as home screen" to "home", "Ryzer menu in games" to "controller", "Kid mode" to "person", "Back up settings" to "folder", "Restore latest backup" to "refresh",
         "System info" to "info", "Emulator setup help" to "info", "Updates" to "refresh", "About Ryzer OS" to "info"),
         mapOf("Personalize" to "Make it yours", "Emulators" to "Games", "Display & dual screen" to "Screen", "Play stats" to "Play",
             "Performance" to "System", "Back up settings" to "Your data", "System info" to "Help & updates")))

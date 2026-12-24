@@ -3,6 +3,10 @@ name: Shelf Home check
 # Runs the 3D Home in an emulator: pictures into docs/screenshots/shelf, and the stress checks. Publishes nothing.
 on:
   workflow_dispatch:
+    inputs:
+      parts:
+        description: Which parts to run
+        default: '["pictures", "stress", "play", "menu"]'
 
 permissions:
   contents: write
@@ -39,9 +43,9 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
-        part: [pictures, stress, play]
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

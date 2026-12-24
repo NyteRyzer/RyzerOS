@@ -56,6 +56,11 @@ object DualPlay {
      *  That must not end the session (see MainActivity.onResume). */
     @Volatile var swappingUntil = 0L
 
+    /** For [ms] the panel being in front doesn't mean the game ended: the menu over it is closing. */
+    fun hold(ms: Long) { quietUntil = SystemClock.uptimeMillis() + ms }
+    private var quietUntil = 0L
+    fun quiet() = SystemClock.uptimeMillis() < quietUntil
+
     fun swapping() = SystemClock.uptimeMillis() < swappingUntil
 
     /** Remembers where things are, so they can be swapped later. */
@@ -197,7 +202,7 @@ class NowPlayingActivity : Activity() {
      */
     override fun onTopResumedActivityChanged(isTop: Boolean) {
         super.onTopResumedActivityChanged(isTop)
-        if (isTop && SystemClock.uptimeMillis() - openedAt > 4000 && !DualPlay.swapping()) backToRyzer()
+        if (isTop && SystemClock.uptimeMillis() - openedAt > 4000 && !DualPlay.swapping() && !DualPlay.quiet()) backToRyzer()
     }
 
     fun backToRyzer() {
@@ -426,7 +431,7 @@ class NowPlayingView(private val act: NowPlayingActivity, private val app: Ryzer
             app.cfg.save(); lastBreak = elapsed() / max(1L, app.cfg.breakMinutes * 60L)
         }
         button(c, th, cell(4, row2), "Screen off") { dimmed = true; act.setBrightness(0.01f) }
-        button(c, th, cell(5, row2), "Ryzer") { act.backToRyzer() }
+        button(c, th, cell(5, row2), "Menu") { GameMenu.open(app, act) }
     }
 
     private fun swap() {

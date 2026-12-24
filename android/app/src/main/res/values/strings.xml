@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_button_label">Ryzer menu button</string>
+    <string name="menu_button_description">Opens the Ryzer menu in any game when you hold two buttons together (SELECT + START, or the pair you choose in Ryzer).\n\nIt only looks for that pair and passes every button on to the game. It never reads what is on the screen, and nothing is stored or sent. It can also press Back and take a screenshot, but only when you pick that in the menu.</string>
+</resources>
