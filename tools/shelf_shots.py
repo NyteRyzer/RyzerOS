@@ -126,6 +126,7 @@ def setup():
     OUT.mkdir(parents=True, exist_ok=True)
     adb("wait-for-device"); adb("root"); time.sleep(3); adb("wait-for-device")
     sh("settings put global auto_time_zone 0"); sh("setprop persist.sys.timezone America/Chicago"); sh("service call alarm 3 s16 America/Chicago")
+    sh("settings put global hide_error_dialogs 1")   # the emulator's own launcher sometimes hangs; Ryzer's hangs are found in the log
     adb("install", "-r", "-g", APK, check=True)
     for more in sys.argv[5:]:
         adb("install", "-r", more, check=True)
