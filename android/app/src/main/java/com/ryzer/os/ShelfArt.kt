@@ -40,9 +40,18 @@ class ShelfArt(private val app: Ryzer) : Pictures {
 
     /** The case a game stands in. Doesn't touch the storage, so it is quick for thousands. */
     fun item(g: Game): Item {
-        val k = known[g.key]; val c = k?.cover?.takeIf { it.usable }
+        val k = known[g.key]; val name = app.title(g)
+        made[g.key]?.let { if (it.known === k && it.title == name && it.game === g) return it.item }
+        return make(g, k, name).also { made[g.key] = Made(g, k, name, it) }
+    }
+
+    /** The same case as last time while nothing about the game changed: Home asks for all of them each time it is filled. */
+    private class Made(val game: Game, val known: Known?, val title: String, val item: Item)
+    private val made = HashMap<String, Made>()      // only used on the app's main thread
+
+    private fun make(g: Game, k: Known?, title: String): Item {
+        val c = k?.cover?.takeIf { it.usable }
         val plain = Cases.of(g.system.id); val spec = if (c != null) Cases.fitted(plain, c.w, c.h) else plain
-        val title = app.title(g)
         // A new id makes the picture load again: only when it really looks different
         val id = g.key + "|${k?.turn ?: 0}" + if (spec === plain) "" else "|${spec.w.toInt()}x${spec.h.toInt()}"
         val spineId = "$id|${c?.color ?: 0}|$title"

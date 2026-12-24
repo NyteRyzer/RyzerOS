@@ -125,6 +125,7 @@ fun forYou(app: Ryzer): List<Game> {
     for ((k, r) in st.ratings) Library.find(app.systems, k)?.let { g -> sysScore[g.system.id] = (sysScore[g.system.id] ?: 0.0) + r }
     val week = 7 * 86_400_000L
     val day = today()
+    var shift = 1; repeat(day.length) { shift *= 31 }     // (key + day).hashCode() without joining thousands of texts
     val lastPlayed = HashMap<String, Long>()
     for ((k, t, _) in st.sessions) if (k !in lastPlayed) lastPlayed[k] = t
     return app.allGames().map { g ->
@@ -135,7 +136,7 @@ fun forYou(app: Ryzer): List<Game> {
         st.ratings[g.key]?.let { if (it >= 4 && System.currentTimeMillis() - (lastPlayed[g.key] ?: 0) > 2 * week) score += it }
         if (st.status[g.key] == "beaten" || st.status[g.key] == "completed") score -= 6
         // A stable daily shuffle so the list changes a little every day
-        score += ((g.key + day).hashCode() and 0xff) / 255.0 * 2
+        score += ((g.key.hashCode() * shift + day.hashCode()) and 0xff) / 255.0 * 2
         g to score
     }.sortedByDescending { it.second }.take(30).map { it.first }
 }

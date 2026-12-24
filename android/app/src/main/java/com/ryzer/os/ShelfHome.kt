@@ -76,7 +76,8 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val out = ArrayList<Shelf>()
         fun find(keys: Iterable<String>) = app.visible(keys.mapNotNull { Library.find(app.systems, it) })
         fun add(id: String, tab: Int, name: String, games: List<Game>, faceOut: Boolean = false) {
-            if (games.isNotEmpty()) out += Shelf(id, tab, name, games.distinctBy { it.key }, emptyList(), faceOut)
+            // Two of the same can only come from your own lists, which are short
+            if (games.isNotEmpty()) out += Shelf(id, tab, name, if (games.size > 500) games else games.distinctBy { it.key }, emptyList(), faceOut)
         }
         fun shown(tile: String) = tile !in app.cfg.hiddenTiles
         val all = app.allGames()
