@@ -106,9 +106,9 @@ Your games stand on a real 3D shelf, each in the kind of case its console had. P
 
 <table>
   <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-open.png" alt="The case opens"><br><sub><b>The case opens</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/shelf-play.png" alt="The game goes into its console"><br><sub><b>The game goes into its console</b></sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/shelf-back.png" alt="Turn the box around"><br><sub><b>Turn the box around</b></sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/shelf-tablet.png" alt="Android games on a tablet"><br><sub><b>Android games on a tablet</b></sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/shelf-phone.png" alt="Your apps on a phone"><br><sub><b>Your apps on a phone</b></sub></td>

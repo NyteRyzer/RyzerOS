@@ -23,11 +23,11 @@ SITE = "https://nyteryzer.github.io/RyzerOS"
 GALLERY = [
     ("shelf", "The 3D shelf", "Your games in their cases (4.0)"),
     ("shelf-night", "The shelf at night", "Lamps from 7 in the evening (4.0)"),
-    ("shelf-play", "Starting a game", "The case opens and the game goes in (4.0)"),
+    ("shelf-open", "The case opens", "Press A and the disc lifts out (4.0)"),
+    ("shelf-play", "The game goes in", "A console for every system (4.0)"),
     ("shelf-back", "The back of the box", "Your screenshots and all options (4.0)"),
     ("shelf-systems", "A shelf per system", "Up and down to change system (4.0)"),
     ("shelf-collections", "Collections", "On shelves of their own (4.0)"),
-    ("shelf-tablet", "Android games", "On a 3D tablet (4.0)"),
     ("shelf-phone", "Apps", "On a 3D phone (4.0)"),
     ("shelf-desk", "Tools", "Your tools on a desk (4.0)"),
     ("home", "Blades Home", "Continue tab, hero card on top"),
@@ -73,7 +73,7 @@ GALLERY = [
 ]
 LANDSCAPE = [
     ("land-shelf", "The shelf on one screen", "For Retroid, Odin and friends (4.0)"),
-    ("land-shelf-play", "Starting a game on one screen", "The case opens above the shelf (4.0)"),
+    ("land-shelf-play", "Starting a game on one screen", "The console comes on a plank (4.0)"),
     ("land-home", "Single-screen handhelds", "Retroid, Odin and friends get a one-screen layout"),
     ("land-games", "Game list on one screen", "Details panel next to the list"),
 ]

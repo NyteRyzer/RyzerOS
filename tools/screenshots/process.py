@@ -72,9 +72,9 @@ def glow(base: Image.Image, xy, radius, color):
 
 # Pictures of the 3D shelf come from tools/shelf_shots.py (docs/screenshots/shelf)
 SHELF = {"shelf": "pictures/day-0-continue", "shelf-night": "pictures/night-0-continue", "shelf-systems": "pictures/day-1-systems",
-         "shelf-collections": "pictures/day-2-collections", "shelf-tablet": "pictures/tablet", "shelf-phone": "pictures/phone",
-         "shelf-play": "play/play-snes-10", "shelf-back": "play/back", "shelf-desk": "play/desk",
-         "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-10"}
+         "shelf-collections": "pictures/day-2-collections", "shelf-open": "play/play-ps2-07", "shelf-phone": "pictures/phone",
+         "shelf-play": "play/play-snes", "shelf-back": "play/back", "shelf-desk": "play/desk",
+         "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-14"}
 
 
 def shelf(shots: dict, out: Path):
