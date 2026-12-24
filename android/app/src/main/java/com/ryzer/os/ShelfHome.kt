@@ -67,7 +67,9 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     // ----- what stands where -----
 
+    private var counted = -1
     fun rebuild() {
+        val began = SystemClock.uptimeMillis()
         val st = app.state
         paused = app.suspendedGame()
         val out = ArrayList<Shelf>()
@@ -102,6 +104,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (!onDevice) inside = false
         fill()
         art.prepare(out.map { it.games }, nav.row) { stale = true }
+        if (all.size != counted) { counted = all.size; android.util.Log.i("RyzerRoom", "SHELVES ${all.size} games ${SystemClock.uptimeMillis() - began} ms") }
     }
 
     private var newest = emptyList<Game>()

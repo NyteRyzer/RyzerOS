@@ -1,0 +1,79 @@
+name: Shelf Home check
+
+# Runs the 3D Home in an emulator: pictures into docs/screenshots/shelf, and the stress checks. Publishes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shelf
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests and APKs
+        working-directory: android
+        run: ./gradlew --no-daemon testReleaseUnitTest :app:assembleRelease :demo:assembleRelease
+      - run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Ryzer.apk
+          cp android/demo/build/outputs/apk/release/demo-release.apk Demo.apk
+          stat -c '%n %s bytes' *.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: "*.apk"
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [pictures, stress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: pip install -q pillow && python3 tools/screenshots/make_demo.py demo
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 960x1440
+          script: python3 tools/shelf_shots.py ${{ matrix.part }} Ryzer.apk demo shots Demo.apk
+      - name: Keep the pictures
+        if: always()
+        run: |
+          python3 - <<'P'
+          from pathlib import Path
+          from PIL import Image
+          out = Path("docs/screenshots/shelf/${{ matrix.part }}"); out.mkdir(parents=True, exist_ok=True)
+          for old in out.glob("*.jpg"): old.unlink()
+          for p in Path("shots").glob("*.png"):
+              im = Image.open(p).convert("RGB"); im.thumbnail((1280, 1440)); im.save(out / (p.stem + ".jpg"), quality=85)
+          P
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/shelf
+          git commit -m "Shelf Home pictures: ${{ matrix.part }} [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

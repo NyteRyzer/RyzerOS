@@ -71,6 +71,7 @@ object Showcase {
                     is BladesHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
                     is ShelfHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
                 }
+                "roomfail" -> app.ctx.room.fail(app, "asked for by a test")
                 "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }
         }

@@ -55,7 +55,7 @@ class RoomHost(private val act: MainActivity) {
         val tier = startTier(app.cfg.quality3d, app.cfg.tier3d, app.batteryLow)
         val r = ShelfRoom(art(app), tier, app.cfg.quality3d == "auto",
             onSlower = { t -> ui.post { thread?.quality(t); app.cfg.tier3d = t.name.lowercase(); app.cfg.save() } },
-            onShown = { id -> ui.postDelayed({ if (id in live && !drawn[id]) { drawn[id] = true; act.redraw() } }, 40) })   // by then it is really on the screen
+            onShown = { id -> ui.postDelayed({ if (id in live && !drawn[id]) { drawn[id] = true; act.redraw(); android.util.Log.i("RyzerRoom", "SHOWN $id") } }, 40) })   // by then it is really on the screen
         room = r
         val t = RoomThread(r, tier) { why -> ui.post { fail(app, why) } }
         thread = t; t.start()
