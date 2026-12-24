@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 class PlaySceneTest {
     private val start = 1000L
-    private fun state(s: String, short: Boolean = false) = PlayState(Item(Cases.of(s), "Game of $s", s), s, "bin", short, start)
+    private fun state(s: String, short: Boolean = false) = Playing(Item(Cases.of(s), "Game of $s", s), s, "bin", short, start)
     private fun shelf(s: String, aspect: Float) = ShelfScene(listOf(ShelfItems("All", listOf(Item(Cases.of("gba"), "Other")) + state(s).item + List(12) { Item(Cases.of("ps2"), "More $it") }, false)))
         .apply { insets(.17f, .08f); select(0, 1); aim(aspect); settle() }
     private fun ms(t: Float) = start + (t * 1000).toLong()
@@ -89,6 +89,7 @@ class PlaySceneTest {
     @Test fun it_runs_backwards_to_the_shelf() {
         val p = state("snes").back(from = 2f, now = 5000)
         assertEquals(2f, p.at(5000), .001f); assertEquals(1f, p.at(5400), .01f); assertEquals(0f, p.at(9000), 0f); assertEquals(1.4f, state("snes").copy(freeze = 1.4f).at(99999), 0f)
+        assertEquals("a held picture lets go", .5f, state("snes").copy(freeze = 2f).back(.5f, 5000).at(5000), .001f)
     }
 
     @Test fun losing_the_second_screen_moves_the_scene_to_the_one_left() {
@@ -96,7 +97,7 @@ class PlaySceneTest {
     }
 
     @Test fun a_game_that_is_not_on_this_shelf_comes_from_below() {
-        val sh = shelf("gba", 4 / 3f); val p = PlayState(Item(Cases.of("ps2"), "From search", "x"), "ps2", "iso", false, start)
+        val sh = shelf("gba", 4 / 3f); val p = Playing(Item(Cases.of("ps2"), "From search", "x"), "ps2", "iso", false, start)
         val sc = sh.play(p, ms(.017f), PlayView.CASE, true, 4 / 3f, 0f, 0f)
         assertTrue(sc.where(sc.part("open:", "TRAY:BODY")!!)[1] >= .95f); assertTrue(sc.solids.any { it.paint.tex == "front:gba" })
     }

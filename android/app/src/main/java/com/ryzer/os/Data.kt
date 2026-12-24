@@ -105,7 +105,8 @@ class Config(private val file: File) {
     var iconRows = 3             // 3DS home: rows of icons (2-4)
     var avatar = ""              // profile picture file in the Ryzer folder
     // 2.1
-    var launchAnim = true        // short splash before a game starts
+    var launchScene = "full"     // full | short | off: what happens before a game starts
+    val launchAnim get() = launchScene != "off"      // still written, for an older Ryzer
     var newBadges = true         // "NEW" on games added in the last week
     var neon = false             // glowing outlines on panels
     var transitions = true       // slide between screens
@@ -207,7 +208,7 @@ class Config(private val file: File) {
         notifOnPanel = j.optBoolean("notifOnPanel", notifOnPanel); ryzerNotices = j.optBoolean("ryzerNotices", ryzerNotices)
         swapKey = j.optInt("swapKey", swapKey); live = j.optString("live", live); liveSpeed = j.optInt("liveSpeed", liveSpeed)
         iconRows = j.optInt("iconRows", iconRows); avatar = j.optString("avatar", avatar)
-        launchAnim = j.optBoolean("launchAnim", launchAnim); newBadges = j.optBoolean("newBadges", newBadges)
+        launchScene = launchScene(if (j.has("launchScene")) j.optString("launchScene") else null, j.optBoolean("launchAnim", true)); newBadges = j.optBoolean("newBadges", newBadges)
         neon = j.optBoolean("neon", neon); transitions = j.optBoolean("transitions", transitions)
         iconShape = j.optString("iconShape", iconShape); bedtime = j.optInt("bedtime", bedtime)
         bootMessage = j.optString("bootMessage", bootMessage); seasonal = j.optBoolean("seasonal", seasonal)
@@ -266,7 +267,7 @@ class Config(private val file: File) {
         put("musicVolume", musicVolume); put("userName", userName)
         put("notifBanners", notifBanners); put("notifDnd", notifDnd); put("dndAsked", dndAsked); put("notifOnPanel", notifOnPanel); put("ryzerNotices", ryzerNotices)
         put("swapKey", swapKey); put("live", live); put("liveSpeed", liveSpeed); put("iconRows", iconRows); put("avatar", avatar); put("uiVersion", 3)
-        put("launchAnim", launchAnim); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
+        put("launchAnim", launchAnim); put("launchScene", launchScene); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
         put("photoFrame", photoFrame); put("resumePrompt", resumePrompt); put("hiddenTiles", JSONArray(hiddenTiles.toList()))
         put("consoleStyle", consoleStyle)

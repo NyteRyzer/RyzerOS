@@ -233,7 +233,8 @@ fun settingsMenu(app: Ryzer): Menu {
         toggle("Screen transitions", "Screens slide in when they open.", { cfg.transitions }) { cfg.transitions = it },
         toggle("Seasonal effects", "Snow in winter, petals in spring, fireflies in summer, leaves in autumn (when no live wallpaper is on).",
             { cfg.seasonal }) { cfg.seasonal = it },
-        toggle("Launch animation", "A short splash with the box art before a game starts.", { cfg.launchAnim }) { cfg.launchAnim = it },
+        Item("Launch animation", "On the 3D shelf, Full puts the game into its console and Short only opens its case. Other Home looks show the box art.",
+            value = { cfg.launchScene.replaceFirstChar { it.uppercase() } }, change = { d -> cfg.launchScene = cycle(listOf("full", "short", "off"), cfg.launchScene, d); cfg.save() }),
         toggle("NEW badges", "Marks games added in the last 7 days.", { cfg.newBadges }) { cfg.newBadges = it },
         toggle("'Continue playing?' at startup", "Offers your last game when Ryzer starts.", { cfg.resumePrompt }) { cfg.resumePrompt = it },
         toggle("Photo-frame screensaver", "The screensaver shows your pictures from RyzerOS/photos.", { cfg.photoFrame }) {

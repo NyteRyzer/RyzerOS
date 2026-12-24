@@ -306,25 +306,40 @@ class Ryzer(val ctx: MainActivity) {
 
     /** Starts a game, with the launch animation first when it's on. */
     fun launch(game: Game) {
-        if (cfg.launchAnim && animationsOn && current !is LaunchSplash) push(LaunchSplash(this, game)) else launchNow(game)
+        val shelf = stack.firstOrNull() as? ShelfHome
+        when {
+            current is PlayScreen || current is LaunchSplash -> return      // one is being started already
+            !cfg.launchAnim || !animationsOn -> launchNow(game)
+            shelf == null || RoomHost.failed -> push(LaunchSplash(this, game))
+            cannotStart(game) -> launchNow(game)       // says why at once
+            else -> push(PlayScreen(this, shelf, game))
+        }
     }
+
+    private fun intentsFor(game: Game, choice: String?, fresh: Boolean): List<Intent> = when {
+        choice == null -> emptyList()
+        choice == Launcher.CHOOSER -> listOf(Launcher.anyAppIntent(game, null))
+        choice.startsWith(Launcher.ANY_APP_PREFIX) -> listOf(Launcher.anyAppIntent(game, choice.removePrefix(Launcher.ANY_APP_PREFIX), fresh))
+        else -> Launcher.emulator(this, choice)?.let { Launcher.candidates(this, it, game, fresh) } ?: emptyList()
+    }
+
+    private val timeIsUp get() = cfg.kidMode && cfg.dailyLimit > 0 && state.playedToday() >= cfg.dailyLimit * 60L
+
+    /** It is clear beforehand that [game] won't start: no emulator, or Kid mode's time is up. */
+    fun cannotStart(game: Game) = timeIsUp || intentsFor(game, playOnceWith ?: state.gameEmu[game.key] ?: Launcher.chosen(this, game.system), true).isEmpty()
 
     /**
      * Starts [game]. With [resume] it goes back to the paused game instead: the same emulator and the game's own
      * intent without the "start fresh" flags, so a running emulator returns exactly where you left it.
+     * If Android won't start the emulator, [refused] gets what shows the message, to call when it is ready for it.
      */
-    fun launchNow(game: Game, resume: Boolean = false) {
+    fun launchNow(game: Game, resume: Boolean = false, refused: ((show: () -> Unit) -> Unit)? = null) {
         val sys = game.system
         // "Play with..." picks an emulator for this one launch only
         val choice = (if (resume) state.suspendedEmu else null)
             ?: playOnceWith?.also { playOnceWith = null } ?: state.gameEmu[game.key] ?: Launcher.chosen(this, sys)
         val fresh = !resume
-        val intents: List<Intent> = when {
-            choice == null -> emptyList()
-            choice == Launcher.CHOOSER -> listOf(Launcher.anyAppIntent(game, null))
-            choice.startsWith(Launcher.ANY_APP_PREFIX) -> listOf(Launcher.anyAppIntent(game, choice.removePrefix(Launcher.ANY_APP_PREFIX), fresh))
-            else -> Launcher.emulator(this, choice)?.let { Launcher.candidates(this, it, game, fresh) } ?: emptyList()
-        }
+        val intents = intentsFor(game, choice, fresh)
         if (intents.isEmpty()) {
             sounds.play("error")
             notify("No ${sys.short} emulator installed - pick one")
@@ -385,18 +400,21 @@ class Ryzer(val ctx: MainActivity) {
             DualPlay.close()
             state.pendingKey = null
             state.save()
-            sounds.play("error")
             val why = lastError?.message?.take(80) ?: "unknown error"
-            notify("$name couldn't start: $why", 6f)
-            push(Message(this, "Couldn't start $name",
-                "Ryzer tried ${intents.size} ways to open ${title(game)} in $name and Android refused all of them.\n\n" +
-                "Last error: $why\n\nTry this:\n" +
-                "1. Open $name once by itself and give it access to your ROM folder (${game.file.parent}).\n" +
-                "2. Update $name to its newest version.\n" +
-                "3. In this game's options (START), pick 'Open with another app' or another emulator.\n\n" +
-                "The full error was saved to ${Crash.file(ctx).path}."))
+            val show = {
+                sounds.play("error")
+                notify("$name couldn't start: $why", 6f)
+                push(Message(this, "Couldn't start $name",
+                    "Ryzer tried ${intents.size} ways to open ${title(game)} in $name and Android refused all of them.\n\n" +
+                    "Last error: $why\n\nTry this:\n" +
+                    "1. Open $name once by itself and give it access to your ROM folder (${game.file.parent}).\n" +
+                    "2. Update $name to its newest version.\n" +
+                    "3. In this game's options (START), pick 'Open with another app' or another emulator.\n\n" +
+                    "The full error was saved to ${Crash.file(ctx).path}."))
+            }
+            if (refused != null) refused(show) else show()
         }
-        notify("Launching ${title(game)}")
+        if (refused == null) notify("Launching ${title(game)}")
         // Freeing memory used to happen before the game started (a few seconds on slow chips); it now runs
         // alongside, while the emulator is loading. The emulator's own package is never touched.
         if (cfg.boost && Launcher.isHeavy(sys)) io.execute { Launcher.boost(ctx, target) }
@@ -1045,6 +1063,7 @@ class MainActivity : Activity() {
         app?.let { a ->
             a.safely { a.onSession(a.state.finishPlay()) }
             a.lastInput = SystemClock.uptimeMillis()
+            a.safely { (a.current as? PlayScreen)?.onReturn() }
             a.safely { a.current?.onResume() }
         }
         updateDisplays()
@@ -1057,6 +1076,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        app?.let { a -> a.safely { (a.current as? PlayScreen)?.onPause() } }
         // Free the second screen so dual-screen emulators (DraStic, Azahar, melonDS) can use it.
         releaseSecondScreen()
         room.pause(true)
@@ -1223,7 +1243,8 @@ class MainActivity : Activity() {
         if (event.repeatCount > 0 && act !in setOf("up", "down", "left", "right")) return true
         held.add(act)
         if ("l" in held && "r" in held && act in setOf("l", "r")) {   // L + R together: quick menu
-            if (a.current !is QuickMenu) { a.current?.onShoulderCombo(); a.push(QuickMenu(a)) }
+            if (a.current is PlayScreen) a.handle(act)
+            else if (a.current !is QuickMenu) { a.current?.onShoulderCombo(); a.push(QuickMenu(a)) }
             return true
         }
         a.handle(act)
@@ -1316,6 +1337,7 @@ class Sounds(var enabled: Boolean, volume: Int, pack: String = "classic") {
     }
 
     private fun build() {
+        runCatching { for (k in listOf("case", "insert", "disc", "coin")) tracks[k] = track(clickWave(k, rate).let { w -> ShortArray(w.size) { (w[it] * .5f * 32767).toInt().toShort() } }) }
         runCatching {
             mapOf(
                 "move" to Triple(floatArrayOf(880f), 25, 0.12f), "select" to Triple(floatArrayOf(660f, 990f), 70, 0.2f),
@@ -1338,6 +1360,11 @@ class Sounds(var enabled: Boolean, volume: Int, pack: String = "classic") {
             val sample = if (square) (if (wave >= 0) 0.6 else -0.6) else wave
             (sample * env * volume * 32767).toInt().toShort()
         }
+        return track(buf)
+    }
+
+    private fun track(buf: ShortArray): AudioTrack {
+        val n = buf.size
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())

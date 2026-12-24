@@ -20,9 +20,9 @@ class RoomState(
     /** Animations are off: everything is where it belongs at once. */
     val still: Boolean,
     /** A game is being started. */
-    val play: PlayState? = null,
+    val play: Playing? = null,
 ) {
-    fun with(play: PlayState?) = RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play)
+    fun with(play: Playing?) = RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play)
 }
 
 /** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */

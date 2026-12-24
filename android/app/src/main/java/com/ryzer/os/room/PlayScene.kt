@@ -25,11 +25,11 @@ object PlayTiming {
 }
 
 /** A game being started. [backFrom]: it couldn't be, so everything runs back from that moment. [freeze] holds one moment, for pictures. */
-data class PlayState(val item: Item, val system: String, val ext: String, val short: Boolean, val startedAt: Long,
+data class Playing(val item: Item, val system: String, val ext: String, val short: Boolean, val startedAt: Long,
                      val backFrom: Float? = null, val backAt: Long = 0, val freeze: Float? = null) {
     val length get() = if (short) PlayTiming.SHORT else PlayTiming.FULL
     fun at(now: Long): Float = freeze ?: backFrom?.let { (it - (now - backAt) / 1000f * PlayTiming.BACK).coerceAtLeast(0f) } ?: ((now - startedAt) / 1000f).coerceAtLeast(0f)
-    fun back(from: Float, now: Long) = copy(backFrom = from.coerceAtMost(length), backAt = now)
+    fun back(from: Float, now: Long) = copy(backFrom = from.coerceAtMost(length), backAt = now, freeze = null)
 }
 
 /** Which part of the scene a picture shows. */
@@ -79,7 +79,7 @@ private val plank = CaseMesh.box(9f, .16f, 3.6f, .03f, 2)
  * The scene, laid out in front of a camera at (0, [EYE], [dist]). The top screen's camera really stands there; on the
  * shelf the whole stage is moved in front of the shelf's camera by [at].
  */
-private class Stage(val p: PlayState, now: Long, val aspect: Float, val up: Boolean, val dist: Float, val at: Mat4) {
+private class Stage(val p: Playing, now: Long, val aspect: Float, val up: Boolean, val dist: Float, val at: Mat4) {
     val t = p.at(now); val pose = PlayTiming.pose(t, p.short)
     val console = Consoles.of(p.system, p.ext); val media = Consoles.media(p.system, p.ext)
     val halfH = tan(FOV / 2) * dist; val halfW = halfH * aspect
@@ -166,7 +166,7 @@ private class Stage(val p: PlayState, now: Long, val aspect: Float, val up: Bool
 }
 
 /** The shelf while a game is being started: its case comes out, opens, and the game leaves it. */
-fun ShelfScene.play(p: PlayState, now: Long, view: PlayView, up: Boolean, aspect: Float, night: Float, time: Float): Scene {
+fun ShelfScene.play(p: Playing, now: Long, view: PlayView, up: Boolean, aspect: Float, night: Float, time: Float): Scene {
     if (p.at(now) <= 0f) return build(aspect, night, time)
     val here = chosen?.id == p.item.id; val back = build(aspect, night, time, without = here); val eye = back.eye
     val at = Mat4.translate(eye[0], eye[1] - EYE, eye[2] - STAGE)
@@ -181,7 +181,7 @@ fun ShelfScene.play(p: PlayState, now: Long, view: PlayView, up: Boolean, aspect
 }
 
 /** The other screen: the console takes the place of [hero], and the game comes in from the shelf's screen. */
-fun consoleScene(p: PlayState, now: Long, hero: Item?, yaw: Float, up: Boolean, aspect: Float, night: Float, time: Float): Scene {
+fun consoleScene(p: Playing, now: Long, hero: Item?, yaw: Float, up: Boolean, aspect: Float, night: Float, time: Float): Scene {
     val dist = if (aspect < 1f) STAGE / aspect else STAGE; val s = Stage(p, now, aspect, up, dist, Mat4.identity())
     val gone = s.pose.console; val back = heroScene(if (gone < 1f) hero else null, yaw, aspect, night, time, -(s.halfW * 1.2f + 2f) * gone)
     if (!p.short) { s.console(); s.gameFromOutside() }
