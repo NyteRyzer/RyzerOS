@@ -59,6 +59,9 @@ object MenuRules {
     private val BACK_OPENS_MENU = setOf("ppsspp", "drastic", "azahar", "citra", "mandarine", "lime3ds", "dolphin", "duckstation", "nethersx2", "armsx2",
         "flycast", "eden", "m64plus_fz", "mupen64plus_ae", "melonds")
 
+    /** A game started before the device was last switched on is over, whatever the notes say. */
+    fun stillThere(startedAt: Long, bootedAt: Long) = startedAt >= bootedAt
+
     fun isRetro(emu: String?, pkg: String?) = emu != null && (emu.startsWith("ra:") || emu == "retroarch") || pkg?.startsWith("com.retroarch") == true
 
     fun backOpensMenu(emu: String?) = emu != null && (emu in BACK_OPENS_MENU || emu.substringBefore('_') in BACK_OPENS_MENU || emu == "azaharplus")

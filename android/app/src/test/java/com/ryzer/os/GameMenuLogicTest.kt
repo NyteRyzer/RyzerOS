@@ -96,6 +96,12 @@ class MenuRulesTest {
     }
 }
 
+class GameAliveTest {
+    @Test fun `a game from before the device started is not running any more`() {
+        assertTrue(MenuRules.stillThere(startedAt = 5000, bootedAt = 1000)); assertFalse(MenuRules.stillThere(startedAt = 500, bootedAt = 1000))
+    }
+}
+
 class RetroLinkTest {
     private fun server(answer: String?, got: MutableList<String>): DatagramSocket = DatagramSocket(0, InetAddress.getLoopbackAddress()).also { s ->
         thread(isDaemon = true) { runCatching { while (true) { val p = DatagramPacket(ByteArray(256), 256); s.receive(p); val m = String(p.data, 0, p.length); synchronized(got) { got += m }

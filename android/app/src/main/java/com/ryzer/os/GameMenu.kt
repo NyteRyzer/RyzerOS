@@ -109,7 +109,7 @@ class GameMenuPanel(private val app: Ryzer, val run: Running, private val host: 
     val items: List<String> get() = MenuRules.items(MenuFacts(run.emu, run.inFront, linked, MenuButtonService.current != null, Build.VERSION.SDK_INT,
         DualPlay.canSwap() && NowPlayingActivity.current != null, others.size, notes.isNotEmpty()))
 
-    init { GameMenu.probe(run) { if (!linked) { linked = true; host.refresh() } } }
+    init { android.util.Log.i("RyzerRoom", "MENU ${if (run.inFront) "over" else "after"} ${run.game.key}"); GameMenu.probe(run) { if (!linked) { linked = true; host.refresh() } } }
 
     private fun label(id: String) = when (id) {
         "resume" -> "Resume"; "ryzer" -> if (run.inFront) "Back to Ryzer" else "To the shelf"; "switch" -> "Switch game"

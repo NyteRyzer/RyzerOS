@@ -331,7 +331,6 @@ def in_front():
 
 def menu():
     """The menu over a stand-in game that writes down what happens to it."""
-    sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.MenuButtonService"); sh("settings put secure accessibility_enabled 1")
     sh(f"cmd package set-home-activity {PKG}/.MainActivity")
     emus = json.loads(Path("android/app/src/main/assets/emulators.json").read_text())
     for e in ("ppsspp", "retroarch"):
@@ -341,14 +340,17 @@ def menu():
     def play_with(emulator):
         st = json.loads((DEMO / "RyzerOS" / "state.json").read_text()); st["gameEmu"] = {k: emulator for k in st["recent"]}
         f = DEMO / "state-now.json"; f.write_text(json.dumps(st)); sh("am force-stop com.ryzer.os.demo"); sh(f"am force-stop {PKG}"); adb("push", str(f), "/sdcard/RyzerOS/state.json")
-        start(launchScene="off", notifBanners=False); time.sleep(3); keys("right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}"); time.sleep(4)
+        start(launchScene="off", notifBanners=False)
+        # Stopping an app also switches its service off
+        sh("settings put secure enabled_accessibility_services none"); sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.MenuButtonService"); sh("settings put secure accessibility_enabled 1")
+        time.sleep(4); keys("right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}"); time.sleep(4)
         ok = "StandIn" in in_front(); expect(ok, f"{emulator}: the game is in front"); return ok
 
     def opened(why):
         there = "GameMenuActivity" in in_front(); expect(there, f"{why}: the menu is over the game"); return there
 
     play_with("ppsspp"); time.sleep(4)
-    bound = sh("dumpsys accessibility"); expect("Ryzer menu button" in bound.split("Bound services", 1)[-1][:400], "the menu button service runs")
+    bound = "\n".join(l.strip()[:300] for l in sh("dumpsys accessibility").splitlines() if "ervices" in l); expect("MenuButtonService" in bound, "the menu button service runs"); print(bound)
     pad("select+", 200, "select-", 200, "start+", 200, "start-", 200, "l1+", 100, "select+", "start+", 900, "start-", "select-", "l1-")
     expect("StandIn" in in_front(), "single presses and other combinations are left alone")
     expect(all(heard(f"KEY {w} {k}") >= 2 for w in ("down", "up") for k in (108, 109)), "every button reaches the game")
@@ -362,10 +364,14 @@ def menu():
     pad(*HOLD); keys("down a"); time.sleep(3); shot("menu-to-ryzer"); expect("MainActivity" in in_front() and room_there("menu-to-ryzer"), "Back to Ryzer")
     front(); time.sleep(1); adb("logcat", "-c"); keys("a"); time.sleep(3); expect("StandIn" in in_front() and heard("OPENED") == 0, "A on the paused game goes on with it")
     # Home
-    adb("logcat", "-c"); sh("input keyevent 3"); time.sleep(3); shot("menu-home"); expect("MainActivity" in in_front() and heard("PAUSED") == 1, "Home leaves the game")
+    adb("logcat", "-c"); sh("input keyevent 3"); time.sleep(3); shot("menu-home"); expect("MainActivity" in in_front() and heard("PAUSED") == 1 and "MENU after" in log(), "Home opens the menu in Ryzer")
     keys("a"); time.sleep(3); expect("StandIn" in in_front() and heard("RESUMED") == 1 and heard("OPENED") == 0, "Home, then A: back in the game, so the menu was there")
-    sh("input keyevent 3"); time.sleep(2.5); sh("input keyevent 3"); time.sleep(2); shot("menu-home-twice"); expect(room_there("menu-home-twice"), "Home twice is the shelf")
+    adb("logcat", "-c"); sh("input keyevent 3"); time.sleep(3); sh("input keyevent 3"); time.sleep(2); shot("menu-home-twice"); expect(room_there("menu-home-twice") and log().count("MENU after") == 1, "Home twice is the shelf")
     keys("a"); time.sleep(3); expect("StandIn" in in_front(), "the paused game again")
+    # Ryzer thrown out of memory while a game runs
+    sh(f"am kill {PKG}"); time.sleep(1); gone = not pid(); print("    Ryzer gone from memory:", gone)
+    adb("logcat", "-c"); sh("input keyevent 3"); time.sleep(6); shot("menu-home-anew"); expect("MENU after" in log(), "Home opens the menu then too")
+    keys("a"); time.sleep(3); expect("StandIn" in in_front() and heard("OPENED") == 0, "and the game goes on")
     # Switch, then quit
     adb("logcat", "-c"); pad(*HOLD); keys("down down a"); time.sleep(.5); shot("menu-switch"); keys("a"); time.sleep(5); expect("StandIn" in in_front() and heard("OPENED") == 1, "Switch game starts the other game")
     pad(*HOLD); keys("up a"); time.sleep(.5); shot("menu-quit"); expect("GameMenuActivity" in in_front(), "Quit asks first"); keys("a"); time.sleep(3.5); shot("after-quit")

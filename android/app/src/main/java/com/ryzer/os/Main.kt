@@ -1060,7 +1060,10 @@ class MainActivity : Activity() {
         app = a
         val homeScreen: Screen = homeFor(a)
         a.stack.clear()
-        a.stack.add(if (a.cfg.boot) BootScreen(a, homeScreen) else homeScreen)
+        // Home in a game, but Ryzer had been cleared from memory (or this is Android's own copy of it as the home app)
+        val fromGame = intent?.hasCategory(Intent.CATEGORY_HOME) == true && a.cfg.homeMenu && a.state.pendingKey != null &&
+            MenuRules.stillThere(a.state.pendingStart, System.currentTimeMillis() - SystemClock.elapsedRealtime())
+        a.stack.add(if (a.cfg.boot && !fromGame) BootScreen(a, homeScreen) else homeScreen)
         if (!hasStorageAccess(this)) a.push(PermissionScreen(a))
         else if (SetupRules.needsWizard(configExisted = true, setupDone = a.cfg.setupDone)) a.push(SetupWizard(a))
         Crash.pending(this)?.let { report ->
@@ -1084,6 +1087,7 @@ class MainActivity : Activity() {
         val offer = a.cfg.resumePrompt && a.stack.size == 1
         val bootGame = a.cfg.bootLastGame && a.stack.size == 1 && !a.cfg.kidMode
         a.rescan {
+            if (fromGame) { if (a.stack.size == 1) GameMenu.show(a); return@rescan }
             // "Start with my last game": straight into it, Home stays underneath for when you come back
             val last = if (bootGame) a.state.recent.firstNotNullOfOrNull { Library.find(a.systems, it) } else null
             if (last != null) a.launch(last) else if (offer) a.offerResume()
