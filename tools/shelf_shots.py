@@ -198,10 +198,14 @@ def stress():
     for _ in range(3):
         sh(f"am force-stop {PKG}"); time.sleep(1); adb("logcat", "-c"); began = time.time(); front()
         ready = wait_for("SHELVES 5001 games", 30) and wait_for("SHOWN 0", 10); times.append(time.time() - began if ready else 99)
-    print("starts:", [round(t, 1) for t in times]); wait_for("PICTURES ", 20)
+    print("starts:", [round(t, 1) for t in times])
+    end = time.time() + 20      # the pictures of these shelves: the log may already tell of the empty ones before
+    while time.time() < end and "PICTURES " not in log().rpartition("SHELVES 5001")[2]:
+        time.sleep(.5)
+    time.sleep(3)
     print("\n".join(l for l in log().splitlines() if "RyzerRoom" in l))
     took = sorted(times)[1]; expect(took < 5, f"5,001 games: shelf there in {took:.1f} s")
-    p = re.search(r"PICTURES (\d+) ms", log()); expect(p and int(p.group(1)) < 5000, f"every picture there after {p and p.group(1)} ms")
+    p = re.search(r".*PICTURES (\d+) ms", log().rpartition("SHELVES 5001")[2], re.S); expect(p and int(p.group(1)) < 5000, f"every picture there after {p and p.group(1)} ms")
     m = re.search(r"SHELVES 5001 games (\d+) ms", log()); expect(m and int(m.group(1)) < 250, f"shelves built in {m and m.group(1)} ms")
     time.sleep(3); keys("r right right right down down up", .4); time.sleep(3); shot("5000-games")
     mem = re.search(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")); mb = int(mem.group(1)) // 1024 if mem else 0

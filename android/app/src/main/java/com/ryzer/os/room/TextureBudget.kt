@@ -1,6 +1,12 @@
 package com.ryzer.os.room
 
 /**
+ * Whether another picture may go to the graphics chip in this frame: [done] went already and took [spent] ms. Two always
+ * may; more while that is a small part of the time a frame takes ([frameMs], the last one), so it never makes one late.
+ */
+fun mayUpload(done: Int, spent: Float, frameMs: Float) = done < 2 || spent < (frameMs / 4).coerceIn(3f, 50f)
+
+/**
  * Remembers what was used last and [drop]s the oldest once everything together is over [limit] bytes. What the last
  * two frames used always stays, even over the limit: dropping it would only load it again for the next frame.
  */

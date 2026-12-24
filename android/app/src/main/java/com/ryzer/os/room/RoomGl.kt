@@ -34,6 +34,9 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val missing: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
     private val shadowMaps = ArrayList<Texture>()
     private var uploads = 0
+    private var uploading = 0L      // nanoseconds, in this frame
+    private var frameAt = 0L
+    private var frameMs = 16f
     /** Pictures that are still on their way; the scene should be drawn again once they are here. */
     val loading get() = asked.isNotEmpty()
     /** For the log: how many pictures were made, and how long that took. */
@@ -114,7 +117,8 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
             }
             return null
         }
-        if (uploads >= UPLOADS_PER_FRAME) return null
+        if (!mayUpload(uploads, uploading / 1e6f, frameMs)) return null
+        val began = System.nanoTime()
         uploads++; ready.remove(key); asked.remove(key)
         val t = IntArray(1); glGenTextures(1, t, 0); glBindTexture(GL_TEXTURE_2D, t[0])
         GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); glGenerateMipmap(GL_TEXTURE_2D)
@@ -123,7 +127,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
         if (tier != Tier.LOW && sharp) glTexParameterf(GL_TEXTURE_2D, ANISOTROPY, 4f)
         val made = Texture(t[0]); textures[key] = made
         budget.add(key, b.allocationByteCount * 4L / 3)
-        b.recycle()
+        b.recycle(); uploading += System.nanoTime() - began
         return made
     }
     private val sharp = (glGetString(GL_EXTENSIONS) ?: "").contains("texture_filter_anisotropic")
@@ -131,7 +135,8 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
 
     fun beginFrame() {
         budget.newFrame(); frames++
-        uploads = 0; before = wanted; wanted = java.util.Collections.newSetFromMap(ConcurrentHashMap())
+        System.nanoTime().let { if (frameAt != 0L) frameMs = (it - frameAt) / 1e6f; frameAt = it }
+        uploads = 0; uploading = 0; before = wanted; wanted = java.util.Collections.newSetFromMap(ConcurrentHashMap())
         for (k in ready.keys) if (k !in before) { ready.remove(k)?.recycle(); asked.remove(k) }
     }
 
@@ -212,5 +217,5 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     /** Stops the background work. The chip's memory goes with its context. */
     fun close() { loader.shutdownNow(); ready.clear() }
 
-    private companion object { const val UPLOADS_PER_FRAME = 2; const val ANISOTROPY = 0x84FE }
+    private companion object { const val ANISOTROPY = 0x84FE }
 }

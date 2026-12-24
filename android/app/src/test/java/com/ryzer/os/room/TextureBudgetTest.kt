@@ -35,4 +35,11 @@ class TextureBudgetTest {
         assertEquals(5, loads); assertEquals(50L, b.used)
         b.later(); assertEquals("over the budget only while it is needed", 30L, b.used)
     }
+
+    @Test fun pictures_go_to_the_chip_by_time() {
+        assertTrue("two always", mayUpload(0, 50f, 16f)); assertTrue(mayUpload(1, 50f, 16f))
+        assertTrue("more while it is quick", mayUpload(5, 1f, 16f)); assertFalse("never a stutter", mayUpload(2, 4.1f, 16f))
+        assertTrue("slow frames carry more", mayUpload(9, 30f, 170f)); assertFalse(mayUpload(9, 45f, 170f))
+        assertFalse("a pause between frames is not a slow frame", mayUpload(9, 60f, 5000f))
+    }
 }
