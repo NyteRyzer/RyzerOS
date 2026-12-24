@@ -36,6 +36,11 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private var uploads = 0
     /** Pictures that are still on their way; the scene should be drawn again once they are here. */
     val loading get() = asked.isNotEmpty()
+    /** For the log: how many pictures were made, and how long that took. */
+    @Volatile private var making = 0L
+    @Volatile private var count = 0
+    private var frames = 0
+    val work get() = "$count made in ${making / 1_000_000} ms, $frames frames"
 
     init {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)   // covers can be an odd number of pixels wide
@@ -104,7 +109,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
         if (b == null) {
             if (key !in missing && asked.add(key)) loader.execute {
                 if (key !in wanted && key !in before) { asked.remove(key); return@execute }   // scrolled past already
-                val made = runCatching { pictures.make(key) }.getOrNull()
+                val t0 = System.nanoTime(); val made = runCatching { pictures.make(key) }.getOrNull(); making += System.nanoTime() - t0; count++
                 if (made != null) ready[key] = made else { missing.add(key); asked.remove(key) }
             }
             return null
@@ -125,7 +130,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private fun printed(key: String) = ':' in key
 
     fun beginFrame() {
-        budget.newFrame()
+        budget.newFrame(); frames++
         uploads = 0; before = wanted; wanted = java.util.Collections.newSetFromMap(ConcurrentHashMap())
         for (k in ready.keys) if (k !in before) { ready.remove(k)?.recycle(); asked.remove(k) }
     }

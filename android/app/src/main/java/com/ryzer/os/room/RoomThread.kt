@@ -95,7 +95,7 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
                 }
                 if (!due) continue
                 if (!drawAll()) return
-                if (!complete && gl?.loading == false && drawn.isNotEmpty()) { complete = true; android.util.Log.i("RyzerRoom", "PICTURES ${SystemClock.elapsedRealtime() - born} ms") }
+                if (!complete && gl?.loading == false && drawn.isNotEmpty()) { complete = true; android.util.Log.i("RyzerRoom", "PICTURES ${SystemClock.elapsedRealtime() - born} ms (${gl?.work})") }
             }
         } catch (e: Throwable) {
             fail(e.message ?: e.javaClass.simpleName)

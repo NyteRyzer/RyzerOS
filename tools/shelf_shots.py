@@ -44,7 +44,7 @@ def log():
 def config(**extra):
     base = json.loads((DEMO / "configs" / "home.json").read_text())
     f = DEMO / "configs" / "shelf-now.json"
-    f.write_text(json.dumps({**base, "homeLayout": "shelf", "consoleStyle": "shelf", "shelfLight": "day", "quality3d": "high", **extra}))
+    f.write_text(json.dumps({**base, "homeLayout": "shelf", "consoleStyle": "shelf", "shelfLight": "day", "quality3d": "high", "launchAnim": True, **extra}))
     adb("push", str(f), "/sdcard/RyzerOS/config.json")
 
 
@@ -199,6 +199,7 @@ def stress():
         sh(f"am force-stop {PKG}"); time.sleep(1); adb("logcat", "-c"); began = time.time(); front()
         ready = wait_for("SHELVES 5001 games", 30) and wait_for("SHOWN 0", 10); times.append(time.time() - began if ready else 99)
     print("starts:", [round(t, 1) for t in times]); wait_for("PICTURES ", 20)
+    print("\n".join(l for l in log().splitlines() if "RyzerRoom" in l))
     took = sorted(times)[1]; expect(took < 5, f"5,001 games: shelf there in {took:.1f} s")
     p = re.search(r"PICTURES (\d+) ms", log()); expect(p and int(p.group(1)) < 5000, f"every picture there after {p and p.group(1)} ms")
     m = re.search(r"SHELVES 5001 games (\d+) ms", log()); expect(m and int(m.group(1)) < 250, f"shelves built in {m and m.group(1)} ms")
