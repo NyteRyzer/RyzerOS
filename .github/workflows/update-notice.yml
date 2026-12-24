@@ -30,6 +30,8 @@ jobs:
       - run: pip install pillow
       - name: Download the old release
         run: curl -fsSL -o old.apk "https://github.com/${{ github.repository }}/releases/download/v${{ inputs.old_version }}/RyzerOS.apk"
+      - name: Download the newest release
+        run: curl -fsSL -o new.apk "https://github.com/${{ github.repository }}/releases/latest/download/RyzerOS.apk"
       - name: Sample library
         run: python tools/screenshots/make_demo.py demo
       - name: Update notice
@@ -40,7 +42,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 960x1440
-          script: cd tools/screenshots && python update_notice.py ../../old.apk ../../demo ../../docs/screenshots/raw/updatenotice
+          script: cd tools/screenshots && python update_notice.py ../../old.apk ../../demo ../../docs/screenshots/raw/updatenotice ../../new.apk
       - name: Commit screenshots
         run: |
           git config user.name "github-actions[bot]"
