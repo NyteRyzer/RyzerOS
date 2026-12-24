@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Runs Shelf Home in an emulator: pictures of everything, or the stress checks. Exits 1 if a check fails.
+"""Runs Shelf Home in an emulator: pictures of everything, the stress checks, or starting games. Exits 1 if a check fails.
 
-    python3 tools/shelf_shots.py pictures|stress RYZER.apk DEMO_DIR OUT_DIR [ANOTHER.apk]
+    python3 tools/shelf_shots.py pictures|stress|play RYZER.apk DEMO_DIR OUT_DIR [ANOTHER.apk]
 """
 import json
 import re
@@ -213,8 +213,86 @@ def stress():
     sh("rm -f /sdcard/RyzerOS/crash.txt")
 
 
+def step(steps, wait=2.5):
+    """Goes somewhere else in the Ryzer that is running."""
+    sh(f"am start -n {PKG}/.MainActivity --es showcase 'home,{steps}'"); time.sleep(wait)
+
+
+def said(what):
+    return len(re.findall(rf"RyzerRoom.*PLAY {what}", log()))
+
+
+def when(what):
+    """The clock at the last time Ryzer said it, in seconds."""
+    t = re.findall(rf"(\d+):(\d+):(\d+\.\d+).*RyzerRoom.*PLAY {what}", adb("logcat", "-d", "-v", "time"))
+    return sum(float(x) * k for x, k in zip(t[-1], (3600, 60, 1))) if t else None
+
+
+def on_top(pkg):
+    return any(pkg in l for l in sh("dumpsys activity activities").splitlines() if "ResumedActivity" in l)
+
+
+def play():
+    # Every system needs a game
+    systems = json.loads(Path("android/app/src/main/assets/systems.json").read_text())["systems"]
+    for s in systems:
+        if not any((DEMO / "ROMs" / f).is_dir() for f in s["folders"]):
+            d = DEMO / "ROMs" / s["folders"][0]; d.mkdir(parents=True)
+            (d / f"Moon Garden (World){s['extensions'][0]}").write_bytes(b"\0" * 1024)
+    adb("push", str(DEMO / "ROMs"), "/sdcard/")
+    start(); time.sleep(8); start(); time.sleep(3)
+    for s in systems:
+        step(f"play:{s['id']}:1.4", 2); shot(f"play-{s['id']}")
+    for s in ("snes", "nds", "ps2", "arcade"):
+        for t in ("0.35", "0.7", "1.0", "1.75"):
+            step(f"play:{s}:{t}", 2); shot(f"play-{s}-{t.replace('.', '')}")
+    step("back:snes"); shot("back"); step("tab:4"); shot("desk")
+    start("light:night,play:snes:1.4", shelfLight="night"); time.sleep(3); shot("play-night"); step("back:gba"); shot("back-night"); step("tab:4"); shot("desk-night")
+    sh(f"wm size {SMALL}"); start("play:snes:0.7"); time.sleep(3); shot("one-screen-play-07")
+    for t in ("1.0", "1.4", "1.75"):
+        step(f"play:snes:{t}"); shot(f"one-screen-play-{t.replace('.', '')}")
+    step("back:snes"); shot("one-screen-back"); sh("wm size reset")
+    sh("wm size 1240x1080"); sh("settings put global overlay_display_devices 1920x1080/320"); time.sleep(5)
+    start("play:snes:1.0"); time.sleep(3); shot("thor-play-10"); step("play:snes:1.4"); shot("thor-play-14"); step("back:snes"); shot("thor-back")
+    sh("settings put global overlay_display_devices none"); sh("wm size reset"); time.sleep(2)
+    expect(room_there("play-snes"), "the console is shown"); no_errors("scenes")
+
+    def state(emulator):
+        st = json.loads((DEMO / "RyzerOS" / "state.json").read_text()); st["gameEmu"] = {k: emulator for k in st["recent"]}
+        f = DEMO / "state-now.json"; f.write_text(json.dumps(st)); sh(f"am force-stop {PKG}"); adb("push", str(f), "/sdcard/RyzerOS/state.json")
+
+    state("pkg:com.ryzer.os.demo"); start(); time.sleep(3); keys("right"); adb("logcat", "-c")
+    sh(f"input keyevent {KEY['a']}"); time.sleep(5)
+    a, b = when("begin"), when("start"); expect(a and b and 1.9 <= b - a <= 2.6 and said("start") == 1, f"the game starts {b - a if a and b else None} s after A")
+    front(); time.sleep(3)
+    import random
+    random.seed(4); good = 0
+    for i in range(10):
+        keys("left left left right"); adb("logcat", "-c"); wait = round(random.random() * 2, 2); k = random.choice(["a", "x", "y", "start", "up", "l"])
+        sh(f"input keyevent {KEY['a']}; sleep {wait}; input keyevent {KEY[k]}"); time.sleep(3); n = said("start"); there = on_top("com.ryzer.os.demo")
+        front(); time.sleep(2); shot("return"); back = room_there("return")
+        if n == 1 and there and back:
+            good += 1
+        else:
+            print("   start", i, k, wait, "starts", n, "emulator in front", there, "Home back", back); (OUT / "return.png").replace(OUT / f"start-{i}.png")
+    expect(good == 10, f"{good} of 10 starts with a button pressed on the way")
+    keys("left left left right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}; sleep 0.5; input keyevent 3"); time.sleep(6)
+    expect(said("left") == 1 and said("start") == 0, f"leaving on the way: no game later ({said('left')}, {said('start')})")
+    front(); time.sleep(3); keys("left left left right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}; sleep 0.3; input keyevent {KEY['b']}"); time.sleep(4); shot("after-b")
+    expect(said("back") == 1 and said("start") == 0 and room_there("after-b"), "B goes back to the shelf")
+    sh("settings put global overlay_display_devices 640x480/160"); time.sleep(4); keys("left left left right"); adb("logcat", "-c")
+    sh(f"input keyevent {KEY['a']}; sleep 0.3; settings put global overlay_display_devices none"); time.sleep(4)
+    expect(said("start") == 1, f"the second screen goes away on the way: {said('start')} start"); no_errors("starting games")
+    state("pkg:does.not.exist"); start(); time.sleep(3); keys("right"); adb("logcat", "-c"); sh(f"input keyevent {KEY['a']}"); time.sleep(6); shot("refused")
+    from PIL import Image, ImageStat
+    lively = ImageStat.Stat(Image.open(OUT / "refused.png").convert("L")).stddev[0]
+    expect(said("refused") == 1 and lively > 8, f"a refused start says why (spread {lively:.0f})"); me = pid(); keys("b b"); time.sleep(2); shot("after-refused")
+    expect(bool(me) and pid() == me and room_there("after-refused"), "and Home is back"); no_errors("refused")
+    sh("rm -f /sdcard/RyzerOS/crash.txt")
+
+
 if __name__ == "__main__":
     setup()
-    {"pictures": pictures, "stress": stress}[PART]()
+    {"pictures": pictures, "stress": stress, "play": play}[PART]()
     print("FAILED:\n  " + "\n  ".join(fails) if fails else "All checks passed")
     sys.exit(1 if fails else 0)

@@ -71,6 +71,11 @@ object Showcase {
                     is BladesHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
                     is ShelfHome -> { home.rebuild(); home.showTab(arg.toIntOrNull() ?: 0) }
                 }
+                "play" -> {     // play:snes:1.4 holds the start of a game at that moment; the game isn't started
+                    val home = app.stack.firstOrNull() as? ShelfHome; val g = app.systems.firstOrNull { it.id == arg.substringBefore(':') }?.games?.firstOrNull()
+                    if (home != null && g != null) { home.goTo(g); app.push(PlayScreen(app, home, g, arg.substringAfter(':').toFloatOrNull() ?: 1.4f)) }
+                }
+                "back" -> (app.stack.firstOrNull() as? ShelfHome)?.let { home -> sys?.games?.firstOrNull()?.let { g -> home.goTo(g); app.push(BoxBack(app, home, g, null)) } }
                 "roomfail" -> app.ctx.room.fail(app, "asked for by a test")
                 "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }

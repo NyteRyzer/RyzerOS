@@ -26,6 +26,8 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
     private var clicked = false
     private var failed: (() -> Unit)? = null
 
+    init { if (!held) log("begin") }
+
     override fun roomState(): RoomState {
         val base = home.roomState()
         state?.let { if (stateOf === base && it.play === play) return it }

@@ -270,13 +270,20 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     private var surprise: Game? = null
 
+    /** Chooses [g] on its system's shelf. Returns false if it isn't there. */
+    fun goTo(g: Game): Boolean {
+        val row = shelves.indexOfFirst { it.id == "system:${g.system.id}" }; val i = shelves.getOrNull(row)?.games?.indexOf(g) ?: -1
+        if (i < 0) return false
+        moved = true; inside = false; nav.select(row, i)
+        return true
+    }
+
     /** The camera travels to a random game first; any button on the way there keeps you on the shelf. */
     private fun random() {
         val g = app.allGames().randomOrNull() ?: run { app.sounds.play("error"); app.notify("No games found yet"); return }
-        val row = shelves.indexOfFirst { it.id == "system:${g.system.id}" }
         app.notify("Surprise! ${app.title(g)}")
-        if (row < 0 || !app.animationsOn) { app.launch(g); return }
-        inside = false; nav.select(row, shelves[row].games.indexOf(g)); surprise = g
+        if (!app.animationsOn || !goTo(g)) { app.launch(g); return }
+        surprise = g
         ui.postDelayed({ if (surprise === g && app.current === this) { surprise = null; app.launch(g) } }, 1100)
     }
 
