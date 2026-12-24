@@ -197,7 +197,7 @@ def stress():
     sh(f"am force-stop {PKG}"); adb("logcat", "-c"); began = time.time(); front()
     ready = wait_for("SHELVES 5001 games", 30) and wait_for("SHOWN 0", 10); took = time.time() - began
     expect(ready and took < 5, f"5,001 games: shelf there in {took:.1f} s")
-    m = re.search(r"SHELVES 5001 games (\d+) ms", log()); expect(m and int(m.group(1)) < 400, f"shelves built in {m and m.group(1)} ms")
+    m = re.search(r"SHELVES 5001 games (\d+) ms", log()); expect(m and int(m.group(1)) < 250, f"shelves built in {m and m.group(1)} ms")
     time.sleep(3); keys("r right right right down down up", .4); time.sleep(3); shot("5000-games")
     mem = re.search(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")); mb = int(mem.group(1)) // 1024 if mem else 0
     expect(0 < mb < 350, f"memory {mb} MB"); no_errors("5,000 games")
