@@ -214,9 +214,9 @@ def stress():
     sh("rm -f /sdcard/RyzerOS/crash.txt")
 
 
-def step(steps, wait=2.5):
+def step(steps, wait=2):
     """Goes somewhere else in the Ryzer that is running."""
-    sh(f"am start -n {PKG}/.MainActivity --es showcase 'home,{steps}'"); time.sleep(wait)
+    sh(f"am start -n {PKG}/.MainActivity --es showcase 'home,{steps}'"); time.sleep(2.5 + wait)      # Ryzer opens it after 2.5 s
 
 
 def said(what):
@@ -243,10 +243,10 @@ def play():
     adb("push", str(DEMO / "ROMs"), "/sdcard/")
     start(); time.sleep(8); start(); time.sleep(3)
     for s in systems:
-        step(f"play:{s['id']}:1.4", 2); shot(f"play-{s['id']}")
+        step(f"play:{s['id']}:1.4", 1.5); shot(f"play-{s['id']}")
     for s in ("snes", "nds", "ps2", "arcade"):
         for t in ("0.35", "0.7", "1.0", "1.75"):
-            step(f"play:{s}:{t}", 2); shot(f"play-{s}-{t.replace('.', '')}")
+            step(f"play:{s}:{t}", 1.5); shot(f"play-{s}-{t.replace('.', '')}")
     step("back:snes"); shot("back"); step("tab:4"); shot("desk")
     start("light:night,play:snes:1.4", shelfLight="night"); time.sleep(3); shot("play-night"); step("back:gba"); shot("back-night"); step("tab:4"); shot("desk-night")
     sh(f"wm size {SMALL}"); start("play:snes:0.7"); time.sleep(3); shot("one-screen-play-07")
