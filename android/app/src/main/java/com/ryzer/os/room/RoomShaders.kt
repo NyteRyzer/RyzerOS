@@ -136,7 +136,8 @@ uniform vec4 uColor; uniform vec3 uKind;      // kind, strength, width / depth o
 out vec4 oColor;
 void main() {
   float a;
-  if (uKind.x > 0.5) { float t = 1.0 - vUv.y; a = t * t; }
+  if (uKind.x > 1.5) a = 1.0;
+  else if (uKind.x > 0.5) { float t = 1.0 - vUv.y; a = t * t; }
   else {
     vec2 q = abs(vUv - 0.5) * 2.0;
     vec2 e = smoothstep(vec2(1.0), vec2(1.0 - min(0.9, 0.5 / uKind.z), 0.35), q);

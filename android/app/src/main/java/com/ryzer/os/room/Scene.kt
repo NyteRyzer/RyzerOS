@@ -19,7 +19,8 @@ class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean)
 class Paint(val tex: String? = null, val texNight: String? = null, val color: Int = 0xFFFFFFFF.toInt(), val rough: Float = .6f,
             val coat: Float = 0f, val repeat: Float = 1f, val shift: Float = 0f, val glow: Float = 0f)
 
-enum class Kind { SOLID, GLASS, CONTACT, SHADE }
+/** DIM darkens what is behind it, FADE everything. */
+enum class Kind { SOLID, GLASS, CONTACT, SHADE, DIM, FADE }
 
 /** Something to draw. The same [meshKey] always means the same [mesh]. */
 class Solid(val meshKey: String, val mesh: () -> MeshData, val paint: Paint, val model: Mat4, val kind: Kind = Kind.SOLID)
@@ -65,7 +66,7 @@ internal fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> 
 }
 
 /** A case. [art]: the front picture is worth loading (it can be seen); otherwise its base colour stands in. */
-private fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>) {
+internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>) {
     val s = item.spec; val id = "case:${s.kind}:${s.w}:${s.h}:${s.d}"
     val base = item.base
     val card = s.kind == CaseKind.CARDBOARD
@@ -203,7 +204,12 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         return Rect(p.shelf, p.index, l, t, r, b, p.z)
     }
 
-    fun build(aspect: Float, night: Float, time: Float): Scene {
+    /** Where the chosen case stands in the last picture. */
+    internal var chosenAt: Mat4? = null; private set
+
+    /** [without] the chosen case: it is on its way out. */
+    fun build(aspect: Float, night: Float, time: Float, without: Boolean = false): Scene {
+        chosenAt = null
         val x = camera.x; val y = camera.y
         val out = ArrayList<Solid>()
         val dist = camera.distance
@@ -221,7 +227,9 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
             for (k in layout.visible(i, x - slid[i], halfW)) {
                 val item = shelves[i].items[k]
                 val p = layout.place(i, k, pulledHere).let { Placed(i, k, it.x + slid[i], it.y, it.z, if (i == shelf && k == index) it.yaw * (1 - close) else it.yaw) }
-                case(item, Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw), shelves[i].faceOut || k in pulledHere, out)
+                val at = Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw)
+                if (i == shelf && k == index) { chosenAt = at; if (without) continue }
+                case(item, at, shelves[i].faceOut || k in pulledHere, out)
                 out.add(contact(item.spec, p, top)); seen.add(rect(vp, p, item.spec))
             }
         }
@@ -242,13 +250,13 @@ fun deviceScreen(s: CaseSpec, aspect: Float, top: Float, bottom: Float): ShelfSc
 }
 
 /** One case close up; without one, just the wall and the board. */
-fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float): Scene {
+fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float, shift: Float = 0f): Scene {
     val out = ArrayList<Solid>(); val floor = -1.15f
     val dist = if (aspect < 1f) 7.6f / aspect else 7.6f; val eye = floatArrayOf(0f, .55f, dist)
     out.add(wall(0f, 0f, ShelfLayout.WALL_Z)); out.addAll(board(0f, floor, 2.1f, 0))
     fun scene() = Scene(out, Mat4.lookAt(eye, floatArrayOf(0f, -.02f, 0f)), Mat4.perspective(FOV, aspect, 1f, 60f), eye, floatArrayOf(0f, 0f, 0f), night, time)
     val s = (item ?: return scene()).spec; val size = (2.05f / (maxOf(s.h, s.w * .92f) / 100)).coerceAtMost(1.9f)
-    val left = if (aspect >= 1.2f) -1.05f * (aspect / 1.333f) else 0f
+    val left = shift + if (aspect >= 1.2f) -1.05f * (aspect / 1.333f) else 0f
     val at = Mat4.translate(left, floor, .35f) * Mat4.rotateY(yaw)
     case(item, at * Mat4.scale(size), true, out)
     out.add(Solid("contact", contactMesh, Paint(color = 0x9A000000.toInt()), at * Mat4.translate(0f, .003f, 0f) * Mat4.scale(s.w / 100 * size + .3f, 1f, s.d / 100 * size + .36f), Kind.CONTACT))

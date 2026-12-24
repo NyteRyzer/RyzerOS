@@ -1,5 +1,6 @@
 package com.ryzer.os
 
+import android.os.SystemClock
 import com.ryzer.os.room.*
 import com.ryzer.os.room.Item
 import kotlin.math.abs
@@ -18,7 +19,11 @@ class RoomState(
     val split: Boolean, val swapped: Boolean,
     /** Animations are off: everything is where it belongs at once. */
     val still: Boolean,
-)
+    /** A game is being started. */
+    val play: PlayState? = null,
+) {
+    fun with(play: PlayState?) = RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play)
+}
 
 /** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */
 class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private val onSlower: (Tier) -> Unit, private val onShown: (Int) -> Unit) : RoomSource, Pictures by art {
@@ -37,6 +42,8 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
     private var time = 0f
     private var sunAt = 0f
     private var moving = false
+    private var screens = 1
+    override fun screens(ids: Set<Int>) { screens = ids.size }
     override val restMs get() = 500L
     override fun shown(id: Int) { if (shown != null) onShown(id) }
 
@@ -72,6 +79,7 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
             val to = REST + s.yaw
             if (yaw != to) { yaw += (to - yaw) * (1 - exp(-9 * dt)); if (abs(to - yaw) < .002f) yaw = to; busy = true }
         }
+        s.play?.let { p -> if (p.freeze == null) { val t = p.at(SystemClock.uptimeMillis()); if (if (p.backFrom != null) t > 0 else t < p.length + .1f) busy = true } }
         moving = busy
         if (time - sunAt > SUN_EVERY) { sunAt = time; return true }
         return busy
@@ -79,12 +87,13 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
 
     override fun views(surface: Int, w: Int, h: Int): List<RoomView> {
         val s = shown ?: return emptyList(); val sc = scene ?: return emptyList()
+        val p = s.play; val now = SystemClock.uptimeMillis(); val up = !(s.split && s.swapped)     // the shelves are on the lower screen
         fun shelf(y: Int, h: Int): RoomView {
             val a = w.toFloat() / h
             if (a != aspect || !framed) { aspect = a; sc.aim(a); if (!framed) sc.settle() else sc.camera.settle(); framed = true }
-            return RoomView(sc.build(a, night, time), 0, y, w, h)
+            return RoomView(if (p == null) sc.build(a, night, time) else sc.play(p, now, playView(screens, s.split), up, a, night, time), 0, y, w, h)
         }
-        fun hero(y: Int, h: Int) = RoomView(heroScene(s.hero, yaw, w.toFloat() / h, night, time), 0, y, w, h)
+        fun hero(y: Int, h: Int) = RoomView(w.toFloat().div(h).let { a -> if (p == null) heroScene(s.hero, yaw, a, night, time) else consoleScene(p, now, s.hero, yaw, up, a, night, time) }, 0, y, w, h)
         return when {
             surface != mainOn -> listOf(hero(0, h))
             s.split -> if (s.swapped) listOf(shelf(0, h / 2), hero(h / 2, h - h / 2)) else listOf(hero(0, h / 2), shelf(h / 2, h - h / 2))

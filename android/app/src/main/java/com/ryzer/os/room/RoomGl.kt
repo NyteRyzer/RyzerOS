@@ -160,15 +160,20 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
 
         glEnable(GL_BLEND); glDepthMask(false); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glUseProgram(shade.id); glUniformMatrix4fv(shade["uViewProj"], 1, false, vp, 0)
-        for (o in s.solids) if (o.kind == Kind.CONTACT || o.kind == Kind.SHADE) {
+        for (o in s.solids) if (o.kind == Kind.CONTACT || o.kind == Kind.SHADE || o.kind == Kind.DIM) {
             glUniformMatrix4fv(shade["uModel"], 1, false, o.model.m, 0); color(shade["uColor"], o.paint.color)
             val m = o.model.m; fun len(i: Int) = sqrt(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2])
-            if (o.kind == Kind.SHADE) glUniform3f(shade["uKind"], 1f, 1f, 1f) else glUniform3f(shade["uKind"], 0f, if (tier.shadow > 0) .55f else 1f, len(0) / len(8))
+            if (o.kind != Kind.CONTACT) glUniform3f(shade["uKind"], if (o.kind == Kind.DIM) 2f else 1f, 1f, 1f) else glUniform3f(shade["uKind"], 0f, if (tier.shadow > 0) .55f else 1f, len(0) / len(8))
             draw(o)
         }
         if (s.solids.any { it.kind == Kind.GLASS }) {
             useLit(s, vp, light, map); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
             for (o in s.solids) if (o.kind == Kind.GLASS) lit(o)
+        }
+        s.solids.firstOrNull { it.kind == Kind.FADE }?.let { o ->
+            glDisable(GL_DEPTH_TEST); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glUseProgram(shade.id)
+            glUniformMatrix4fv(shade["uViewProj"], 1, false, vp, 0); glUniformMatrix4fv(shade["uModel"], 1, false, o.model.m, 0)
+            color(shade["uColor"], o.paint.color); glUniform3f(shade["uKind"], 2f, 1f, 1f); draw(o); glEnable(GL_DEPTH_TEST)
         }
         glDepthMask(true); glDisable(GL_BLEND); glBindVertexArray(0)
     }
