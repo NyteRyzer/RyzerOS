@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.RectF
 import android.os.Environment
 import android.os.SystemClock
+import android.util.Log
 import com.ryzer.os.room.*
 import kotlin.math.max
 
@@ -104,7 +105,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (!onDevice) inside = false
         fill()
         art.prepare(out.map { it.games }, nav.row) { stale = true }
-        if (all.size != counted) { counted = all.size; android.util.Log.i("RyzerRoom", "SHELVES ${all.size} games ${SystemClock.uptimeMillis() - began} ms") }
+        if (all.size != counted) { counted = all.size; Log.i("RyzerRoom", "SHELVES ${all.size} games ${SystemClock.uptimeMillis() - began} ms") }
     }
 
     private var newest = emptyList<Game>()
