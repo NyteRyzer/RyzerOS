@@ -6,7 +6,9 @@ import kotlin.math.*
  * One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known.
  * [open]: its case lies open and empty, because the game is being played.
  */
-class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id, val open: Boolean = false) {
+class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id, val open: Boolean = false,
+           /** A thing on the desk, see [Desk], not a game. */
+           val desk: String? = null) {
     fun opened() = Item(spec, name, id, color, spineId, true)
     /** The colour of its cover, or of the poster that stands in for one. */
     val base get() = color ?: (PALETTES[posterStyle(name).palette][0] or (0xFF shl 24))
@@ -163,6 +165,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         val s = shelves[shelf].items[k].spec; val yaw = p.yaw * (1 - close) * (1 - flip) + PI.toFloat() * flip + spin * (1 - close)
         // Turning takes room, so it comes forward first
         val reach = (s.w * abs(sin(yaw)) + s.d * abs(cos(yaw))) / 200 - s.d / 200
+        if (shelves[shelf].items[k].desk != null) return Placed(shelf, k, p.x + slid[shelf], p.y, p.z, spin)
         val room = maxOf(flip.coerceAtMost(.5f) * 2 * TURNED, if (flip == 0f && spin == 0f) 0f else reach + (abs(spin) * 2).coerceAtMost(1f) * .5f)
         return Placed(shelf, k, p.x + slid[shelf], p.y, p.z + room, yaw)
     }
@@ -240,13 +243,14 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     fun pick(x: Float, y: Float): Pair<Int, Int>? = rects.firstOrNull { x >= it.left && x <= it.right && y >= it.top && y <= it.bottom }?.let { it.shelf to it.index }
     internal fun chosenRect() = rects.firstOrNull { it.shelf == shelf && it.index == index }
 
-    private fun rect(vp: Mat4, p: Placed, s: CaseSpec): Rect {
+    private fun rect(vp: Mat4, p: Placed, s: CaseSpec, card: Mat4? = null): Rect {
         val at = vp * Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw)
         var l = 9f; var t = 9f; var r = -9f; var b = -9f
         for (i in 0..7) at.point(s.w / 200 * if (i and 1 == 0) -1 else 1, if (i and 2 == 0) 0f else s.h / 100, s.d / 200 * if (i and 4 == 0) -1 else 1).let { q ->
             val u = (q[0] + 1) / 2; val v = (1 - q[1]) / 2
             l = minOf(l, u); r = maxOf(r, u); t = minOf(t, v); b = maxOf(b, v)
         }
+        if (card != null) b = maxOf(b, (1 - (vp * card).point(0f, -Desk.CARD_H, 0f)[1]) / 2)
         return Rect(p.shelf, p.index, l, t, r, b, p.z)
     }
 
@@ -276,9 +280,11 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
                 val at = Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw)
                 if (mine) { chosenAt = at; if (without) continue }
                 val lid = if (lids.isEmpty() || item.spec.kind == CaseKind.MARQUEE) 0f else lids[i to item.id] ?: 0f
-                if (lid > 0) out += openCase(item, null, OPEN * lid * lid * (3 - 2 * lid), 0f, at)
+                val card = item.desk?.let { Mat4.translate(p.x, top - .01f, ShelfLayout.EDGE_Z + .03f) }
+                if (card != null) out += deskSolids(item, at, card, mine)
+                else if (lid > 0) out += openCase(item, null, OPEN * lid * lid * (3 - 2 * lid), 0f, at)
                 else case(item, at, shelves[i].faceOut || k in pulledHere, out, if (mine && (flip > 0 || spin != 0f)) back else null)
-                out.add(contact(item.spec, p, top, if (mine) 1 - flip else 1f)); seen.add(rect(vp, p, item.spec))
+                out.add(contact(item.spec, p, top, if (mine) 1 - flip else 1f)); seen.add(rect(vp, p, item.spec, card))
             }
         }
         if (flip > 0) out += dim(.5f * flip, Mat4.translate(x, y, ShelfLayout.EDGE_Z + .02f) * Mat4.scale(30f, 30f, 1f))

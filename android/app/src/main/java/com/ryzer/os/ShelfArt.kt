@@ -59,17 +59,29 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         return Item(spec, title, id, c?.color, spineId)
     }
 
-    /** A plain labelled box for something that isn't a game. Drawn here and now: [drawIcon] belongs to this thread. */
-    fun tool(kind: String, label: String): Item {
+    /** A tool, standing on the desk as a thing. [news]: it has something new to show. */
+    fun tool(kind: String, label: String, news: Boolean = false): Item {
         val id = "tool:$kind:$label"
-        boxes.getOrPut(id) {
-            val s = 384; val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(b)
-            c.drawColor(CARD)
-            drawIcon(c, if (kind in GLYPHS) GLYPHS.getValue(kind) else kind, s / 2f, s * .42f, s * .19f, INK)
-            G.text(c, label, s / 2f, s * .74f, 62f, INK, align = 'c', maxW = s * .86f, isBold = true)
-            b
+        if (kind != "profile") return Item(Desk.SPEC, label, id, CARD, desk = if (news) "$kind:new" else kind)
+        // Drawn here and now: the avatar belongs to this thread
+        val now = id + ":" + listOf(app.cfg.avatar, app.cfg.userName, app.activeTheme.c("accent"), profilePicture(app)?.generationId).hashCode()
+        if (portrait != now) {
+            val b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888); val c = Canvas(b)
+            c.drawColor(CARD); drawAvatar(c, app, app.activeTheme, 128f, 128f, 100f)
+            boxes[now] = b; portrait?.let { boxes.remove(it) }; portrait = now
         }
-        return Item(TOOL_BOX, label, id, CARD)
+        return Item(Desk.SPEC, label, now, CARD, desk = kind)
+    }
+    private var portrait: String? = null
+
+    /** The name of a tool on its card. */
+    private fun card(name: String): Bitmap {
+        val b = Bitmap.createBitmap(512, 126, Bitmap.Config.RGB_565); val c = Canvas(b); c.drawColor(0xFFF1E8D4.toInt())
+        val line = Paint().apply { color = 0xFF9C8B6C.toInt(); style = Paint.Style.STROKE; strokeWidth = 5f }; c.drawRect(8f, 8f, 504f, 118f, line)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; textSize = 88f; textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-black", 0) }
+        p.measureText(name).let { if (it > 470) p.textSize *= 470 / it }
+        c.drawText(name, 256f, 63f + p.textSize * .355f, p)
+        return b
     }
 
     private val screens = HashMap<Boolean, String>()
@@ -184,6 +196,7 @@ class ShelfArt(private val app: Ryzer) : Pictures {
             "plaster" -> return stored(key) { Surfaces.plaster(512) }
         }
         val id = key.substringAfter(':')
+        if (key.startsWith("card:")) return card(id)
         if (key.startsWith("back:")) return backs[id]?.let { back(it) }
         boxes[id]?.let { return if (key.startsWith("front:")) it.copy(Bitmap.Config.RGB_565, false) else label(id.substringAfterLast(':')) }
         val s = sources[id] ?: return null
@@ -238,7 +251,5 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     private companion object {
         const val CARD = 0xFFC9B08A.toInt()
         const val INK = 0xFF2B2119.toInt()
-        val TOOL_BOX = CaseSpec(CaseKind.CARDBOARD, 125f, 125f, 25f, CARD, Media.CARTRIDGE)
-        val GLYPHS = mapOf("notifications" to "bell", "wrapped" to "star", "profile" to "person")
     }
 }

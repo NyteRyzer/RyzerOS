@@ -41,6 +41,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private var version = 0
     private var stale = false       // covers were looked at since the shelves were last filled
     private var filledAt = 0L
+    private var news = false        // the bell carries a tag
 
     override var isNight = false; private set
     private var yaw = 0f
@@ -125,11 +126,12 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     /** Puts the cases on the shelves, with what is known about their covers by now. */
     private fun fill() {
+        news = Notifs.unread() > 0
         stale = false; filledAt = SystemClock.uptimeMillis(); version++
         val a = art
         deviceTurn = AndroidApps.turn; deviceApps = listOf(true, false).associateWith { AndroidApps.list(app, it) }
         tablet.update(deviceApps[true]!!.size); phone.update(deviceApps[false]!!.size)
-        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label) }, s.faceOut) }
+        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label, it.kind == "notifications" && news) }, s.faceOut) }
     }
 
     override fun onResume() { yaw = 0f; rebuild(); lightNow(); findApps() }
@@ -142,6 +144,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         lightNow()
         lookForArt()
         if (deviceTurn != AndroidApps.turn && shelves.any { it.tab == ANDROID }) stale = true
+        if (news != Notifs.unread() > 0) stale = true
         if (stale && SystemClock.uptimeMillis() - filledAt > 700) { fill(); app.ctx.redraw() }
     }
 
