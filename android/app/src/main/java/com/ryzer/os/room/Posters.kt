@@ -36,15 +36,17 @@ object Posters {
     }
 
     /** Reads downwards, like most boxes; a band of the second colour sits at the top. */
-    fun spine(name: String, w: Int, h: Int): Bitmap {
-        val (a, b, c) = PALETTES[posterStyle(name).palette]
+    fun spine(name: String, w: Int, h: Int): Bitmap { val (a, b, c) = PALETTES[posterStyle(name).palette]; return spine(name, w, h, a, b, c) }
+
+    fun spine(name: String, w: Int, h: Int, base: Int, band: Int, words: Int): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565); val g = Canvas(bmp)
-        g.drawColor(a or (0xFF shl 24)); g.drawRect(0f, 0f, w.toFloat(), h * .07f, ink(b))
-        val t = ink(c).apply { typeface = black; textSize = minOf(w * .62f, h * .075f) }
-        val room = h * .84f
-        t.measureText(name).let { if (it > room) t.textSize *= room / it }
+        g.drawColor(base or (0xFF shl 24)); g.drawRect(0f, 0f, w.toFloat(), h * .07f, ink(band))
+        val t = ink(words).apply { typeface = black; textSize = minOf(w * .62f, h * .075f) }
+        val room = h * .84f; var line = name
+        t.measureText(name).let { if (it > room) t.textSize *= (room / it).coerceAtLeast(.6f) }   // smaller than that can't be read
+        if (t.measureText(line) > room) { while (line.length > 1 && t.measureText("$line...") > room) line = line.dropLast(1); line = line.trimEnd() + "..." }
         g.save(); g.translate(w / 2f, h * .105f); g.rotate(90f)
-        g.drawText(name, 0f, t.textSize * .36f, t); g.restore()
+        g.drawText(line, 0f, t.textSize * .36f, t); g.restore()
         return bmp
     }
 }

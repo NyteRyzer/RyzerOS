@@ -357,15 +357,15 @@ object Scraper {
         }
     }
 
-    /** Shrinks the picture to at most 512 px and saves it as WebP (keeps transparency, ~30 KB). */
+    /** Shrinks the picture to at most 768 px and saves it as WebP (keeps transparency, ~60 KB). */
     private fun save(bytes: ByteArray, out: File): Boolean {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
         if (o.outWidth <= 0) return false
         var s = 1
-        while (max(o.outWidth, o.outHeight) / (s * 2) >= 512) s *= 2
+        while (max(o.outWidth, o.outHeight) / (s * 2) >= 768) s *= 2
         val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s }) ?: return false
-        val scale = min(1f, 512f / max(src.width, src.height))
+        val scale = min(1f, 768f / max(src.width, src.height))
         val bmp = if (scale < 1f) Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
         out.parentFile?.mkdirs()
         val tmp = File(out.path + ".tmp")

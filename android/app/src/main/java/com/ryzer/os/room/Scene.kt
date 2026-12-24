@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.tan
 
 /** One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known. */
-class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null)
+class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id)
 class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean)
 
 /**
@@ -72,7 +72,7 @@ private fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>)
         val paint = when (part) {
             Surface.BODY -> Paint(color = if (card) base else s.plastic, rough = if (card) .6f else .36f, coat = if (card) 0f else .2f)
             Surface.FRONT -> if (art) Paint("front:${item.id}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE) .55f else 0f) else printed
-            Surface.SPINE -> Paint("spine:${item.id}", color = base, rough = printed.rough, coat = printed.coat)
+            Surface.SPINE -> Paint("spine:${item.spineId}", color = base, rough = printed.rough, coat = printed.coat)
             Surface.BACK -> printed
             Surface.GLASS -> Paint(coat = 1f, rough = .05f)
         }

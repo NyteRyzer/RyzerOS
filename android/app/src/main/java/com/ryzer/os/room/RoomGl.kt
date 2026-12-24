@@ -26,12 +26,15 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val budget = TextureBudget<String>(tier.textureMb * 1024L * 1024L) { k -> textures.remove(k)?.let { glDeleteTextures(1, intArrayOf(it.id), 0) } }
     private val loader = Executors.newSingleThreadExecutor { r -> Thread(r, "room-pictures").apply { priority = Thread.MIN_PRIORITY } }
     private val ready = ConcurrentHashMap<String, Bitmap>()
-    private val asked = HashSet<String>()
+    private val asked: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
+    /** Pictures the frame being drawn needs, and the one before it: anything else that arrives late is thrown away. */
+    @Volatile private var wanted: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
+    @Volatile private var before: Set<String> = emptySet()
     private val missing: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
     private val shadowMaps = ArrayList<Texture>()
     private var uploads = 0
     /** Pictures that are still on their way; the scene should be drawn again once they are here. */
-    val loading get() = asked.any { it !in missing }
+    val loading get() = asked.isNotEmpty()
 
     init {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)   // covers can be an odd number of pixels wide
@@ -95,9 +98,14 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private fun texture(key: String?): Texture? {
         if (key == null) return null
         textures[key]?.let { budget.use(key); return it }
+        wanted.add(key)
         val b = ready[key]
         if (b == null) {
-            if (asked.add(key)) loader.execute { runCatching { pictures.make(key) }.getOrNull().let { if (it != null) ready[key] = it else missing.add(key) } }
+            if (key !in missing && asked.add(key)) loader.execute {
+                if (key !in wanted && key !in before) { asked.remove(key); return@execute }   // scrolled past already
+                val made = runCatching { pictures.make(key) }.getOrNull()
+                if (made != null) ready[key] = made else { missing.add(key); asked.remove(key) }
+            }
             return null
         }
         if (uploads >= UPLOADS_PER_FRAME) return null
@@ -115,7 +123,10 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val sharp = (glGetString(GL_EXTENSIONS) ?: "").contains("texture_filter_anisotropic")
     private fun printed(key: String) = ':' in key
 
-    fun beginFrame() { uploads = 0 }
+    fun beginFrame() {
+        uploads = 0; before = wanted; wanted = java.util.Collections.newSetFromMap(ConcurrentHashMap())
+        for (k in ready.keys) if (k !in before) { ready.remove(k)?.recycle(); asked.remove(k) }
+    }
 
     /** Draws [views] on a surface that is [h] pixels high, at [k] times its size, into the buffer [target]. */
     fun draw(views: List<RoomView>, target: Int, h: Int, k: Float) {
