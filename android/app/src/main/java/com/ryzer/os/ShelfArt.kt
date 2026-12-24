@@ -142,9 +142,9 @@ class ShelfArt(private val app: Ryzer) : Pictures {
 
     override fun make(key: String): Bitmap? {
         when (key) {
-            "oak" -> return plain(Surfaces.wood(512, false))
-            "walnut" -> return plain(Surfaces.wood(512, true))
-            "plaster" -> return plain(Surfaces.plaster(512))
+            "oak" -> return stored(key) { Surfaces.wood(512, false) }
+            "walnut" -> return stored(key) { Surfaces.wood(512, true) }
+            "plaster" -> return stored(key) { Surfaces.plaster(512) }
         }
         val id = key.substringAfter(':')
         boxes[id]?.let { return if (key.startsWith("front:")) it.copy(Bitmap.Config.RGB_565, false) else label(id.substringAfterLast(':')) }
@@ -152,7 +152,14 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         return if (key.startsWith("front:")) front(s) else spine(s)
     }
 
-    private fun plain(px: IntArray) = Bitmap.createBitmap(px, 512, 512, Bitmap.Config.ARGB_8888)
+    /** Working these out takes a slow device a while, so they are kept. */
+    private fun stored(name: String, px: () -> IntArray): Bitmap {
+        val f = File(app.ctx.cacheDir, "room-$name-1.png")
+        if (f.isFile) runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull()?.let { if (it.width == 512 && it.height == 512) return it else it.recycle() }
+        val b = Bitmap.createBitmap(px(), 512, 512, Bitmap.Config.ARGB_8888)
+        runCatching { val t = File(f.path + ".tmp"); t.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; t.renameTo(f) }
+        return b
+    }
     private fun label(name: String) = Posters.spine(name, 64, 384, CARD, CARD, INK)
 
     private fun front(s: Source): Bitmap {

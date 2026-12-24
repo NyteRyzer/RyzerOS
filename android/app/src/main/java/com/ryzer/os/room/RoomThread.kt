@@ -41,6 +41,8 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
     private var config: EGLConfig? = null
     private var gl: RoomGl? = null
+    private val born = SystemClock.elapsedRealtime()
+    private var complete = false     // every picture was there once
     private var rebuilt = 0      // resets of the chip shortly after each other
     private var lostAt = 0L
     /** The graphics chip's name, once known. */
@@ -93,6 +95,7 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
                 }
                 if (!due) continue
                 if (!drawAll()) return
+                if (!complete && gl?.loading == false && drawn.isNotEmpty()) { complete = true; android.util.Log.i("RyzerRoom", "PICTURES ${SystemClock.elapsedRealtime() - born} ms") }
             }
         } catch (e: Throwable) {
             fail(e.message ?: e.javaClass.simpleName)

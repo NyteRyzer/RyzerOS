@@ -24,7 +24,8 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private val meshes = HashMap<String, Mesh>()
     private val textures = HashMap<String, Texture>()
     private val budget = TextureBudget<String>(tier.textureMb * 1024L * 1024L) { k -> textures.remove(k)?.let { glDeleteTextures(1, intArrayOf(it.id), 0) } }
-    private val loader = Executors.newSingleThreadExecutor { r -> Thread(r, "room-pictures").apply { priority = Thread.MIN_PRIORITY } }
+    // Two, so covers don't wait for the wood; just below normal, so a busy device still gets round to them
+    private val loader = Executors.newFixedThreadPool(2) { r -> Thread(r, "room-pictures").apply { priority = Thread.NORM_PRIORITY - 1 } }
     private val ready = ConcurrentHashMap<String, Bitmap>()
     private val asked: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap())
     /** Pictures the frame being drawn needs, and the one before it: anything else that arrives late is thrown away. */
