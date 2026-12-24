@@ -17,6 +17,8 @@ interface RoomSource : Pictures {
     /** How long to rest when nothing moves; [RoomThread.wake] ends it. */
     val restMs: Long get() = 8
     fun views(surface: Int, w: Int, h: Int): List<RoomView>
+    /** A picture was put on screen [id]. */
+    fun shown(id: Int) {}
     /** The screens that are really being drawn on changed. */
     fun screens(ids: Set<Int>) {}
 }
@@ -131,7 +133,7 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
             }
             glGetError().let { if (it != 0) android.util.Log.e("RyzerRoom", "GL_ERROR 0x" + Integer.toHexString(it)) }
             if (!EGL14.eglSwapBuffers(display, t.egl)) { if (lost()) return true; gone(id, t); continue }   // this screen is gone; the others go on
-            done.add(id); if (id == 0) mainFailures = 0
+            done.add(id); source.shown(id); if (id == 0) mainFailures = 0
         }
         if (done != drawn && (done.isNotEmpty() || targets.isEmpty())) { drawn = done; source.screens(done) }
         return !failed

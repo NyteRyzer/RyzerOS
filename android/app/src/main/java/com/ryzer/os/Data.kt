@@ -84,7 +84,10 @@ class Config(private val file: File) {
     var rgb = false              // animated rainbow accent
     var nightLight = 0           // warm filter strength 0..50
     var glass = true             // see-through panels over wallpapers
-    var homeLayout = "blades"    // blades | 3ds | ribbon | grid
+    var homeLayout = "blades"    // blades | 3ds | ribbon | grid | shelf
+    var shelfLight = "auto"      // the 3D shelf: auto (by the clock) | day | night
+    var quality3d = "auto"       // auto | high | medium | low
+    var tier3d = ""              // where automatic quality ended last time
     var bootStyle = "strike"     // BOOT_STYLES
     var soundPack = "classic"    // SOUND_PACKS
     var music = false            // play RyzerOS/music in the menus
@@ -196,6 +199,7 @@ class Config(private val file: File) {
         breakMinutes = j.optInt("breakMinutes", breakMinutes); dailyLimit = j.optInt("dailyLimit", dailyLimit)
         artTint = j.optBoolean("artTint", artTint); systemAccent = j.optBoolean("systemAccent", systemAccent)
         rgb = j.optBoolean("rgb", rgb); nightLight = j.optInt("nightLight", nightLight); glass = j.optBoolean("glass", glass)
+        shelfLight = j.optString("shelfLight", shelfLight); quality3d = j.optString("quality3d", quality3d); tier3d = j.optString("tier3d", tier3d)
         homeLayout = j.optString("homeLayout", homeLayout); bootStyle = j.optString("bootStyle", bootStyle)
         soundPack = j.optString("soundPack", soundPack); music = j.optBoolean("music", music)
         musicVolume = j.optInt("musicVolume", musicVolume); userName = j.optString("userName", userName)
@@ -257,6 +261,7 @@ class Config(private val file: File) {
         put("romAccess", romAccess)
         put("companion", companion); put("gameScreen", gameScreen); put("breakMinutes", breakMinutes); put("dailyLimit", dailyLimit)
         put("artTint", artTint); put("systemAccent", systemAccent); put("rgb", rgb); put("nightLight", nightLight); put("glass", glass)
+        put("shelfLight", shelfLight); put("quality3d", quality3d); put("tier3d", tier3d)
         put("homeLayout", homeLayout); put("bootStyle", bootStyle); put("soundPack", soundPack); put("music", music)
         put("musicVolume", musicVolume); put("userName", userName)
         put("notifBanners", notifBanners); put("notifDnd", notifDnd); put("dndAsked", dndAsked); put("notifOnPanel", notifOnPanel); put("ryzerNotices", ryzerNotices)

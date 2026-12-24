@@ -13,6 +13,8 @@ abstract class Screen(val app: Ryzer) {
     open fun update(dt: Float) {}
     abstract fun draw(c: Canvas, w: Float, h: Float)
     open fun drawTop(c: Canvas, w: Float, h: Float) = app.drawDefaultTop(c, w, h)
+    /** False: it only has to be drawn again after a button or a touch, and once a second for the clock. */
+    open val needsRedraw get() = true
     open fun hints(): List<Pair<String, String>> = listOf("B" to "Back", "A" to "Select")
     open fun onResume() {}
     /**
@@ -24,6 +26,13 @@ abstract class Screen(val app: Ryzer) {
     open fun onPinch(zoomIn: Boolean): Boolean = false
     /** L and R are down together (quick menu): undo what the first of the two did here. */
     open fun onShoulderCombo() {}
+}
+
+/** A screen that stands in front of the 3D room. */
+interface RoomScreen {
+    /** What the room shows; the same object as long as nothing changed. */
+    fun roomState(): RoomState
+    val isNight: Boolean
 }
 
 class Item(

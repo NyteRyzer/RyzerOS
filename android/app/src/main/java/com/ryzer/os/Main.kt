@@ -104,7 +104,7 @@ class Ryzer(val ctx: MainActivity) {
     var focusTheme: String? = null
     var lastInput = SystemClock.uptimeMillis()
     private var checkTimer = 99f
-    private var batteryLow = false
+    var batteryLow = false; private set
     private var warned15 = false
     private var warned5 = false
     private var timeTheme: String? = null
@@ -159,6 +159,14 @@ class Ryzer(val ctx: MainActivity) {
     fun applyHomeLayout() {
         if (stack.isEmpty()) return
         stack[0] = homeFor(this)
+        if (stack[0] !is RoomScreen) ctx.room.quit()   // the 3D shelf isn't used any more: give its memory back
+    }
+
+    /** Something on top of a still screen moves or counts, so it has to be drawn again and again. */
+    fun needsRedraw(): Boolean {
+        val now = SystemClock.uptimeMillis(); val scr = current ?: return true
+        return scr !is RoomScreen || scr.needsRedraw || now < toastUntil + 100 || Notifs.bannerShowing() || scanning || Scraper.running ||
+            scr !== lastDrawn || now - transitionAt < 250
     }
 
     // ----- themes -----
@@ -605,20 +613,27 @@ class Ryzer(val ctx: MainActivity) {
         Weather.line(this)?.let { G.text(c, it, w / 2, h / 2 + 70, 24f, activeTheme.c("text_dim"), align = 'c') }
     }
 
+    /** Everything behind a flat screen: the theme's background, your wallpaper, live effects. */
+    private fun scenery(c: Canvas, role: Role, th: Theme, wp: android.graphics.Bitmap?, w: Float, h: Float, t: Float) {
+        G.background(c, th, w, h, t)
+        if (wp != null) G.wallpaper(c, th, wp, w, h)
+        val liveKind = (baseTheme.style["live"] as? String)?.takeIf { it != "off" } ?: cfg.live
+        if (liveKind != "off" && animationsOn) Live.draw(c, th, liveKind, w, h, t, cfg.liveSpeed / 100f)
+        if (cfg.seasonal && animationsOn && liveKind == "off" && (role == Role.TOP || SystemClock.uptimeMillis() - topShownAt > 1000)) Live.draw(c, th, Live.seasonal(), w, h, t, 0.8f)
+    }
+
     fun render(c: Canvas, role: Role, w: Float, h: Float, dt: Float, t: Float) {
-        if (current !is HomeScreen && current !is HomeShell && current !is BladesHome && current !is StyleHome) accentOverride = null
+        if (current !is HomeScreen && current !is HomeShell && current !is BladesHome && current !is StyleHome && current !is RoomScreen) accentOverride = null
         if (role == Role.TOP) topShownAt = SystemClock.uptimeMillis()
         frameTheme = decorate(baseTheme, t)
         val th = activeTheme
         hitRole = role
         hits[role] = mutableListOf()
-        G.background(c, th, w, h, t)
-        val wp = wallpaper()
-        if (wp != null) G.wallpaper(c, th, wp, w, h)
-        val liveKind = (baseTheme.style["live"] as? String)?.takeIf { it != "off" } ?: cfg.live
-        if (liveKind != "off" && animationsOn) Live.draw(c, th, liveKind, w, h, t, cfg.liveSpeed / 100f)
-        if (cfg.seasonal && animationsOn && liveKind == "off" && (role == Role.TOP || SystemClock.uptimeMillis() - topShownAt > 1000)) Live.draw(c, th, Live.seasonal(), w, h, t, 0.8f)
-        G.neon = cfg.neon
+        val room = current as? RoomScreen
+        val wp = if (room == null) wallpaper() else null
+        if (room == null) scenery(c, role, th, wp, w, h, t)
+        else if (!ctx.room.ready(role, this)) G.rect(c, RectF(0f, 0f, w, h), if (room.isNight) RoomHost.WALL_NIGHT else com.ryzer.os.room.ShelfInk.DAY_WALL)
+        G.neon = cfg.neon && room == null
         val font = (baseTheme.style["font"] as? String)?.takeIf { it != "default" } ?: cfg.font
         if (font != appliedFont) { appliedFont = font; G.setFont(font) }
         G.panelAlpha = if (wp != null && cfg.glass) min(th.panelAlpha, 0.8f) else th.panelAlpha
@@ -631,7 +646,7 @@ class Ryzer(val ctx: MainActivity) {
     private var transitionAt = 0L
 
     private fun renderContent(c: Canvas, role: Role, th: Theme, w: Float, h: Float, dt: Float) {
-        if (role == Role.MAIN && animationsOn) particles.draw(c, th, dt, w, h)
+        if (role == Role.MAIN && animationsOn && current !is RoomScreen) particles.draw(c, th, dt, w, h)
         val scr = current ?: return
         if (role == Role.MAIN) {
             if (scr !== lastDrawn) { lastDrawn = scr; transitionAt = SystemClock.uptimeMillis() }
@@ -776,12 +791,14 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
 
     init { isFocusable = role == Role.MAIN; isFocusableInTouchMode = role == Role.MAIN }
 
+    /** One tall screen that shows both halves. */
+    fun split() = app()?.let { a -> role == Role.MAIN && !a.dual && a.cfg.dual != "off" && height >= width * 1.5f } ?: false
+
     private fun regions(): List<Pair<Role, RectF>> {
         val w = width.toFloat(); val h = height.toFloat()
         val a = app() ?: return emptyList()
-        val split = role == Role.MAIN && !a.dual && a.cfg.dual != "off" && h >= w * 1.5f
         val upper = RectF(0f, 0f, w, h / 2); val lower = RectF(0f, h / 2, w, h)
-        return if (split) (if (a.cfg.swapScreens) listOf(Role.MAIN to upper, Role.TOP to lower) else listOf(Role.TOP to upper, Role.MAIN to lower))
+        return if (split()) (if (a.cfg.swapScreens) listOf(Role.MAIN to upper, Role.TOP to lower) else listOf(Role.TOP to upper, Role.MAIN to lower))
         else listOf(role to RectF(0f, 0f, w, h))
     }
 
@@ -881,8 +898,9 @@ class RyzerView(context: Context, private val app: () -> Ryzer?, var role: Role)
 /** Shows Ryzer on a second physical display (AYN Thor, RG DS, AYANEO Pocket DS, Retroid Dual...). */
 class SecondScreen(ctx: Context, display: Display, app: () -> Ryzer?, role: Role) : Presentation(ctx, display) {
     val view = RyzerView(ctx, app, role)
+    val under = android.view.SurfaceView(ctx)
     init {
-        setContentView(view)
+        setContentView(android.widget.FrameLayout(ctx).apply { addView(under); addView(view) })
         window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }
 }
@@ -899,6 +917,10 @@ class MainActivity : Activity() {
     private var axisDir: String? = null
     private var axisRepeatAt = 0L
 
+    /** The 3D picture under [mainView] and under the second screen. */
+    val room = RoomHost(this)
+    private var drawnAt = 0L
+
     private val tick = object : Runnable {
         override fun run() {
             val a = app ?: return
@@ -906,7 +928,7 @@ class MainActivity : Activity() {
             val now = SystemClock.uptimeMillis()
             axisDir?.let { if (now >= axisRepeatAt) { a.handle(it); axisRepeatAt = now + 75 } }
             a.update(1f / a.effectiveFps())
-            redraw()
+            if (a.needsRedraw() || now - drawnAt >= 1000) redraw()
             handler.postDelayed(this, (1000 / a.effectiveFps()).toLong())
         }
     }
@@ -916,7 +938,9 @@ class MainActivity : Activity() {
         BuildInfo.currentContext = applicationContext
         Crash.install(this)
         mainView = RyzerView(this, { app }, Role.MAIN)
-        setContentView(mainView)
+        val under = android.view.SurfaceView(this)
+        setContentView(android.widget.FrameLayout(this).apply { addView(under); addView(mainView) })
+        room.attach(0, under)
         mainView.requestFocus()
         start()
         openShowcase(intent)
@@ -936,6 +960,7 @@ class MainActivity : Activity() {
     }
 
     private fun start() {
+        room.quit()
         val a = try {
             Ryzer(this)
         } catch (e: Throwable) {
@@ -996,6 +1021,7 @@ class MainActivity : Activity() {
             a.safely { a.current?.onResume() }
         }
         updateDisplays()
+        room.pause(false)
         app?.music?.resume()
         handler.removeCallbacks(tick)
         handler.post(tick)
@@ -1006,8 +1032,11 @@ class MainActivity : Activity() {
         resumed = false
         // Free the second screen so dual-screen emulators (DraStic, Azahar, melonDS) can use it.
         releaseSecondScreen()
+        room.pause(true)
         app?.music?.pause()
     }
+
+    override fun onDestroy() { room.quit(); super.onDestroy() }
 
     fun releaseSecondScreen() {
         second?.dismiss()
@@ -1068,6 +1097,7 @@ class MainActivity : Activity() {
         if (disp != null && a.cfg.dual != "off" && resumed) {
             runCatching {
                 val p = SecondScreen(this, disp, { app }, if (a.cfg.swapScreens) Role.MAIN else Role.TOP)
+                room.attach(1, p.under)
                 p.show()
                 second = p
                 dualActive = true
@@ -1077,14 +1107,21 @@ class MainActivity : Activity() {
         redraw()
     }
 
-    fun redraw() { mainView.invalidate(); second?.view?.invalidate() }
+    fun redraw() {
+        drawnAt = SystemClock.uptimeMillis()
+        if (resumed) app?.let { a -> room.show(a, (a.current as? RoomScreen)?.roomState()) }
+        mainView.invalidate(); second?.view?.invalidate()
+    }
+    fun splitScreen() = mainView.split()
 
     /** Draws the main screen into a PNG. */
     fun captureScreen(f: File): File? = runCatching {
         val w = mainView.width; val h = mainView.height
         if (w <= 0 || h <= 0) return null
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        mainView.draw(Canvas(bmp))
+        val canvas = Canvas(bmp)
+        room.copy(0)?.let { canvas.drawBitmap(it, 0f, 0f, null) }   // the 3D picture is on a layer of its own
+        mainView.draw(canvas)
         f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         bmp.recycle()
         f
@@ -1302,5 +1339,6 @@ fun homeFor(app: Ryzer): Screen = when (app.cfg.homeLayout) {
     "snaprow" -> SnapRowHome(app)
     "classicduo" -> ClassicDuoHome(app)
     "arcade" -> ArcadeHome(app)
+    "shelf" -> BladesHome(app)   // replaced in the next step
     else -> HomeScreen(app)
 }

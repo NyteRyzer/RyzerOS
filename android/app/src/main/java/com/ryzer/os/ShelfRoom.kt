@@ -19,7 +19,7 @@ class RoomState(
 )
 
 /** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */
-class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private val onSlower: (Tier) -> Unit) : RoomSource, Pictures by art {
+class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private val onSlower: (Tier) -> Unit, private val onShown: (Int) -> Unit) : RoomSource, Pictures by art {
     @Volatile var state: RoomState? = null
     /** Which screen shows the shelves: 0 = the one the app runs on, 1 = the second. */
     @Volatile var mainOn = 0
@@ -36,6 +36,7 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
     private var sunAt = 0f
     private var moving = false
     override val restMs get() = 500L
+    override fun shown(id: Int) { if (shown != null) onShown(id) }
 
     /** The case at a point of the shelves' picture, 0..1 from the top left. */
     fun pick(x: Float, y: Float) = scene?.pick(x, y)

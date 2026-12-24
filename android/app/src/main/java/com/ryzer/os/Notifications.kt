@@ -120,6 +120,8 @@ object Notifs {
         return when { m < 1 -> "now"; m < 60 -> "${m}m"; m < 1440 -> "${m / 60}h"; else -> "${m / 1440}d" }
     }
 
+    fun bannerShowing() = banner != null && SystemClock.uptimeMillis() - bannerAt <= 4600
+
     /** A slide-down banner at the top of the screen for a few seconds after a new notification. */
     fun drawBanner(c: Canvas, app: Ryzer, th: Theme, w: Float) {
         val n = banner ?: return
