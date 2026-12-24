@@ -78,6 +78,9 @@ def displays():
 
 
 def shot(name):
+    top = re.search(r"mCurrentFocus=.*", sh("dumpsys window"))
+    if PKG not in (top.group(0) if top else ""):
+        print("    on top in", name + ":", top.group(0) if top else "?", flush=True)
     for i, d in enumerate(displays() or [""]):
         data = adb("exec-out", "screencap", "-p", *(["-d", d] if d else []), raw=True)
         at = data.find(b"\x89PNG")
