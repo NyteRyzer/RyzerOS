@@ -29,7 +29,7 @@ class QualityTest {
 
     @Test fun a_chosen_quality_wins() = assertEquals(Tier.MEDIUM, startTier("medium", "low", false))
     @Test fun automatic_starts_high_then_where_it_ended() {
-        assertEquals(Tier.HIGH, startTier("auto", "", false)); assertEquals(Tier.LOW, startTier("auto", "low", false))
+        assertEquals(Tier.HIGH, startTier("auto", "", false)); assertEquals("one step back up at the next start", Tier.MEDIUM, startTier("auto", "low", false)); assertEquals(Tier.HIGH, startTier("auto", "medium", false))
         assertEquals("nonsense in the file", Tier.HIGH, startTier("auto", "?", false))
     }
     @Test fun battery_saver_is_low() { assertEquals(Tier.LOW, startTier("auto", "high", true)); assertEquals(Tier.LOW, startTier("high", "", true)) }

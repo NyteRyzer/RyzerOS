@@ -124,6 +124,7 @@ fun forYou(app: Ryzer): List<Game> {
     for ((k, secs) in st.times) Library.find(app.systems, k)?.let { g -> sysScore[g.system.id] = (sysScore[g.system.id] ?: 0.0) + secs / 3600.0 + 1 }
     for ((k, r) in st.ratings) Library.find(app.systems, k)?.let { g -> sysScore[g.system.id] = (sysScore[g.system.id] ?: 0.0) + r }
     val week = 7 * 86_400_000L
+    val day = today()
     val lastPlayed = HashMap<String, Long>()
     for ((k, t, _) in st.sessions) if (k !in lastPlayed) lastPlayed[k] = t
     return app.allGames().map { g ->
@@ -134,7 +135,7 @@ fun forYou(app: Ryzer): List<Game> {
         st.ratings[g.key]?.let { if (it >= 4 && System.currentTimeMillis() - (lastPlayed[g.key] ?: 0) > 2 * week) score += it }
         if (st.status[g.key] == "beaten" || st.status[g.key] == "completed") score -= 6
         // A stable daily shuffle so the list changes a little every day
-        score += ((g.key + today()).hashCode() and 0xff) / 255.0 * 2
+        score += ((g.key + day).hashCode() and 0xff) / 255.0 * 2
         g to score
     }.sortedByDescending { it.second }.take(30).map { it.first }
 }
@@ -171,7 +172,6 @@ fun tileEditor(app: Ryzer) = Menu(app, "Home tiles", EDITABLE_TILES.map { (k, na
 fun homeTiles(app: Ryzer): List<Tile> = buildTiles(app).filter { it.kind == "system" || it.kind == "pinned" || it.kind == "suspended" || it.kind !in app.cfg.hiddenTiles }
 
 private fun buildTiles(app: Ryzer): List<Tile> {
-    val kid = app.cfg.kidMode
     val st = app.state
     val out = ArrayList<Tile>()
     val recent = app.visible(st.recent.mapNotNull { Library.find(app.systems, it) })
@@ -207,6 +207,12 @@ private fun buildTiles(app: Ryzer): List<Tile> {
         out += Tile("system", s.short, plural(app.visible(s.games).size, "game"), s.color, s,
             note = listOf(s.demand, s.note, "Emulator: " + Launcher.label(app, Launcher.chosen(app, s))).filter { it.isNotEmpty() }.joinToString(". "))
     }
+    return out + toolTiles(app)
+}
+
+/** The tiles that don't depend on the library. */
+fun toolTiles(app: Ryzer): List<Tile> {
+    val kid = app.cfg.kidMode; val st = app.state; val out = ArrayList<Tile>()
     if (app.cfg.showApps && !kid) out += Tile("apps", "Apps", "Android apps", note = "Launch any app on your device, like a console home screen.")
     out += Tile("random", "Surprise", "Random game", note = "Can't decide? Launch a random game from your library.")
     out += Tile("search", "Search", "All systems", note = "Find any game by name.")

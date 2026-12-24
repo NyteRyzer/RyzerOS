@@ -53,8 +53,8 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
         if (s !== before) {
             var sc = scene
             if (sc == null || before == null || before.version != s.version) {
-                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom; made.aim(aspect)
-                if (sc != null) made.goOnFrom(sc) else made.settle()
+                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom
+                if (sc != null) made.goOnFrom(sc, aspect) else { made.aim(aspect); made.settle() }
                 sc = made; scene = made
             }
             sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.aim(aspect)

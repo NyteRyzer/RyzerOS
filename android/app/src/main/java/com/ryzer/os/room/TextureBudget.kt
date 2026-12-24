@@ -1,26 +1,33 @@
 package com.ryzer.os.room
 
-/** Remembers what was used last and [drop]s the oldest once everything together is over [limit] bytes. */
+/**
+ * Remembers what was used last and [drop]s the oldest once everything together is over [limit] bytes. What the last
+ * two frames used always stays, even over the limit: dropping it would only load it again for the next frame.
+ */
 class TextureBudget<K>(limit: Long, private val drop: (K) -> Unit) {
-    private val sizes = LinkedHashMap<K, Long>(64, .75f, true)
+    private class Entry(val bytes: Long, var frame: Long)
+    private val all = LinkedHashMap<K, Entry>(64, .75f, true)
+    private var frame = 0L
     var used = 0L; private set
     var limit = limit
         set(v) { field = v; trim() }
 
-    fun use(k: K) { sizes[k] }
+    fun newFrame() { frame++; trim() }
+    fun use(k: K) { all[k]?.frame = frame }
 
     fun add(k: K, bytes: Long) {
-        used += bytes - (sizes.put(k, bytes) ?: 0L)
+        used += bytes - (all.put(k, Entry(bytes, frame))?.bytes ?: 0L)
         trim()
     }
 
     /** Everything is gone already (the graphics chip was reset): forget it without dropping. */
-    fun forget() { sizes.clear(); used = 0 }
+    fun forget() { all.clear(); used = 0 }
 
     private fun trim() {
-        while (used > limit && sizes.size > 1) {
-            val (k, b) = sizes.entries.first()
-            sizes.remove(k); used -= b; drop(k)
+        while (used > limit && all.size > 1) {
+            val (k, e) = all.entries.first()
+            if (e.frame >= frame - 1) return
+            all.remove(k); used -= e.bytes; drop(k)
         }
     }
 }

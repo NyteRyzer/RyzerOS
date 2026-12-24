@@ -108,13 +108,13 @@ class SceneTest {
     @Test fun covers_that_arrive_late_do_not_jerk_the_picture() {
         fun made(id: String) = ShelfScene(listOf(ShelfItems("All", List(20) { Item(Cases.of("snes"), "G$it", "$id$it") }, false)))
         val a = made("a"); a.select(0, 2); a.aim(1.3f); a.settle(); a.select(0, 9); a.aim(1.3f); a.camera.step(.05f); a.step(.05f)
-        val b = made("b"); b.select(0, 9); b.aim(1.3f); b.goOnFrom(a)
+        val b = made("b"); b.select(0, 9); b.goOnFrom(a, 1.3f)
         assertEquals("still travelling from where it was", a.camera.x, b.camera.x, .01f)
         assertTrue("and still coming out", b.step(.01f))
     }
     @Test fun another_shelf_list_starts_at_rest() {
         val a = ShelfScene(shelves); a.select(1, 5); a.aim(1.3f); a.settle()
-        val b = ShelfScene(shelves.take(1)); b.select(0, 0); b.aim(1.3f); b.goOnFrom(a)
+        val b = ShelfScene(shelves.take(1)); b.select(0, 0); b.goOnFrom(a, 1.3f)
         assertFalse(b.step(.1f)); assertFalse(b.camera.step(.1f))
     }
     @Test fun a_top_screen_without_a_game_is_just_the_room() = assertTrue(heroScene(null, 0f, 1.3f, 0f, 0f).solids.none { it.meshKey.startsWith("case") })
@@ -130,5 +130,15 @@ class SceneTest {
             s.zoom = false; s.aim(aspect); s.settle(); s.build(aspect, 0f, 0f)
             assertTrue("back on the shelf", s.chosenRect()!!.let { it.bottom - it.top } < body.bottom - body.top)
         }
+    }
+
+    @Test fun shelves_filled_again_stay_where_they_are() {
+        fun made() = ShelfScene(listOf(ShelfItems("Long", List(300) { Item(Cases.of("nes"), "N$it") }, false), ShelfItems("Short", List(20) { Item(Cases.of("snes"), "S$it") }, false)))
+        val a = made(); a.select(0, 280); a.aim(1.33f); a.settle(); a.build(1.33f, 0f, 0f)
+        a.select(1, 3); a.aim(1.33f); a.settle(); a.build(1.33f, 0f, 0f)
+        val was = a.chosenRect()!!
+        val b = made(); b.select(1, 3); b.goOnFrom(a, 1.33f); b.aim(1.33f); b.build(1.33f, 0f, 0f)
+        val now = b.chosenRect()
+        assertNotNull("still in the picture", now); assertEquals(was.left, now!!.left, .01f); assertEquals(was.top, now.top, .01f)
     }
 }

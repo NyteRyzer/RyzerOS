@@ -6,12 +6,14 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.SystemClock
 import com.ryzer.os.room.*
 import com.ryzer.os.room.Item
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Makes the cases on the shelf from your games: which box, in which shape and colour, and the pictures on it.
@@ -19,7 +21,11 @@ import kotlin.math.max
  * system's usual box.
  */
 class ShelfArt(private val app: Ryzer) : Pictures {
-    /** What is known about a game's cover. [turn] counts how often its picture changed. */
+    /** The longest side of a cover, in pixels. */
+    @Volatile var most = 640; private set
+    fun quality(t: Tier) { most = if (t == Tier.LOW) 384 else 640 }
+
+    /** What is known about a game's cover ([path] empty: it has none). [turn] counts how often its picture changed. */
     private class Known(val path: String, val modified: Long, val cover: Cover, val turn: Int)
     private class Source(val game: Game, val spec: CaseSpec, val title: String, val color: Int?)
 
@@ -72,18 +78,19 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     }
     fun deviceGrid(games: Boolean, count: Int) = if (games) AppGrid(count, 5, 3) else AppGrid(count, 3, 5)
 
-    /** Looks at the covers of [rows], the one at [from] first. [changed] is told each time a row turns out to look different. */
+    /** Looks at the covers of [rows], the one at [from] first. [changed] is told when some turn out to look different. */
     fun prepare(rows: List<List<Game>>, from: Int, changed: () -> Unit) {
         val mine = ++round
         worker.execute {
-            var fresh = 0
+            var fresh = 0; var different = false; var told = SystemClock.uptimeMillis()
             for (i in rows.indices.sortedBy { kotlin.math.abs(it - from) }) {
-                var different = false
                 for (g in rows[i]) {
-                    if (round != mine) return@execute
+                    // Told even when a newer look takes over: that one won't find these different any more
+                    if (round != mine) { if (different) ui.post(changed); return@execute }
                     if (look(g)) { different = true; fresh++ }
+                    if (different && SystemClock.uptimeMillis() - told > 1000) { different = false; told = SystemClock.uptimeMillis(); ui.post(changed) }
                 }
-                if (different && round == mine) ui.post { if (round == mine) changed() }
+                if (different) { different = false; told = SystemClock.uptimeMillis(); ui.post(changed) }
                 if (fresh > 200) { fresh = 0; save() }
             }
             if (fresh > 0) save()
@@ -93,7 +100,11 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     /** Returns whether the game looks different from what was known. */
     private fun look(g: Game): Boolean {
         val f = g.image(); val old = known[g.key]
-        if (f == null) return if (old != null) { known.remove(g.key); true } else false
+        if (f == null) {
+            if (old?.path == "") return false
+            known[g.key] = Known("", 0, Cover(0, 0, 0), if (old == null) 0 else old.turn + 1)
+            return old != null
+        }
         val at = f.lastModified()
         if (old != null && old.path == f.path && old.modified == at) return false
         val c = index.get(f.path, at) ?: inspect(f).also { index.put(f.path, at, it) }
@@ -137,18 +148,18 @@ class ShelfArt(private val app: Ryzer) : Pictures {
 
     private fun front(s: Source): Bitmap {
         val longest = max(s.spec.w, s.spec.h)
-        return s.game.image()?.let { cover(it, s.spec) } ?: Posters.front(s.title, (512 * s.spec.w / longest).toInt(), (512 * s.spec.h / longest).toInt())
+        return s.game.image()?.let { cover(it, s.spec) } ?: min(512, most).let { p -> Posters.front(s.title, (p * s.spec.w / longest).toInt(), (p * s.spec.h / longest).toInt()) }
     }
 
-    /** The cover cut or framed to fit the case, at most [MOST] pixels long. */
+    /** The cover cut or framed to fit the case, at most [most] pixels long. */
     private fun cover(f: File, spec: CaseSpec): Bitmap? {
         val o = size(f); val w = o.outWidth; val h = o.outHeight
         if (w < 16 || h < 16 || w > h * 4 || h > w * 4) return null
-        var sample = 1; while (max(w, h) / (sample * 2) >= MOST) sample *= 2
+        var sample = 1; while (max(w, h) / (sample * 2) >= most) sample *= 2
         val b = decode(f, o, sample) ?: return null
         val crop = Cases.crop(spec, w, h)
         val cw = (crop.u1 - crop.u0) * b.width; val ch = (crop.v1 - crop.v0) * b.height
-        val k = (MOST / max(cw, ch)).coerceAtMost(1f)
+        val k = (most / max(cw, ch)).coerceAtMost(1f)
         val out = Bitmap.createBitmap((cw * k).toInt().coerceAtLeast(1), (ch * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawColor(if (crop.border) Palette.swatches(b).firstOrNull()?.color ?: CARD else CARD)   // also behind see-through covers
@@ -172,7 +183,6 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     }
 
     private companion object {
-        const val MOST = 768
         const val CARD = 0xFFC9B08A.toInt()
         const val INK = 0xFF2B2119.toInt()
         val TOOL_BOX = CaseSpec(CaseKind.CARDBOARD, 125f, 125f, 25f, CARD, Media.CARTRIDGE)

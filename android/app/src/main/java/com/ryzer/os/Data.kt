@@ -528,17 +528,18 @@ class Game(val file: File, val system: GameSystem, private val clean: Boolean) {
     /** USA / EUR / JPN... from the file name, for the region badge. */
     val region: String? by lazy { RomInfo.region(file.name) }
 
+    // Asked for on the screen's thread and by the shelf's loaders: whoever comes second waits for the answer
     private var imageLooked = false
     private var imageFile: File? = null
 
     /** Box art: next to the ROM, or in ES-DE's downloaded_media folder. Looked up once, then cached. */
-    fun image(): File? {
+    @Synchronized fun image(): File? {
         if (!imageLooked) { imageLooked = true; imageFile = runCatching { findImage() }.getOrNull() }
         return imageFile
     }
 
     /** Looks for the picture again (after artwork was downloaded or deleted). */
-    fun refreshImage() { imageLooked = false; imageFile = null }
+    @Synchronized fun refreshImage() { imageLooked = false; imageFile = null }
 
     private fun findImage(): File? {
         val stem = file.nameWithoutExtension

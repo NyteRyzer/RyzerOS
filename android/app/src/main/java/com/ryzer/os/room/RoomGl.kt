@@ -124,6 +124,7 @@ class RoomGl(private val tier: Tier, private val pictures: Pictures) {
     private fun printed(key: String) = ':' in key
 
     fun beginFrame() {
+        budget.newFrame()
         uploads = 0; before = wanted; wanted = java.util.Collections.newSetFromMap(ConcurrentHashMap())
         for (k in ready.keys) if (k !in before) { ready.remove(k)?.recycle(); asked.remove(k) }
     }

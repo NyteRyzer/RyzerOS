@@ -90,11 +90,11 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (shown("smart")) for ((id, name, games) in smartCollections(app)) add("smart:$id", 2, name, games)
         if (shown("collection")) for (name in st.collections.keys) add("collection:$name", 2, name, app.visible(collectionGames(app, name)))
         if (shown("played")) add("played", 2, "Most played", find(st.times.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key }))
-        if (shown("added")) { add("added", 2, "New", app.visible(newest).filter { g -> Library.find(app.systems, g.key) === g }); findNewest(all) }
+        if (shown("added")) { add("added", 2, "New", find(newest)); findNewest(all) }
         if (all.isEmpty()) for (t in 0..2) out += Shelf("empty$t", t, "Add your games", emptyList(), emptyList(), true)
         val android = app.cfg.showApps && !kid && shown("apps")
         if (android) out += Shelf("android", ANDROID, "Android", emptyList(), listOf(Tile("tablet", "Android games"), Tile("phone", "Android apps")), true)
-        val tools = homeTiles(app).filter { BladeTabs.tabOf(it.kind) == 3 && it.kind != "apps" } + listOf(Tile("notifications", "Alerts"), Tile("wrapped", "Wrapped"), Tile("profile", "Profile"))
+        val tools = toolTiles(app).filter { it.kind != "apps" && (it.kind == "settings" || shown(it.kind)) } + listOf(Tile("notifications", "Alerts"), Tile("wrapped", "Wrapped"), Tile("profile", "Profile"))
         out += Shelf("tools", TOOLS, "Tools", emptyList(), tools, true)
 
         shelves = out
@@ -108,7 +108,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (all.size != counted) { counted = all.size; Log.i("RyzerRoom", "SHELVES ${all.size} games ${SystemClock.uptimeMillis() - began} ms") }
     }
 
-    private var newest = emptyList<Game>()
+    private var newest = emptyList<String>()
     private var newestOf = 0
 
     /** File dates come from the storage, which is slow for thousands of games: they are read in the background. */
@@ -116,8 +116,8 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val of = System.identityHashCode(all.firstOrNull()) * 31 + all.size
         if (all.isEmpty() || of == newestOf) return
         newestOf = of
-        var found = emptyList<Game>()
-        app.runInBackground({ found = all.map { it to it.file.lastModified() }.sortedByDescending { it.second }.take(60).map { it.first } }) {
+        var found = emptyList<String>()
+        app.runInBackground({ found = all.map { it to it.file.lastModified() }.sortedByDescending { it.second }.take(60).map { it.first.key } }) {
             newest = found; rebuild(); app.ctx.redraw()
         }
     }
@@ -207,7 +207,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             onDevice -> enter()
             t.kind == "notifications" -> app.push(NotificationsScreen(app))
             t.kind == "wrapped" -> app.push(WrappedScreen(app))
-            t.kind == "profile" -> app.push(profileMenu(app))
+            t.kind == "profile" -> if (kid) KidMode.unlock(app) else app.push(profileMenu(app))
             t.kind == "random" -> random()
             else -> openTile(app, t)
         }

@@ -139,14 +139,15 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     private var distance = ShelfCamera.DISTANCE
 
     /**
-     * Carries on with the movement of [old], the same shelves before some covers were known. Call it after [aim].
+     * Points the camera and carries on with the movement of [old], the same shelves before some covers were known.
      * When the chosen game isn't the same one, everything starts at rest.
      */
-    fun goOnFrom(old: ShelfScene) {
-        if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { settle(); return }
+    fun goOnFrom(old: ShelfScene, aspect: Float) {
+        if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { aim(aspect); settle(); return }
         for (i in shelves.indices) if (i != shelf) places[i] = old.places[i].coerceAtMost((shelves[i].items.size - 1).coerceAtLeast(0))
         pulled.clear(); for ((at, v) in old.pulled) if (at.second < shelves[at.first].items.size) pulled[at] = v
         old.slid.copyInto(slid); close = old.close
+        aim(aspect)      // only now: the shelves stand where they stood
         camera.goOnFrom(old.camera)
     }
 

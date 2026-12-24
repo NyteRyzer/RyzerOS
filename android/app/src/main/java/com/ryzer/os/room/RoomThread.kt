@@ -41,7 +41,8 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
     private var config: EGLConfig? = null
     private var gl: RoomGl? = null
-    private var rebuilt = 0
+    private var rebuilt = 0      // resets of the chip shortly after each other
+    private var lostAt = 0L
     /** The graphics chip's name, once known. */
     @Volatile var chip = ""; private set
     /** How many samples smooth every edge; a chip may give more than was asked for. */
@@ -144,8 +145,11 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
         val valid = runCatching { t.holder.surface.isValid }.getOrDefault(false)
         if (id != 0 || !valid) { drop(id); return }
         release(t)
-        if (++mainFailures > 5) fail("the screen can't be drawn on (0x${Integer.toHexString(lastError)})") else SystemClock.sleep(50)
+        if (++mainFailures > 5) fail("the screen can't be drawn on (0x${Integer.toHexString(lastError)})") else { SystemClock.sleep(50); again() }
     }
+
+    /** This frame didn't reach the screen: draw another one even if nothing moves. */
+    private fun again() = synchronized(lock) { stale = true }
 
     /** The low quality's smaller picture for one surface. */
     private fun small(t: Target, w: Int, h: Int): Int {
@@ -166,8 +170,10 @@ class RoomThread(private val source: RoomSource, private var tier: Tier, private
     private fun lost(): Boolean {
         lastError = EGL14.eglGetError()
         if (lastError != EGL14.EGL_CONTEXT_LOST) return false
-        check(rebuilt++ < 3) { "the graphics chip keeps resetting" }
-        tearDown()
+        val now = SystemClock.elapsedRealtime()
+        rebuilt = if (now - lostAt < 60_000) rebuilt + 1 else 1; lostAt = now
+        check(rebuilt <= 3) { "the graphics chip keeps resetting" }
+        tearDown(); again()
         return true
     }
 
