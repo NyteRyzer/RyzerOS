@@ -76,6 +76,7 @@ object Showcase {
                     if (home != null && g != null) { home.goTo(g); app.push(PlayScreen(app, home, g, arg.substringAfter(':').toFloatOrNull() ?: 1.4f)) }
                 }
                 "back" -> (app.stack.firstOrNull() as? ShelfHome)?.let { home -> sys?.games?.firstOrNull()?.let { g -> home.goTo(g); app.push(BoxBack(app, home, g, null)) } }
+                "offer" -> app.push(ShelfOffer(app))
                 "roomfail" -> app.ctx.room.fail(app, "asked for by a test")
                 "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }

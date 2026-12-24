@@ -10,7 +10,7 @@ class StylePresetTest {
 
     @Test fun presets() {
         fun l(id: String) = Styles.byId(id).look
-        assertEquals(listOf("blades", "pocketwave", "twinlens", "snaprow", "classicduo", "arcade", "shelf"), Styles.ALL.map { it.id })
+        assertEquals(listOf("shelf", "blades", "pocketwave", "twinlens", "snaprow", "classicduo", "arcade"), Styles.ALL.map { it.id })
         assertEquals(Look("blades", "ryzer-strike", "strike", "classic"), l("blades"))
         assertEquals(Look("pocketwave", "pocket-wave", "wave", "glass"), l("pocketwave"))
         assertEquals(Look("3ds", "twin-lens-light", "layers", "soft"), l("twinlens"))
@@ -44,8 +44,23 @@ class StylePresetTest {
         assertEquals(own, Styles.previousToKeep(mine, "blades", own))
     }
 
-    @Test fun the_shelf_is_last_and_blades_is_still_the_default() {
-        assertEquals("shelf", Styles.ALL.last().id); assertEquals("blades", Styles.byId("").id); assertEquals("shelf", Styles.byId("shelf").look.home)
+    @Test fun the_shelf_comes_first_and_an_unknown_style_is_blades() {
+        assertEquals("shelf", Styles.ALL.first().id); assertEquals("blades", Styles.byId("").id); assertEquals("shelf", Styles.byId("shelf").look.home)
+    }
+    @Test fun a_shelf_you_made_your_own_is_kept_too() {
+        val own = Styles.byId("shelf").look.copy(theme = "snow")
+        assertEquals("new installs start on the shelf", own, Styles.previousToKeep(null, "shelf", own))
+    }
+    @Test fun restoring_names_the_style_it_came_from() {
+        assertEquals("shelf", Styles.of(Styles.byId("shelf").look.copy(theme = "snow"))); assertEquals("twinlens", Styles.of(Look("3ds", "x", "y", "z")))
+        assertEquals("blades", Styles.of(mine))
+    }
+    @Test fun the_shelf_is_offered_once_after_an_update() {
+        assertTrue(Styles.offersShelf(asked = false, lastVersion = "3.4.0", home = "blades", kid = false))
+        assertFalse("asked before", Styles.offersShelf(true, "3.4.0", "blades", false))
+        assertFalse("a new install", Styles.offersShelf(false, "", "blades", false))
+        assertFalse("on it already", Styles.offersShelf(false, "3.4.0", "shelf", false))
+        assertFalse("not a child's choice", Styles.offersShelf(false, "3.4.0", "blades", true))
     }
     @Test fun putting_on_the_shelf_and_restoring_gives_back_my_look() {
         val kept = Styles.previousToKeep(null, "blades", mine)

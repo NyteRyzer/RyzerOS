@@ -600,7 +600,12 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "3.4: Console styles. Five complete looks inspired by classic handhelds: Pocket Wave, Twin Lens, Snap Row, Classic Duo and " +
+const val WHATS_NEW = "4.0: the 3D shelf. Your games stand on a real shelf in the kind of case each console had, in daylight or by lamplight. " +
+    "Press A and the case opens and the game goes into its console (any button skips it, B goes back). START turns the box around: " +
+    "its back, and the game's options. The right stick turns a case by hand. A paused game's case lies open. " +
+    "A new ANDROID tab holds a 3D tablet with your Android games and a phone with your apps, and your tools stand on a desk. " +
+    "Settings > Look & feel: Console style (Game shelf, or any look you had), Launch animation, 3D quality and shelf light.\n\n" +
+    "3.4: Console styles. Five complete looks inspired by classic handhelds: Pocket Wave, Twin Lens, Snap Row, Classic Duo and " +
     "Arcade Stick. Each brings its own Home, theme, boot animation, sounds and top screen. Pick one in Settings > Look & feel > Console style; " +
     "'Restore my previous look' takes you back. Classic Duo has a doodle pad, and Twin Lens (the 3DS layout) now zooms with L / R or a pinch.\n\n" +
     "3.3, the Console update: a Paused card on Home (A resumes your game, START quits it), a two-screen launch animation, " +

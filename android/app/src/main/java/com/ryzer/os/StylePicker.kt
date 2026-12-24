@@ -56,6 +56,31 @@ class StylePicker(app: Ryzer) : Menu(app, "Console style", emptyList()) {
     override fun hints() = listOf("B" to "Back", "A" to "Use it")
 }
 
+/** After updating to 4.0, once: the 3D shelf, or the look you have. */
+class ShelfOffer(app: Ryzer) : Menu(app, "New: the Game shelf", listOf(
+    Item("Try the shelf", "You can go back to your old look any time in Settings.", select = {
+        app.pop(); app.applyStyle("shelf"); app.notify("Game shelf is on") }),
+    Item("Keep my look", "Nothing changes. The shelf is in Settings if you want it later.", select = { app.pop() }))) {
+    private val style = Styles.byId("shelf")
+    private val one get() = SystemClock.uptimeMillis() - app.topShownAt >= 600
+    init { app.cfg.shelfAsked = true; app.cfg.save() }
+
+    override fun listWidth(w: Float) = if (one) w * 0.55f else w
+
+    override fun draw(c: Canvas, w: Float, h: Float) {
+        super.draw(c, w, h)
+        if (one) StylePreview.draw(c, app, RectF(w * 0.55f, 60f, w - 20, 60f + min((w * 0.45f - 20) * 0.7f, h - 210)), style)
+    }
+
+    override fun drawTop(c: Canvas, w: Float, h: Float) {
+        G.topBar(c, app, th, title, w)
+        val ph = h - 182; val pw = min(w - 80, ph * 1.6f)
+        StylePreview.draw(c, app, RectF(w / 2 - pw / 2, 58f, w / 2 + pw / 2, 58f + ph), style)
+        Skin.text(c, "YOUR GAMES, ON A SHELF", w / 2, h - 112, 40f, th.c("text"), align = 'c', maxW = w - 40)
+        G.text(c, "Real boxes, daylight and lamps, and cases that open when you play.", w / 2, h - 62, 21f, th.c("text_dim"), align = 'c', maxW = w - 40)
+    }
+}
+
 /** A little drawing of each console style's Home, in its own theme's colours. */
 object StylePreview {
     fun draw(c: Canvas, app: Ryzer, r: RectF, s: ConsoleStyle) {

@@ -148,7 +148,7 @@ def pictures():
     pic("tablet", "tab:3", "right a start down a b left a")       # moves the phone's first app to the tablet, then opens the tablet
     pic("phone", "tab:3", "right a right down")
     pic("paused", "paused"); pic("kid", "tab:0", kidMode=True); pic("empty", romDirs=["/sdcard/EmptyRoms"])
-    pic("menu", "settings", "down"); pic("search-long-title", "tab:1", shelfLight="night")
+    pic("menu", "settings", "down"); pic("offer", "offer"); pic("search-long-title", "tab:1", shelfLight="night")
     pic("low", "tab:1", "right", quality3d="low")
     sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a")
     sh(f"wm size {SMALL}"); pic("one-screen-640", "", "right"); pic("one-screen-640-tools", "tab:4")
@@ -199,13 +199,13 @@ def stress():
         sh(f"am force-stop {PKG}"); time.sleep(1); adb("logcat", "-c"); began = time.time(); front()
         ready = wait_for("SHELVES 5001 games", 30) and wait_for("SHOWN 0", 10); times.append(time.time() - began if ready else 99)
     print("starts:", [round(t, 1) for t in times])
-    end = time.time() + 20      # the pictures of these shelves: the log may already tell of the empty ones before
-    while time.time() < end and "PICTURES " not in log().rpartition("SHELVES 5001")[2]:
-        time.sleep(.5)
-    time.sleep(3)
+    # Counted in frames, not seconds: this emulator draws about three a second, a handheld 30 to 60
+    end = time.time() + 25; full = []
+    while time.time() < end and not full:
+        full = [int(f) for made, f in re.findall(r"PICTURES \d+ ms \((\d+) made in \d+ ms, (\d+) frames", log()) if int(made) > 50]; time.sleep(.5)
     print("\n".join(l for l in log().splitlines() if "RyzerRoom" in l))
     took = sorted(times)[1]; expect(took < 5, f"5,001 games: shelf there in {took:.1f} s")
-    p = re.search(r".*PICTURES (\d+) ms", log().rpartition("SHELVES 5001")[2], re.S); expect(p and int(p.group(1)) < 5000, f"every picture there after {p and p.group(1)} ms")
+    expect(full and full[0] <= 60, f"every picture on the full shelves after {full[0] if full else 'no'} frames")
     m = re.search(r"SHELVES 5001 games (\d+) ms", log()); expect(m and int(m.group(1)) < 250, f"shelves built in {m and m.group(1)} ms")
     time.sleep(3); keys("r right right right down down up", .4); time.sleep(3); shot("5000-games")
     mem = re.search(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")); mb = int(mem.group(1)) // 1024 if mem else 0

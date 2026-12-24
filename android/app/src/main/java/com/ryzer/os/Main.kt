@@ -1052,6 +1052,8 @@ class MainActivity : Activity() {
         val now = BuildInfo.version
         if (a.cfg.lastVersion != now) {
             if (a.cfg.lastVersion.isNotEmpty()) a.push(Message(a, "Updated to Ryzer OS $now", WHATS_NEW))
+            if (a.cfg.lastVersion.isEmpty()) a.cfg.shelfAsked = true       // a new install starts on the shelf or picks a style itself
+            else if (Styles.offersShelf(a.cfg.shelfAsked, a.cfg.lastVersion, a.cfg.homeLayout, a.cfg.kidMode)) a.push(ShelfOffer(a))
             a.cfg.lastVersion = now; a.cfg.save()
             java.io.File(cacheDir, "update").deleteRecursively()
         }

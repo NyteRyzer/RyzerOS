@@ -84,7 +84,7 @@ class Config(private val file: File) {
     var rgb = false              // animated rainbow accent
     var nightLight = 0           // warm filter strength 0..50
     var glass = true             // see-through panels over wallpapers
-    var homeLayout = "blades"    // blades | 3ds | ribbon | grid | shelf
+    var homeLayout = "shelf"    // blades | 3ds | ribbon | grid | shelf
     var shelfLight = "auto"      // the 3D shelf: auto (by the clock) | day | night
     var quality3d = "auto"       // auto | high | medium | low
     var tier3d = ""              // where automatic quality ended last time
@@ -123,7 +123,8 @@ class Config(private val file: File) {
     var setupDone = false        // first-start wizard finished; configs from before 3.3 load as true
     val widgets = mutableListOf("clock", "last", "random", "today", "weather", "challenge", "picture")
     // 3.4
-    var consoleStyle = "blades"  // the console style last picked (Styles.ALL)
+    var consoleStyle = "shelf"   // the console style last picked (Styles.ALL)
+    var shelfAsked = false       // 4.0: "Try the shelf" was answered, or never needed asking
     var previousLook: Look? = null   // your look from before the first style, for "Restore my previous look"
     // 2.2
     var autoArt = true           // download missing artwork after each library scan
@@ -201,7 +202,7 @@ class Config(private val file: File) {
         artTint = j.optBoolean("artTint", artTint); systemAccent = j.optBoolean("systemAccent", systemAccent)
         rgb = j.optBoolean("rgb", rgb); nightLight = j.optInt("nightLight", nightLight); glass = j.optBoolean("glass", glass)
         shelfLight = j.optString("shelfLight", shelfLight); quality3d = j.optString("quality3d", quality3d); tier3d = j.optString("tier3d", tier3d)
-        homeLayout = j.optString("homeLayout", homeLayout); bootStyle = j.optString("bootStyle", bootStyle)
+        homeLayout = j.optString("homeLayout", "blades"); bootStyle = j.optString("bootStyle", bootStyle)
         soundPack = j.optString("soundPack", soundPack); music = j.optBoolean("music", music)
         musicVolume = j.optInt("musicVolume", musicVolume); userName = j.optString("userName", userName)
         notifBanners = j.optBoolean("notifBanners", notifBanners); notifDnd = j.optBoolean("notifDnd", notifDnd); dndAsked = j.optBoolean("dndAsked", false)
@@ -216,7 +217,7 @@ class Config(private val file: File) {
         hiddenTiles.clear(); hiddenTiles += j.optJSONArray("hiddenTiles").strings()
         topScreen = j.optString("topScreen", topScreen)
         setupDone = j.optBoolean("setupDone", true)
-        consoleStyle = j.optString("consoleStyle", consoleStyle)
+        consoleStyle = j.optString("consoleStyle", "blades"); shelfAsked = j.optBoolean("shelfAsked", false)
         previousLook = j.optJSONObject("previousLook")?.let { l ->
             Look(l.optString("home", homeLayout), l.optString("theme", theme), l.optString("boot", bootStyle), l.optString("sounds", soundPack),
                 l.optString("themeMode", "fixed"), l.optBoolean("dayNight", false), l.optJSONObject("mix").stringMap())
@@ -270,7 +271,7 @@ class Config(private val file: File) {
         put("launchAnim", launchAnim); put("launchScene", launchScene); put("newBadges", newBadges); put("neon", neon); put("transitions", transitions)
         put("iconShape", iconShape); put("bedtime", bedtime); put("bootMessage", bootMessage); put("seasonal", seasonal)
         put("photoFrame", photoFrame); put("resumePrompt", resumePrompt); put("hiddenTiles", JSONArray(hiddenTiles.toList()))
-        put("consoleStyle", consoleStyle)
+        put("consoleStyle", consoleStyle); put("shelfAsked", shelfAsked)
         previousLook?.let { l ->
             put("previousLook", JSONObject().put("home", l.home).put("theme", l.theme).put("boot", l.boot).put("sounds", l.sounds)
                 .put("themeMode", l.themeMode).put("dayNight", l.dayNight).put("mix", JSONObject(l.mix as Map<*, *>)))

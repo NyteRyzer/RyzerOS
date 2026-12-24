@@ -26,6 +26,6 @@ fun Ryzer.applyStyle(id: String, keep: Boolean = true) {
 fun Ryzer.restoreLook() {
     val back = cfg.previousLook ?: return
     cfg.previousLook = null
-    cfg.consoleStyle = "blades"
+    cfg.consoleStyle = Styles.of(back)
     wear(back)
 }

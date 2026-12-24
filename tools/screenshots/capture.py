@@ -62,7 +62,7 @@ SHOTS = [
     ("games-coverflow", "listflow", "games:gba", "right right", 0),
     ("games-select", "home", "games:gba,bulk:3", "", 0),
     ("wizard", "home", "wizard", "down a", 0),
-    ("style-picker", "home", "style:1", "", 0),
+    ("style-picker", "home", "style:2", "", 0),
     ("wizard-style", "home", "wizard", "down a r a r r r a down down", 0),
     ("doodle", "style-classicduo", "doodlepad", "", 0),
     ("twinlens-dark", "twinlens-dark", "", "right right", 0),
@@ -135,7 +135,7 @@ THOR = [   # (name, config, showcase steps) drawn at the AYN Thor's two screen s
     ("games", "games", "games:gba"), ("settings", "home", "settings"), ("themes", "themes", "themes"),
     ("stats", "stats", "stats"), ("icons", "home", "icons"), ("info", "games", "info:gba"), ("widgets", "weather", "widgets"),
     ("coverflow", "coverflow", "tab:1"), ("classic", "classic", "tab:1"), ("3ds-layout", "home-gold", ""),
-    ("style-picker", "home", "style:3"),
+    ("style-picker", "home", "style:4"),
 ] + [(f"style-{i}", f"style-{i}", "") for i in STYLES]
 
 

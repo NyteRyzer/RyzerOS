@@ -17,16 +17,22 @@ fun nightNow(light: String, hour: Int): Boolean = when (light) { "day" -> false;
 
 object Styles {
     val ALL = listOf(
-        ConsoleStyle("blades", "Blades (default)", "Tall slanted cards in tabs, with a big hero on top.", Look("blades", "ryzer-strike", "strike", "classic")),
+        ConsoleStyle("shelf", "Game shelf (default)", "Your games in their boxes on a 3D shelf, with daylight and lamps.", Look("shelf", "ryzer-strike", "strike", "classic")),
+        ConsoleStyle("blades", "Blades", "Tall slanted cards in tabs, with a big hero on top.", Look("blades", "ryzer-strike", "strike", "classic")),
         ConsoleStyle("pocketwave", "Pocket Wave", "A row of categories over a rippling wave that changes with the time of day.", Look("pocketwave", "pocket-wave", "wave", "glass")),
         ConsoleStyle("twinlens", "Twin Lens", "Rounded icons you can zoom, with a layered banner that has depth.", Look("3ds", "twin-lens-light", "layers", "soft")),
         ConsoleStyle("snaprow", "Snap Row", "One big row of square icons that slides, with a clock and calendar on top.", Look("snaprow", "snap-row", "pop", "pip")),
         ConsoleStyle("classicduo", "Classic Duo", "Big crisp buttons made for touch, and a pad for your own doodles.", Look("classicduo", "classic-duo", "type", "chiptune")),
         ConsoleStyle("arcade", "Arcade Stick", "Neon marquee cards, with your high scores on top.", Look("arcade", "arcade-stick", "coin", "arcade")),
-        ConsoleStyle("shelf", "Game shelf", "Your games in their boxes on a 3D shelf, with daylight and lamps.", Look("shelf", "ryzer-strike", "strike", "classic")),
     )
 
-    fun byId(id: String): ConsoleStyle = ALL.firstOrNull { it.id == id } ?: ALL[0]
+    fun byId(id: String): ConsoleStyle = ALL.firstOrNull { it.id == id } ?: ALL.first { it.id == "blades" }
+
+    /** The style a look belongs to, going by its Home. */
+    fun of(look: Look): String = ALL.firstOrNull { it.look.home == look.home }?.id ?: "blades"
+
+    /** After updating to 4.0 you are asked once whether you want the 3D shelf. */
+    fun offersShelf(asked: Boolean, lastVersion: String, home: String, kid: Boolean): Boolean = !asked && lastVersion.isNotEmpty() && home != "shelf" && !kid
 
     /** True once any piece differs from what the style set. Twin Lens comes in light and dark: both are its own. */
     fun isCustom(id: String, now: Look): Boolean {
@@ -39,7 +45,7 @@ object Styles {
 
     /** The look to come back to: the one from before the first style, however many you try after it (plain Blades included). */
     fun previousToKeep(saved: Look?, currentId: String, now: Look): Look? =
-        if (byId(currentId).id == "blades" && (saved == null || isCustom("blades", now))) now else saved
+        if (saved == null || byId(currentId).id == "blades" && isCustom("blades", now)) now else saved
 }
 
 val BOOT_STYLES = listOf("strike", "classic", "glitch", "minimal", "wave", "layers", "pop", "type", "coin")
