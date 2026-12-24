@@ -1,12 +1,13 @@
 package com.ryzer.os.room
 
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.floor
-import kotlin.math.tan
+import kotlin.math.*
 
-/** One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known. */
-class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id) {
+/**
+ * One game on a shelf. [id] names its pictures, so two games may share a name. [color]: its sides, if the cover is known.
+ * [open]: its case lies open and empty, because the game is being played.
+ */
+class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id, val open: Boolean = false) {
+    fun opened() = Item(spec, name, id, color, spineId, true)
     /** The colour of its cover, or of the poster that stands in for one. */
     val base get() = color ?: (PALETTES[posterStyle(name).palette][0] or (0xFF shl 24))
 }
@@ -29,6 +30,11 @@ class Solid(val meshKey: String, val mesh: () -> MeshData, val paint: Paint, val
 class Scene(val solids: List<Solid>, val view: Mat4, val projection: Mat4, val eye: FloatArray, val focus: FloatArray, val night: Float, val time: Float)
 
 const val WALL_HALF = 24f
+/** Below this shape the list stands under a turned case instead of beside it. */
+const val BESIDE = 1.1f
+private const val TURNED = 1.3f        // how far a case comes forward to be turned around
+private const val OPEN = .85f          // how far the case of the game you play stands open
+private const val LID = .4f            // seconds to open or shut it
 internal const val FOV = .5236f     // 30 degrees
 private const val NEAREST = 1.1f       // how far forward a pulled case's front comes
 private const val WALL_REPEAT = .22f
@@ -65,8 +71,8 @@ internal fun board(x: Float, top: Float, front: Float, index: Int): List<Solid> 
         Solid("shade", shadeMesh, Paint(color = 0x60000000), Mat4.translate(x, top - ShelfLayout.BOARD, ShelfLayout.WALL_Z + .004f) * Mat4.scale(1f, .9f, 1f), Kind.SHADE))
 }
 
-/** A case. [art]: the front picture is worth loading (it can be seen); otherwise its base colour stands in. */
-internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>) {
+/** A case. [art]: the front picture is worth loading (it can be seen); otherwise its base colour stands in. [back] names the picture of its back. */
+internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>, back: String? = null) {
     val s = item.spec; val id = "case:${s.kind}:${s.w}:${s.h}:${s.d}"
     val base = item.base
     val card = s.kind == CaseKind.CARDBOARD
@@ -77,7 +83,7 @@ internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>
             Surface.BODY -> Paint(color = if (card) base else s.plastic, rough = if (card) .6f else .36f, coat = if (card) 0f else .2f)
             Surface.FRONT -> if (art) Paint("front:${item.id}", color = base, rough = printed.rough, coat = printed.coat, glow = if (s.kind == CaseKind.MARQUEE || s.kind == CaseKind.DEVICE) .55f else 0f) else printed
             Surface.SPINE -> if (s.kind == CaseKind.DEVICE) Paint(color = 0xFF17181B.toInt(), rough = .4f) else Paint("spine:${item.spineId}", color = base, rough = printed.rough, coat = printed.coat)
-            Surface.BACK -> if (s.kind == CaseKind.DEVICE) Paint(color = s.plastic, rough = .5f) else printed
+            Surface.BACK -> if (s.kind == CaseKind.DEVICE) Paint(color = s.plastic, rough = .5f) else if (back != null) Paint("back:$back", color = base, rough = printed.rough, coat = printed.coat) else printed
             Surface.GLASS -> Paint(coat = 1f, rough = .05f)
         }
         val key = "$id:$part"
@@ -85,7 +91,7 @@ internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>
     }
 }
 
-private fun contact(s: CaseSpec, at: Placed, y: Float) = Solid("contact", contactMesh, Paint(color = 0x9A000000.toInt()),
+private fun contact(s: CaseSpec, at: Placed, y: Float, dark: Float) = Solid("contact", contactMesh, Paint(color = (0x9A * dark).toInt() shl 24),
     Mat4.translate(at.x, y + .003f, at.z) * Mat4.rotateY(at.yaw) * Mat4.scale(s.w / 100 + .22f, 1f, s.d / 100 + .26f), Kind.CONTACT)
 
 /** The shelves: what is chosen, how far it is pulled out, and where the camera is. */
@@ -100,6 +106,10 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     private val slid = FloatArray(shelves.size)
     /** Cases that are out, or on their way back: shelf and index to 0..1. */
     private val pulled = HashMap<Pair<Int, Int>, Float>()
+    /** Cases that lie open, or are on their way there or back: shelf and picture name to 0..1. */
+    private val lids = HashMap<Pair<Int, String>, Float>()
+    private val openOnes = shelves.flatMapIndexed { i, s -> s.items.filter { it.open }.map { i to it.id } }.toSet()
+    init { for (o in openOnes) lids[o] = 1f }
 
     fun select(shelf: Int, index: Int) {
         this.shelf = shelf; this.index = index; places[shelf] = index
@@ -117,6 +127,12 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
             if (abs(to - n) < .002f) { if (to == 0f) pulled.remove(at) else pulled[at] = 1f } else pulled[at] = n
             if (v != to) moving = true
         }
+        val around = if (turned) 1f else 0f
+        if (flip != around) { flip += (around - flip) * (1 - exp(-9 * dt)); if (abs(around - flip) < .002f) flip = around; moving = true }
+        for ((at, v) in lids.toMap()) {
+            val to = if (at in openOnes) 1f else 0f
+            if (v != to) { val n = v + (to - v).coerceIn(-dt / LID, dt / LID); if (n == 0f) lids.remove(at) else lids[at] = n; moving = true }
+        }
         return moving
     }
 
@@ -131,6 +147,33 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
     /** Close to the chosen phone or tablet, straight on, so its screen can be used. */
     var zoom = false
     private var close = 0f      // how far that has come, 0..1
+
+    /** The camera stands before the chosen case and sees its back, beside room for a list. */
+    var turned = false
+    private var flip = 0f       // how far that has come, 0..1
+    /** The picture on the back of the chosen case. */
+    var back: String? = null
+    /** How far the chosen case is turned by hand. */
+    var spin = 0f
+
+    /** Where a case stands, with what is being done to the chosen one. */
+    private fun stand(shelf: Int, k: Int, pulled: Map<Int, Float>, flip: Float = this.flip): Placed {
+        val p = layout.place(shelf, k, pulled)
+        if (shelf != this.shelf || k != index) return Placed(shelf, k, p.x + slid[shelf], p.y, p.z, p.yaw)
+        val s = shelves[shelf].items[k].spec; val yaw = p.yaw * (1 - close) * (1 - flip) + PI.toFloat() * flip + spin * (1 - close)
+        // Turning takes room, so it comes forward first
+        val reach = (s.w * abs(sin(yaw)) + s.d * abs(cos(yaw))) / 200 - s.d / 200
+        val room = maxOf(flip.coerceAtMost(.5f) * 2 * TURNED, if (flip == 0f && spin == 0f) 0f else reach + (abs(spin) * 2).coerceAtMost(1f) * .5f)
+        return Placed(shelf, k, p.x + slid[shelf], p.y, p.z + room, yaw)
+    }
+
+    private fun aimTurned(aspect: Float) {
+        val s = chosen!!.spec; val w = s.w / 100; val h = s.h / 100; val side = aspect >= BESIDE; val foot = if (side) 1 - bottom else .5f
+        // The picture's height at the case, so that it fits left of the list, or above it
+        val v = maxOf(h / ((foot - top) * .9f), w / (aspect * if (side) .345f else .9f))
+        val u = if (side) .218f else .5f; val p = stand(shelf, index, mapOf(index to 1f), 1f)
+        camera.aim(p.x + (.5f - u) * v * aspect, p.y + h / 2 - (.5f - (top + foot) / 2) * v, p.z + s.d / 200 + v / (2 * tan(FOV / 2)), 0f)
+    }
 
     private fun aimClose(aspect: Float) {
         val s = chosen!!.spec; val p = layout.place(shelf, index, index); val v = closeHeight(s, aspect, top, bottom)
@@ -150,7 +193,9 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
         if (old.shelves.size != shelves.size || old.shelf != shelf || old.index != index || old.chosen?.name != chosen?.name) { aim(aspect); settle(); return }
         for (i in shelves.indices) if (i != shelf) places[i] = old.places[i].coerceAtMost((shelves[i].items.size - 1).coerceAtLeast(0))
         pulled.clear(); for ((at, v) in old.pulled) if (at.second < shelves[at.first].items.size) pulled[at] = v
-        old.slid.copyInto(slid); close = old.close
+        old.slid.copyInto(slid); close = old.close; flip = old.flip
+        for ((at, v) in old.lids) if (at !in openOnes) lids[at] = v
+        for (at in openOnes) lids[at] = old.lids[at] ?: 0f
         aim(aspect)      // only now: the shelves stand where they stood
         camera.goOnFrom(old.camera)
     }
@@ -160,6 +205,7 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
 
     /** Points the camera at the chosen case, as close as the biggest case on its shelf allows. */
     fun aim(aspect: Float) {
+        if (turned && chosen != null) { aimTurned(aspect); return }
         if (zoom && chosen != null) { aimClose(aspect); return }
         listOf(shelf, aspect, top, bottom).let { if (it != framedFor) { framedFor = it; frame(aspect) } }
         camera.aim(slid[shelf] + if (chosen == null) 0f else layout.place(shelf, index).x, height, distance)
@@ -226,13 +272,16 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
             val pulledHere = out(i)
             for (k in layout.visible(i, x - slid[i], halfW)) {
                 val item = shelves[i].items[k]
-                val p = layout.place(i, k, pulledHere).let { Placed(i, k, it.x + slid[i], it.y, it.z, if (i == shelf && k == index) it.yaw * (1 - close) else it.yaw) }
+                val p = stand(i, k, pulledHere); val mine = i == shelf && k == index
                 val at = Mat4.translate(p.x, p.y, p.z) * Mat4.rotateY(p.yaw)
-                if (i == shelf && k == index) { chosenAt = at; if (without) continue }
-                case(item, at, shelves[i].faceOut || k in pulledHere, out)
-                out.add(contact(item.spec, p, top)); seen.add(rect(vp, p, item.spec))
+                if (mine) { chosenAt = at; if (without) continue }
+                val lid = if (lids.isEmpty() || item.spec.kind == CaseKind.MARQUEE) 0f else lids[i to item.id] ?: 0f
+                if (lid > 0) out += openCase(item, null, OPEN * lid * lid * (3 - 2 * lid), 0f, at)
+                else case(item, at, shelves[i].faceOut || k in pulledHere, out, if (mine && (flip > 0 || spin != 0f)) back else null)
+                out.add(contact(item.spec, p, top, if (mine) 1 - flip else 1f)); seen.add(rect(vp, p, item.spec))
             }
         }
+        if (flip > 0) out += dim(.5f * flip, Mat4.translate(x, y, ShelfLayout.EDGE_Z + .02f) * Mat4.scale(30f, 30f, 1f))
         rects = seen.sortedByDescending { it.near }
         return Scene(out, view, projection, eye, floatArrayOf(x, y, 0f), night, time)
     }
@@ -250,7 +299,7 @@ fun deviceScreen(s: CaseSpec, aspect: Float, top: Float, bottom: Float): ShelfSc
 }
 
 /** One case close up; without one, just the wall and the board. */
-fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float, shift: Float = 0f): Scene {
+fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float, shift: Float = 0f, back: String? = null): Scene {
     val out = ArrayList<Solid>(); val floor = -1.15f
     val dist = if (aspect < 1f) 7.6f / aspect else 7.6f; val eye = floatArrayOf(0f, .55f, dist)
     out.add(wall(0f, 0f, ShelfLayout.WALL_Z)); out.addAll(board(0f, floor, 2.1f, 0))
@@ -258,7 +307,7 @@ fun heroScene(item: Item?, yaw: Float, aspect: Float, night: Float, time: Float,
     val s = (item ?: return scene()).spec; val size = (2.05f / (maxOf(s.h, s.w * .92f) / 100)).coerceAtMost(1.9f)
     val left = shift + if (aspect >= 1.2f) -1.05f * (aspect / 1.333f) else 0f
     val at = Mat4.translate(left, floor, .35f) * Mat4.rotateY(yaw)
-    case(item, at * Mat4.scale(size), true, out)
+    case(item, at * Mat4.scale(size), true, out, if (cos(yaw) < .3f) back else null)
     out.add(Solid("contact", contactMesh, Paint(color = 0x9A000000.toInt()), at * Mat4.translate(0f, .003f, 0f) * Mat4.scale(s.w / 100 * size + .3f, 1f, s.d / 100 * size + .36f), Kind.CONTACT))
     return scene()
 }

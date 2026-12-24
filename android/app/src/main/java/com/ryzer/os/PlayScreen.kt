@@ -30,7 +30,7 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
         val base = home.roomState()
         state?.let { if (stateOf === base && it.play === play) return it }
         stateOf = base
-        return base.with(play).also { state = it }
+        return base.with(play = play).also { state = it }
     }
 
     override fun update(dt: Float) {
@@ -86,4 +86,5 @@ class PlayScreen(app: Ryzer, private val home: ShelfHome, private val game: Game
     private fun log(what: String) { Log.i("RyzerRoom", "PLAY $what") }
 
     override fun draw(c: Canvas, w: Float, h: Float) {}
+    override fun drawTop(c: Canvas, w: Float, h: Float) {}
 }

@@ -765,11 +765,15 @@ class GameList(app: Ryzer, override val title: String, private val initial: List
         else listOf("START" to "Options", "SELECT" to "View", "X" to "Fav", "A" to "Play")
 }
 
+/** Everything you can do with one game, as a list of its own. */
+fun gameOptions(app: Ryzer, g: Game, collection: String? = null, more: List<Item> = emptyList(), several: Item? = null, changed: () -> Unit) =
+    app.push(Menu(app, app.title(g), gameItems(app, g, collection, more, several, changed)))
+
 /**
  * Everything you can do with one game. [collection]: the collection it is shown in. [more]: what the list adds for itself.
  * [changed] is called when the list may have to be made again.
  */
-fun gameOptions(app: Ryzer, g: Game, collection: String? = null, more: List<Item> = emptyList(), several: Item? = null, changed: () -> Unit) {
+fun gameItems(app: Ryzer, g: Game, collection: String? = null, more: List<Item> = emptyList(), several: Item? = null, changed: () -> Unit): List<Item> {
     val st = app.state
     val kid = app.cfg.kidMode
     val items = mutableListOf(
@@ -834,7 +838,7 @@ fun gameOptions(app: Ryzer, g: Game, collection: String? = null, more: List<Item
             else app.notify("Couldn't delete (file is read-only?)")
         })
     })
-    app.push(Menu(app, app.title(g), items))
+    return items
 }
 
 private fun cycleCfg(list: List<String>, cur: String, d: Int) = list[((list.indexOf(cur).coerceAtLeast(0) + d) % list.size + list.size) % list.size]

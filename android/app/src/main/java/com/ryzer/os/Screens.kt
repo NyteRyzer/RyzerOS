@@ -28,6 +28,8 @@ abstract class Screen(val app: Ryzer) {
     open fun onSwipe(toRight: Boolean): Boolean = false
     /** The same as [onDrag] for the other screen: [dx] is how far the finger has gone sideways. */
     open fun onTopDrag(dx: Float, phase: Int): Boolean = false
+    /** The right stick, sideways: -1..1, 0 when it is let go. */
+    open fun onTurn(x: Float) {}
     /** Two fingers moved apart ([zoomIn]) or together on the menu screen; once per pinch. True when it did something. */
     open fun onPinch(zoomIn: Boolean): Boolean = false
     /** L and R are down together (quick menu): undo what the first of the two did here. */
@@ -79,6 +81,16 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
 
     /** How wide the list is; screens with a side panel (Theme Studio's preview) make it narrower. */
     open fun listWidth(w: Float) = w
+    /** Where the list begins. */
+    open fun listLeft(w: Float) = 0f
+
+    /** Draws what stands above the list and returns where the list can start. */
+    protected open fun drawHead(c: Canvas, w: Float): Float {
+        G.topBar(c, app, th, title, w)
+        if (subtitle.isEmpty()) return 52f
+        G.text(c, subtitle, 20f, 52f, 20f, th.c("text_dim"), maxW = w - 40, theme = th)
+        return 78f
+    }
 
     override fun handle(a: String) {
         val s = app.sounds
@@ -99,9 +111,7 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
 
     override fun draw(c: Canvas, w: Float, h: Float) {
         if (items.getOrNull(sel)?.header == true) sel = MenuNav.next(items.map { it.header }, sel, 1)
-        G.topBar(c, app, th, title, w)
-        var top = 52f
-        if (subtitle.isNotEmpty()) { G.text(c, subtitle, 20f, top, 20f, th.c("text_dim"), maxW = w - 40, theme = th); top += 26 }
+        val top = drawHead(c, w); val x0 = listLeft(w)
         val helpH = 30f
         val lw = listWidth(w)
         val visible = max(1, ((h - top - 40 - helpH) / rowH).toInt())
@@ -112,12 +122,12 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
             val selected = i == sel
             val blades = Skin.blades
             if (it.header) {
-                Skin.text(c, it.label.uppercase(), 24f, y + 16, 17f, th.c("accent"))
-                G.line(c, 24f, y + 40, lw - 40, y + 40, withAlpha(th.c("panel_border"), 0.6f))
+                Skin.text(c, it.label.uppercase(), x0 + 24, y + 16, 17f, th.c("accent"))
+                G.line(c, x0 + 24, y + 40, lw - 40, y + 40, withAlpha(th.c("panel_border"), 0.6f))
                 continue
             }
-            val r = if (blades) RectF(if (selected) 12f else 20f, y, lw - (if (selected) 36f else 28f), y + 44f)
-                else RectF(16f, y, lw - 28, y + rowH - 6)
+            val r = if (blades) RectF(x0 + if (selected) 12f else 20f, y, lw - (if (selected) 36f else 28f), y + 44f)
+                else RectF(x0 + 16, y, lw - 28, y + rowH - 6)
             G.panel(c, r, th, selected)
             app.hit(r) { if (sel == i) handle("a") else sel = i }
             val col = if (selected) th.c("text") else mix(th.c("text"), th.c("text_dim"), 0.4f)
@@ -146,7 +156,7 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
             }
         }
         G.scrollbar(c, th, RectF(lw - 20, top, lw - 15, top + visible * rowH - 6), offset, visible, items.size)
-        current()?.help?.takeIf { it.isNotEmpty() }?.let { G.text(c, it, 20f, h - 36 - helpH + 4, 20f, th.c("text_dim"), maxW = lw - 40, theme = th) }
+        current()?.help?.takeIf { it.isNotEmpty() }?.let { G.text(c, it, x0 + 20, h - 36 - helpH + 4, 20f, th.c("text_dim"), maxW = lw - x0 - 40, theme = th) }
     }
 
     override fun drawTop(c: Canvas, w: Float, h: Float) {

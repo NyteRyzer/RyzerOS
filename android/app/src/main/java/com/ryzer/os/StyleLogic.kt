@@ -219,3 +219,13 @@ class TimedCache<K, V>(private val ttlMs: Long) {
 object Zoom {
     fun rows(now: Int, zoomIn: Boolean): Int = (now.coerceIn(2, 4) + if (zoomIn) -1 else 1).coerceIn(2, 4)
 }
+
+/** Pictures of the back of a game's box that you put there yourself: next to its cover, then in ES-DE's folder for the system, [media]. */
+fun backFiles(cover: java.io.File?, rom: java.io.File, media: java.io.File): List<java.io.File> {
+    val kinds = listOf("png", "jpg", "webp")
+    return (kinds.mapNotNull { e -> cover?.let { java.io.File(it.parentFile, "${it.nameWithoutExtension}-back.$e") } } +
+        kinds.map { java.io.File(media, "backcovers/${rom.nameWithoutExtension}.$it") }).filter { it.isFile }
+}
+
+/** What a stick means: nothing near its middle, then softly up to -1 or 1. */
+fun stickTurn(raw: Float): Float { val a = kotlin.math.abs(raw).coerceAtMost(1f); return if (a < .15f) 0f else (if (raw < 0) -1 else 1) * (a - .15f) / .85f }

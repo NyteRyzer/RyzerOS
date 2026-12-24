@@ -141,4 +141,55 @@ class SceneTest {
         val now = b.chosenRect()
         assertNotNull("still in the picture", now); assertEquals(was.left, now!!.left, .01f); assertEquals(was.top, now.top, .01f)
     }
+
+    private fun row(sys: List<String>, open: Boolean, face: Boolean = true) = listOf(ShelfItems("Recent", sys.mapIndexed { i, x -> Item(Cases.of(x), "Game $i", open = open && i == 0) }, face))
+    private fun standing(shelves: List<ShelfItems>, index: Int, aspect: Float = 4 / 3f) = ShelfScene(shelves).apply { insets(.17f, .08f); select(0, index); aim(aspect); settle() }
+    private fun Scene.lid() = solids.single { it.meshKey.endsWith("LID:BODY") }
+    private fun Solid.xs() = mesh().corners().map { model.point(it[0], it[1], it[2])[0] }
+
+    @Test fun a_paused_game_stands_open_and_empty() {
+        val s = standing(row(listOf("snes", "ps2", "gba"), true), 0).build(4 / 3f, 0f, 0f)
+        s.lid(); assertTrue(s.solids.none { "media:" in it.meshKey }); assertEquals(2, s.cases().size)
+        assertEquals("an arcade game has no case to open", 3, standing(row(listOf("arcade", "ps2", "gba"), true), 0).build(4 / 3f, 0f, 0f).cases().size)
+    }
+
+    @Test fun its_lid_covers_no_other_game() {
+        for (sys in systems - "arcade") for (chosen in 0..2) {
+            val s = standing(row(listOf(sys, "ps2", "gba"), true), chosen).build(4 / 3f, 0f, 0f)
+            assertTrue("$sys $chosen", s.lid().xs().max() < s.cases().minOf { it.xs().min() })
+        }
+    }
+
+    @Test fun quitting_shuts_it_smoothly() {
+        val a = standing(row(listOf("snes", "ps2"), true), 0); val b = ShelfScene(row(listOf("snes", "ps2"), false)).apply { insets(.17f, .08f); select(0, 0); goOnFrom(a, 4 / 3f) }
+        fun far() = b.build(4 / 3f, 0f, 0f).solids.firstOrNull { it.meshKey.endsWith("LID:BODY") }?.xs()?.let { it.max() - it.min() } ?: 0f
+        assertTrue(far() > 0f); var frames = 0
+        while (b.build(4 / 3f, 0f, 0f).solids.any { it.meshKey.startsWith("open:") }) { b.step(1 / 60f); assertTrue(++frames < 40) }
+        assertTrue("$frames", frames in 20..30)
+    }
+
+    private fun turned(sys: String, a: Float, face: Boolean): Pair<ShelfScene.Rect, Scene> {
+        val sc = ShelfScene(row(List(5) { sys }, false, face)).apply { insets(.17f, .08f); select(0, 2); turned = true; back = "x"; aim(a); settle() }; val s = sc.build(a, 0f, 0f)
+        return sc.chosenRect()!! to s
+    }
+
+    @Test fun turned_the_back_faces_you_and_leaves_room_for_the_list() {
+        for (sys in systems) for (face in listOf(true, false)) {
+            for (a in listOf(1.148f, 4 / 3f, 16 / 9f)) { val (r, s) = turned(sys, a, face)
+                assertTrue("$sys $a ${r.left} ${r.top} ${r.right} ${r.bottom}", r.right <= .44f && r.left >= .02f && r.top >= .17f && r.bottom <= .92f)
+                assertTrue("$sys $a big enough", r.right - r.left > .28f || r.bottom - r.top > .5f)
+                val m = s.solids.single { it.paint.tex == "back:x" }.model.m; assertEquals(-1f, m[10], .001f) }
+            assertTrue(turned(sys, 1f, face).first.bottom <= .5f)
+        }
+    }
+
+    @Test fun turning_a_case_never_pushes_it_into_its_neighbours() {
+        for (face in listOf(true, false)) for (i in -10..10) {
+            val sc = standing(row(List(5) { "snes" }, false, face), 2).apply { spin = i * .29f }; val s = sc.build(4 / 3f, 0f, 0f)
+            val mine = s.cases().maxByOrNull { it.model.m[14] }!!; val behind = mine.mesh().corners().minOf { mine.model.point(it[0], it[1], it[2])[2] }
+            for (o in s.cases()) if (o !== mine) { val f = o.mesh().corners().maxOf { o.model.point(it[0], it[1], it[2])[2] }
+                val apart = o.xs().max() <= mine.xs().min() + .001f || o.xs().min() >= mine.xs().max() - .001f
+                assertTrue("$face $i", apart || behind >= f - .001f) }
+        }
+    }
 }

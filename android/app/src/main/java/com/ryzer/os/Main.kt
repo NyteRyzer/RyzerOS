@@ -1258,6 +1258,17 @@ class MainActivity : Activity() {
         return true
     }
 
+    private var stick = 0f
+
+    /** The right stick is Z on most pads and RX on some. */
+    private fun turnStick(a: Ryzer, ev: MotionEvent) {
+        val axis = if (ev.device?.getMotionRange(MotionEvent.AXIS_Z, ev.source) != null) MotionEvent.AXIS_Z else MotionEvent.AXIS_RX
+        val v = stickTurn(ev.getAxisValue(axis))
+        if (v == stick) return
+        stick = v; a.lastInput = SystemClock.uptimeMillis()
+        a.safely { a.current?.onTurn(v) }
+    }
+
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val a = app
         if (a != null && ev.isFromSource(InputDevice.SOURCE_JOYSTICK) && ev.action == MotionEvent.ACTION_MOVE) {
@@ -1269,6 +1280,7 @@ class MainActivity : Activity() {
                 redraw()
                 return true
             }
+            turnStick(a, ev)
             val x = ev.getAxisValue(MotionEvent.AXIS_X).let { if (abs(it) > 0.5f) it else ev.getAxisValue(MotionEvent.AXIS_HAT_X) }
             val y = ev.getAxisValue(MotionEvent.AXIS_Y).let { if (abs(it) > 0.5f) it else ev.getAxisValue(MotionEvent.AXIS_HAT_Y) }
             val dir = when {

@@ -129,10 +129,10 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val a = art
         deviceTurn = AndroidApps.turn; deviceApps = listOf(true, false).associateWith { AndroidApps.list(app, it) }
         tablet.update(deviceApps[true]!!.size); phone.update(deviceApps[false]!!.size)
-        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { a.item(it) } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label) }, s.faceOut) }
+        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label) }, s.faceOut) }
     }
 
-    override fun onResume() { rebuild(); lightNow(); findApps() }
+    override fun onResume() { yaw = 0f; rebuild(); lightNow(); findApps() }
 
     private fun findApps() { if (shelves.any { it.tab == ANDROID }) AndroidApps.load(app) { fill(); app.ctx.redraw() } }
 
@@ -163,11 +163,12 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
 
     override fun roomState(): RoomState {
         val h = app.logicalH; val hero = if (widgets) null else items[nav.row].items.getOrNull(nav.index)
-        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn, inside)
+        val back = if (yaw != 0f) game?.let { art.backId(it) } else null
+        val now = listOf(version, nav.row, nav.index, hero, yaw, isNight, headerEnd, h, app.ctx.splitScreen(), app.cfg.swapScreens, app.animationsOn, inside, back)
         state?.let { if (now == stateOf) return it }
         stateOf = now
         return RoomState(version, items, nav.row, nav.index, hero, yaw, if (isNight) 1f else 0f, headerEnd / h, HINTS / h, inside,
-            app.ctx.splitScreen(), app.cfg.swapScreens, !app.animationsOn).also { state = it }
+            app.ctx.splitScreen(), app.cfg.swapScreens, !app.animationsOn, back = back).also { state = it }
     }
 
     // ----- buttons and touch -----
@@ -189,7 +190,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
                 g != null && g == paused && shelf.id == "recent" -> app.quitSuspended()
                 kid -> KidMode.unlock(app)
                 onDevice -> deviceOptions()
-                g != null -> gameOptions(app, g, shelf.id.takeIf { it.startsWith("collection:") }?.removePrefix("collection:")) { rebuild() }
+                g != null -> { app.sounds.play("select"); app.push(BoxBack(app, this, g, shelf.id.takeIf { it.startsWith("collection:") }?.removePrefix("collection:"))) }
                 else -> app.push(settingsMenu(app))
             } }
             "select" -> if (!kid) app.push(settingsMenu(app))
@@ -291,6 +292,9 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         return true
     }
 
+    /** All the way over shows the back, or nearly. */
+    override fun onTurn(x: Float) { if (!empty) { yaw = x * 2.967f; app.ctx.redraw() } }
+
     // ----- flat words on top -----
 
     private val night get() = if (isNight) 1f else 0f
@@ -372,10 +376,10 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         }
     }
 
-    private fun drawHints(c: Canvas, w: Float, h: Float) {
+    internal fun drawHints(c: Canvas, w: Float, h: Float, hints: List<Pair<String, String>> = hints()) {
         G.rect(c, RectF(0f, h - HINTS, w, h), ShelfInk.bar(night))
         var x = w - 14
-        for ((key, what) in hints().reversed()) {
+        for ((key, what) in hints.reversed()) {
             val r = Skin.text(c, what.uppercase(), x, h - 30, 20f, onBar, align = 'r')
             val kw = max(24f, Skin.measure(key, 18f) + 16)
             val k = RectF(r.left - 7 - kw, h - 29, r.left - 7, h - 9)

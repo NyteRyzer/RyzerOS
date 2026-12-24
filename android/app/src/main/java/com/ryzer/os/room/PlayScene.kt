@@ -72,8 +72,11 @@ private class Stand(val x: Float, val y: Float, val z: Float, val turn: Mat4, va
 private const val STAGE = 7.6f       // how far the camera stands from the middle of the stage
 private const val EYE = .55f         // and how high
 private const val FLOOR = -1.15f
-private val sheet = picture(-1f, 1f, -1f, 1f, 0f, 0f, 0f, 1f, 1f)
+internal val sheet = picture(-1f, 1f, -1f, 1f, 0f, 0f, 0f, 1f, 1f)
 private val plank = CaseMesh.box(9f, .16f, 3.6f, .03f, 2)
+
+/** A see-through black sheet over what is behind it. */
+internal fun dim(dark: Float, at: Mat4) = Solid("sheet", { sheet }, Paint(color = (dark * 255).toInt() shl 24), at, Kind.DIM)
 
 /**
  * The scene, laid out in front of a camera at (0, [EYE], [dist]). The top screen's camera really stands there; on the
@@ -161,7 +164,7 @@ private class Stage(val p: Playing, now: Long, val aspect: Float, val up: Boolea
     fun plank(night: Float) { if (pose.console > 0f) out += Solid("board:play", { plank }, Paint("oak", "walnut", rough = .5f, coat = .12f, repeat = .17f), at * Mat4.translate(4.5f - console.w / 200 * size - .6f + (halfW * 1.35f + 3.4f) * (1 - pose.console), FLOOR - .16f, .1f)) }
 
     /** Darkens what is behind the stage. */
-    fun dim(z: Float) { if (pose.forward > 0) out += Solid("sheet", { sheet }, Paint(color = ((.45f * pose.forward * 255).toInt() shl 24)), at * Mat4.translate(0f, 0f, z) * Mat4.scale(30f, 30f, 1f), Kind.DIM) }
+    fun dim(z: Float) { if (pose.forward > 0) out += dim(.45f * pose.forward, at * Mat4.translate(0f, 0f, z) * Mat4.scale(30f, 30f, 1f)) }
     fun fade(eye: FloatArray) { if (pose.fade > 0) out += Solid("sheet", { sheet }, Paint(color = ((pose.fade * 255).roundToInt() shl 24)), Mat4.translate(eye[0], eye[1], eye[2] - 1.5f) * Mat4.scale(9f, 9f, 1f), Kind.FADE) }
 }
 

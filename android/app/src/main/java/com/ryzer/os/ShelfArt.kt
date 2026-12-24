@@ -138,6 +138,43 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     fun save() { runCatching { val t = File(file.path + ".tmp"); t.writeText(index.write()); t.renameTo(file) } }
     fun quit() { round++; worker.shutdown() }
 
+    // ----- the back of a box -----
+
+    /** [own]: your picture of it. Otherwise it is printed from what is known. */
+    private class Back(val source: Source, val own: File?, val pics: List<File>, val about: String)
+    private val backs = ConcurrentHashMap<String, Back>()
+    private val backIds = HashMap<String, String>()     // by game; only used on the app's main thread
+
+    /** Pictures of the game that are already here: the downloaded one, then yours. */
+    fun pictures(g: Game): List<File> = listOfNotNull(Scraper.extraFile(app, g, "snap").takeIf { it.isFile }) + ShotAlbum.forGame(g.key)
+
+    /** Names the picture of the back of a game's box. */
+    fun backId(g: Game): String = backIds[g.key]?.takeIf { backs[it]?.source === sources[item(g).id] } ?: refreshBack(g)
+
+    /** The same after looking again at what there is to print. */
+    fun refreshBack(g: Game): String {
+        val it = item(g); val s = sources.getValue(it.id)
+        val media = File(android.os.Environment.getExternalStorageDirectory(), "ES-DE/downloaded_media/${g.file.parentFile?.name}")
+        val own = backFiles(g.image(), g.file, media).firstOrNull(); val pics = pictures(g).take(2); val about = Library.meta[g.key]?.desc.orEmpty()
+        val id = "${it.spineId}|" + listOf(own?.path, own?.lastModified(), pics.map { p -> p.path to p.lastModified() }, about).hashCode()
+        backs[id] = Back(s, own, pics, about)
+        backIds.put(g.key, id)?.let { old -> if (old != id) backs.remove(old) }
+        return id
+    }
+
+    private fun picture(f: File, longest: Int): Bitmap? {
+        val o = size(f); if (o.outWidth <= 0) return null
+        var n = 1; while (max(o.outWidth, o.outHeight) / (n * 2) >= longest) n *= 2
+        return decode(f, o, n)
+    }
+
+    private fun back(b: Back): Bitmap {
+        b.own?.let { picture(it, most) }?.let { return it }
+        val s = b.source.spec; val k = most / max(s.w, s.h); val base = b.source.color ?: PALETTES[posterStyle(b.source.title).palette][0]
+        val pics = b.pics.mapNotNull { picture(it, most / 2) }
+        return BackArt.draw(b.source.title, b.about, pics, b.source.game.system.short, base, b.source.color != null, b.source.game.system.color, (s.w * k).toInt(), (s.h * k).toInt())
+    }
+
     // ----- pictures, on the engine's loading thread -----
 
     override fun make(key: String): Bitmap? {
@@ -147,6 +184,7 @@ class ShelfArt(private val app: Ryzer) : Pictures {
             "plaster" -> return stored(key) { Surfaces.plaster(512) }
         }
         val id = key.substringAfter(':')
+        if (key.startsWith("back:")) return backs[id]?.let { back(it) }
         boxes[id]?.let { return if (key.startsWith("front:")) it.copy(Bitmap.Config.RGB_565, false) else label(id.substringAfterLast(':')) }
         val s = sources[id] ?: return null
         return if (key.startsWith("front:")) front(s) else spine(s)
@@ -189,8 +227,7 @@ class ShelfArt(private val app: Ryzer) : Pictures {
     private fun spine(s: Source): Bitmap {
         s.game.image()?.let { f ->
             for (e in listOf("png", "jpg", "webp")) File(f.parentFile, "${f.nameWithoutExtension}-spine.$e").takeIf { it.isFile }?.let { own ->
-                val o = size(own); var n = 1; while (max(o.outWidth, o.outHeight) / (n * 2) >= 512) n *= 2
-                if (o.outWidth > 0) decode(own, o, n)?.let { return it }
+                picture(own, 512)?.let { return it }
             }
         }
         val h = 512; val w = (h * s.spec.d / s.spec.h * 1.1f).toInt().coerceIn(40, 128)

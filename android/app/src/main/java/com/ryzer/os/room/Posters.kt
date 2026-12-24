@@ -12,7 +12,7 @@ object Posters {
 
     private fun ink(rgb: Int) = Ink(Ink.ANTI_ALIAS_FLAG).apply { color = rgb or (0xFF shl 24) }
 
-    fun front(name: String, w: Int, h: Int): Bitmap {
+    fun front(name: String, w: Int, h: Int, words: Boolean = true): Bitmap {
         val st = posterStyle(name); val (a, b, c) = PALETTES[st.palette]
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565); val g = Canvas(bmp)
         g.drawColor(a or (0xFF shl 24))
@@ -27,6 +27,7 @@ object Posters {
             4 -> { poly(shape, .5f, .36f, .84f, .93f, .16f, .93f); g.drawCircle(fw * .5f, fh * .72f, m * .11f, second) }
             else -> for (y in 0 until 4) for (x in 0 until 4) g.drawCircle(fw * (.17f + x * .22f), fh * .47f + y * fh * .14f, minOf(fw * .085f, fh * .062f), if ((x * y + x) % 3 == 0) second else shape)
         }
+        if (!words) return bmp
         val t = ink(c).apply { typeface = black; letterSpacing = -.02f }
         val text = posterText(name, m * .155f, fw * .86f, fh * .36f) { size, line -> t.textSize = size; t.measureText(line) }
         t.textSize = text.size

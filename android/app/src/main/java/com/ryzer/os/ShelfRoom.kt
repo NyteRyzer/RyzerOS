@@ -21,8 +21,13 @@ class RoomState(
     val still: Boolean,
     /** A game is being started. */
     val play: Playing? = null,
+    /** The chosen case shows its back, with a list beside it. */
+    val turned: Boolean = false,
+    /** The picture on the back of the chosen case, when it can be seen. */
+    val back: String? = null,
 ) {
-    fun with(play: Playing?) = RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play)
+    fun with(play: Playing? = null, turned: Boolean = false, back: String? = this.back) =
+        RoomState(version, shelves, row, index, play?.item ?: hero, yaw, night, insetTop, insetBottom, zoom, split, swapped, still, play, turned, back)
 }
 
 /** Turns [RoomState] into pictures. Everything here runs on the drawing thread, except [state], [mainOn] and [pick]. */
@@ -39,6 +44,8 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
     private var framed = false      // the shape of the picture is known
     private var night = 0f
     private var yaw = 0f
+    private var spin = 0f           // the same for the case on the shelf, when no other screen shows it
+    private var back: String? = null
     private var time = 0f
     private var sunAt = 0f
     private var moving = false
@@ -60,30 +67,37 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
         if (s !== before) {
             var sc = scene
             if (sc == null || before == null || before.version != s.version) {
-                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom
+                val made = ShelfScene(s.shelves); made.insets(s.insetTop, s.insetBottom); made.select(s.row, s.index); made.zoom = s.zoom; made.turned = s.turned
                 if (sc != null) made.goOnFrom(sc, aspect) else { made.aim(aspect); made.settle() }
                 sc = made; scene = made
             }
-            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.aim(aspect)
+            sc.insets(s.insetTop, s.insetBottom); sc.select(s.row, s.index); sc.zoom = s.zoom; sc.turned = s.turned
+            if (s.back != null) back = s.back else if (before != null && (before.row != s.row || before.index != s.index)) back = null
+            sc.back = back; sc.aim(aspect)
             if (before == null) night = s.night
             if (before == null) yaw = REST + s.yaw else if (before.hero?.name != s.hero?.name) yaw = REST + s.yaw - SWING
             shown = s; shownOn = mainOn
         }
         shownOn = mainOn
         val sc = scene!!
-        if (s.still) { sc.settle(); night = s.night; yaw = REST + s.yaw }
+        if (s.still) { sc.settle(); night = s.night; yaw = REST + s.yaw; spin = turn(s) }
         else {
             if (sc.step(dt)) busy = true
             if (sc.camera.step(dt)) busy = true
             if (night != s.night) { night += (s.night - night).coerceIn(-dt / FADE, dt / FADE); busy = true }
             val to = REST + s.yaw
             if (yaw != to) { yaw += (to - yaw) * (1 - exp(-9 * dt)); if (abs(to - yaw) < .002f) yaw = to; busy = true }
+            val on = turn(s)
+            if (spin != on) { spin += (on - spin) * (1 - exp(-9 * dt)); if (abs(on - spin) < .002f) spin = on; busy = true }
         }
+        sc.spin = spin
         s.play?.let { p -> if (p.freeze == null) { val t = p.at(SystemClock.uptimeMillis()); if (if (p.backFrom != null) t > 0 else t < p.length + .1f) busy = true } }
         moving = busy
         if (time - sunAt > SUN_EVERY) { sunAt = time; return true }
         return busy
     }
+
+    private fun turn(s: RoomState) = if (s.zoom || s.play != null || !s.turned && (screens > 1 || s.split)) 0f else s.yaw
 
     override fun views(surface: Int, w: Int, h: Int): List<RoomView> {
         val s = shown ?: return emptyList(); val sc = scene ?: return emptyList()
@@ -93,7 +107,7 @@ class ShelfRoom(art: Pictures, start: Tier, private val auto: Boolean, private v
             if (a != aspect || !framed) { aspect = a; sc.aim(a); if (!framed) sc.settle() else sc.camera.settle(); framed = true }
             return RoomView(if (p == null) sc.build(a, night, time) else sc.play(p, now, playView(screens, s.split), up, a, night, time), 0, y, w, h)
         }
-        fun hero(y: Int, h: Int) = RoomView(w.toFloat().div(h).let { a -> if (p == null) heroScene(s.hero, yaw, a, night, time) else consoleScene(p, now, s.hero, yaw, up, a, night, time) }, 0, y, w, h)
+        fun hero(y: Int, h: Int) = RoomView(w.toFloat().div(h).let { a -> if (p == null) heroScene(s.hero, yaw, a, night, time, back = back) else consoleScene(p, now, s.hero, yaw, up, a, night, time) }, 0, y, w, h)
         return when {
             surface != mainOn -> listOf(hero(0, h))
             s.split -> if (s.swapped) listOf(shelf(0, h / 2), hero(h / 2, h - h / 2)) else listOf(hero(0, h / 2), shelf(h / 2, h - h / 2))
