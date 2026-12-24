@@ -9,6 +9,11 @@ class SceneTest {
     private fun scene(sel: Int, aspect: Float = 4 / 3f) =
         ShelfScene(shelves).apply { select(1, sel); aim(aspect); settle() }.build(aspect, 0f, 0f)
 
+    private val systems = listOf("nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "gb", "gbc", "gba", "nds", "3ds", "psx", "ps2", "psp", "psvita",
+        "genesis", "mastersystem", "segacd", "saturn", "dreamcast", "gamegear", "ngpc", "pce", "atari2600", "arcade", "dos")
+    private val consoles = listOf("nes", "snes", "n64", "genesis", "mastersystem", "snes", "atari2600", "nes", "pce", "n64", "genesis", "dos", "snes", "mastersystem", "nes")
+        .mapIndexed { i, s -> Item(Cases.of(s), "Console game $i") }
+
     private fun Scene.cases() = solids.filter { it.meshKey.endsWith("BODY") && it.meshKey.startsWith("case") }
 
     @Test fun draws_only_what_the_camera_can_see() {
@@ -50,7 +55,7 @@ class SceneTest {
 
     @Test fun every_case_stands_between_the_bars() {
         // tabs and name: 78 of 480 high; hints: 38 of 480. One screen: the strip makes it 140.
-        for (top in listOf(78f, 140f)) for (id in com.ryzer.os.demo.DemoLibrary.systems.distinct()) for (aspect in listOf(1.333f, 1.148f, 1.778f, .8f)) {
+        for (top in listOf(78f, 140f)) for (id in systems) for (aspect in listOf(1.333f, 1.148f, 1.778f, .8f)) {
             val r = settled(listOf(Item(Cases.of(id), "Game")), top / 480, 38f / 480, aspect).chosenRect()!!
             assertTrue("$id $top $aspect top ${r.top}", r.top >= top / 480 - .005f)
             assertTrue("$id $top $aspect bottom ${r.bottom}", r.bottom <= 1 - 38f / 480)
@@ -59,12 +64,12 @@ class SceneTest {
     }
 
     @Test fun the_next_shelf_can_be_seen_below() {
-        val s = settled(com.ryzer.os.demo.DemoLibrary.shelves[1].items, .16f, .08f, 1.333f, 7)
+        val s = settled(consoles, .16f, .08f, 1.333f, 7)
         assertTrue(s.rects.any { it.shelf == 1 && it.top < .8f })
     }
 
     @Test fun touching_a_case_picks_it() {
-        val s = settled(com.ryzer.os.demo.DemoLibrary.shelves[1].items, .16f, .08f, 1.333f, 7)
+        val s = settled(consoles, .16f, .08f, 1.333f, 7)
         assertEquals(0 to 7, s.chosenRect()!!.let { s.pick((it.left + it.right) / 2, (it.top + it.bottom) / 2) })
         for (r in s.rects.filter { it.shelf == 0 && it.index != 7 && it.left > 0 && it.right < 1 }) {
             val hit = s.pick((r.left + r.right) / 2, (r.top + r.bottom) / 2)
