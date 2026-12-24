@@ -152,9 +152,9 @@ def pictures():
     pic("tablet", "tab:3", "right a start down a b left a")       # moves the phone's first app to the tablet, then opens the tablet
     pic("phone", "tab:3", "right a right down")
     pic("paused", "paused"); pic("kid", "tab:0", kidMode=True); pic("empty", romDirs=["/sdcard/EmptyRoms"])
-    pic("menu", "settings", "down"); pic("offer", "offer"); pic("study", "room:2 tab:1", "right right", shelfLight="night"); pic("beach", "room:4 tab:1", "right"); pic("my-shelf", "room:3 tab:1 myshelf"); pic("search-long-title", "tab:1", shelfLight="night")
+    pic("menu", "settings", "down"); pic("offer", "offer"); pic("study", "room:2,tab:1", "right right", shelfLight="night"); pic("beach", "room:4,tab:1", "right"); pic("my-shelf", "room:3,tab:1,myshelf"); pic("search-long-title", "tab:1", shelfLight="night")
     pic("low", "tab:1", "right", quality3d="low")
-    sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a"); pic("one-screen-my-shelf", "room:4 tab:1 myshelf")
+    sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a"); pic("one-screen-my-shelf", "room:4,tab:1,myshelf")
     sh(f"wm size {SMALL}"); pic("one-screen-640", "", "right"); pic("one-screen-640-tools", "tab:4")
     sh(f"wm size {WIDE}"); pic("wide", "tab:1", "down right", shelfLight="night")
     # A Thor: the menus on the 1240x1080 screen, the game on the big one
@@ -173,6 +173,7 @@ def stress():
     for _ in range(20):
         keys("select b", .35)
     time.sleep(2); shot("after-menus"); expect(pid() == me and room_there("after-menus"), "20 menus opened and closed")
+    sh("am start -a android.settings.SETTINGS"); time.sleep(6); front(); time.sleep(2)      # its first start is slow: not part of the check
     lost = 0
     for i in range(20):
         sh("am start -a android.settings.SETTINGS"); time.sleep(.8); front(); time.sleep(2); shot("return"); there = room_there("return")

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  New in 4.0: your games on a 3D shelf · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
+  Your games on a 3D shelf · new in 4.1: a room of your own · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -100,7 +100,19 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
 
-## New in 4.0: the 3D shelf
+## New in 4.1: My shelf
+
+Make the shelf your own, and watch the room change while you choose: six ready-made rooms, eleven woods and paints, twelve walls, daylight or lamps. Each system's games can stand in order of name, last played, most played, rating or cover colour.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-my.png" alt="My shelf"><br><sub><b>My shelf</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-study.png" alt="The Study by lamplight"><br><sub><b>The Study by lamplight</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-beach.png" alt="The Beach house"><br><sub><b>The Beach house</b></sub></td>
+  </tr>
+</table>
+
+## The 3D shelf (4.0)
 
 Your games stand on a real 3D shelf, each in the kind of case its console had. Press **A** and the case opens and the game goes into its console.
 
