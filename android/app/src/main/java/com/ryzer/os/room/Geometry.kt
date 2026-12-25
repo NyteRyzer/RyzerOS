@@ -153,9 +153,9 @@ object CaseMesh {
     }
 
     internal fun merge(parts: List<MeshData>): MeshData {
-        val v = ArrayList<Float>(); val ix = ArrayList<Short>()
-        for (p in parts) { val base = v.size / 8; p.vertices.forEach(v::add); p.indices.forEach { ix.add((it + base).toShort()) } }
-        return MeshData(v.toFloatArray(), ix.toShortArray())
+        val v = FloatArray(parts.sumOf { it.vertices.size }); val ix = ShortArray(parts.sumOf { it.indices.size }); var a = 0; var b = 0
+        for (p in parts) { val base = a / 8; p.vertices.copyInto(v, a); for (i in p.indices) ix[b++] = (i + base).toShort(); a += p.vertices.size }
+        return MeshData(v, ix)
     }
 
     /** A flat plate whose four corners are round when seen from the front, with softly rounded edges. */
