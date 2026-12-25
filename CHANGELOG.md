@@ -2,6 +2,19 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 4.3.0: A better shelf
+
+The 3D shelf gets consoles, name cards, stickers and a faster way around, and every menu now looks like your room.
+
+#### New
+- **Menus like your room**: Settings, search, option lists and the other menus stand in front of your own wall, in its colours, by day and by night. The cards on the Tools top screen match too.
+- **Consoles beside their games**: each system's console stands at the start of its shelf.
+- **Name cards** on the edge of every shelf.
+- **Stickers on the cases**: a star for favorites, a tick for games you beat or completed, a red spark for new ones.
+- **Go to**: press **L2** or **R2** on the shelf, or tap the shelf's name, to see every system and collection at once. Pick one to go straight there.
+- **Battery**: five bars and the percentage beside the clock, on two screens and on one. Red at 20 % and below, with a bolt while charging.
+- Each of these can be switched off in *Settings → Look & feel → My shelf*, except the battery, which follows the battery setting you already had.
+
 ## 4.2.0: One menu in every game
 
 The same Ryzer menu now opens in every game, whichever emulator runs it. The game pauses behind it.

@@ -75,6 +75,7 @@ SHELF = {"shelf": "pictures/day-0-continue", "shelf-night": "pictures/night-0-co
          "shelf-collections": "pictures/day-2-collections", "shelf-open": "play/play-ps2-07", "shelf-phone": "pictures/phone",
          "shelf-play": "play/play-snes", "shelf-back": "play/back", "shelf-desk": "play/desk",
          "shelf-my": "pictures/my-shelf", "shelf-study": "pictures/study", "shelf-beach": "pictures/beach", "shelf-menu": "menu/menu-home-anew",
+         "shelf-stickers": "pictures/stickers", "shelf-jump": "pictures/jump-list", "shelf-settings": "pictures/menu-day-0",
          "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-14", "land-menu": "menu/menu-wide"}
 
 

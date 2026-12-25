@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  Your games on a 3D shelf · new in 4.2: one menu in every game · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
+  Your games on a 3D shelf · new in 4.3: consoles, stickers and menus that match your room · one menu in every game · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -101,7 +101,21 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
 
-## New in 4.2: one menu in every game
+## New in 4.3: a better shelf
+
+Each system's console stands beside its games, every shelf has a name card, and cases wear stickers for favorites, beaten and new games. Press **L2** or **R2** to see every system at once and go straight there. Settings, search and lists take on the colours of your room, and the battery shows as five bars and a percentage.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-stickers.png" alt="Consoles, name cards and stickers"><br><sub><b>Consoles, names and stickers</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-jump.png" alt="Every system at once"><br><sub><b>Every system at once</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-settings.png" alt="Settings in the colours of the room"><br><sub><b>Settings in your room</b></sub></td>
+  </tr>
+</table>
+
+All of it can be changed in *Settings → Look & feel → My shelf*.
+
+## One menu in every game (4.2)
 
 The same menu opens in every game, whichever emulator runs it, and the game pauses behind it: **Resume, Back to Ryzer, Switch game, volume, brightness, notes and Quit**. Depending on your device and emulator there is also a screenshot, swap screens and the emulator's own menu. RetroArch gets save states, fast forward and restart (turn on *Settings → Network → Network Commands* in RetroArch).
 
