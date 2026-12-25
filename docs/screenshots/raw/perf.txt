@@ -1,1 +1,1 @@
-PERF blades=2.55 classic=4.28 pocketwave=1.78 snaprow=1.59 classicduo=1.69 arcade=1.98 twinlens=4.24
+PERF blades=1.11 classic=3.27 pocketwave=0.83 snaprow=0.78 classicduo=0.87 arcade=0.99 twinlens=3.46
