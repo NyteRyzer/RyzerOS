@@ -55,6 +55,7 @@ class Ryzer(val ctx: MainActivity) {
     var themes = Themes.loadAll(this)
     var theme: Theme = themes[cfg.theme] ?: themes.values.first()
     private var preview: Theme? = null
+    val previewing get() = preview != null
     /** The theme chosen by the user (or being previewed), before live effects. */
     val baseTheme get() = preview ?: withMix(theme)
     private var mixedFrom: Theme? = null
@@ -681,15 +682,16 @@ class Ryzer(val ctx: MainActivity) {
     fun render(c: Canvas, role: Role, w: Float, h: Float, dt: Float, t: Float) {
         if (current !is HomeScreen && current !is HomeShell && current !is BladesHome && current !is StyleHome && current !is RoomScreen) accentOverride = null
         if (role == Role.TOP) topShownAt = SystemClock.uptimeMillis()
-        frameTheme = decorate(baseTheme, t)
+        frameTheme = RoomSkin.theme(this, role, decorate(baseTheme, t))
         val th = activeTheme
         hitRole = role
         hits[role] = mutableListOf()
         val room = current as? RoomScreen
-        val wp = if (room == null) wallpaper() else null
-        if (room == null) scenery(c, role, th, wp, w, h, t)
+        val wp = if (room == null && !th.isRoom) wallpaper() else null
+        if (room == null && th.isRoom) RoomSkin.wall(c, this, w, h)
+        else if (room == null) scenery(c, role, th, wp, w, h, t)
         else if (!ctx.room.ready(role, this)) G.rect(c, RectF(0f, 0f, w, h), (stack.firstOrNull() as? ShelfHome)?.wall ?: RoomHost.WALL_NIGHT)
-        G.neon = cfg.neon && room == null
+        G.neon = cfg.neon && room == null && !th.isRoom
         val font = (baseTheme.style["font"] as? String)?.takeIf { it != "default" } ?: cfg.font
         if (font != appliedFont) { appliedFont = font; G.setFont(font) }
         G.panelAlpha = if (wp != null && cfg.glass) min(th.panelAlpha, 0.8f) else th.panelAlpha
@@ -1299,6 +1301,11 @@ class MainActivity : Activity() {
             if (a.current is PlayScreen) a.handle("a") else toggleSwap()
             return true
         }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
+            // The list itself takes neither: a trigger that is also an axis opened it a moment ago
+            if (a.current is ShelfPicker) return true
+            if ((a.current as? ShelfHome)?.canJump == true) { if (event.repeatCount == 0) a.handle("jump"); return true }
+        }
         val act = action(keyCode)?.let { swap(it) } ?: return super.onKeyDown(keyCode, event)
         if (event.repeatCount > 0 && act !in setOf("up", "down", "left", "right")) return true
         held.add(act)
@@ -1319,6 +1326,7 @@ class MainActivity : Activity() {
     }
 
     private var stick = 0f
+    private val leftTrigger = com.ryzer.os.room.Trigger(); private val rightTrigger = com.ryzer.os.room.Trigger()
 
     /** The right stick is Z on most pads and RX on some. */
     private fun turnStick(a: Ryzer, ev: MotionEvent) {
@@ -1341,6 +1349,10 @@ class MainActivity : Activity() {
                 return true
             }
             turnStick(a, ev)
+            // Many pads send L2 and R2 only as axes. Both are asked every time, so each knows when it was let go
+            val l2 = leftTrigger.pulled(maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE)))
+            val r2 = rightTrigger.pulled(maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS)))
+            if ((l2 || r2) && (a.current as? ShelfHome)?.canJump == true) a.handle("jump")
             val x = ev.getAxisValue(MotionEvent.AXIS_X).let { if (abs(it) > 0.5f) it else ev.getAxisValue(MotionEvent.AXIS_HAT_X) }
             val y = ev.getAxisValue(MotionEvent.AXIS_Y).let { if (abs(it) > 0.5f) it else ev.getAxisValue(MotionEvent.AXIS_HAT_Y) }
             val dir = when {

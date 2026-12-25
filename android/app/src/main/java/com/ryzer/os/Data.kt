@@ -87,6 +87,8 @@ class Config(private val file: File) {
     var homeLayout = "shelf"    // blades | 3ds | ribbon | grid | shelf
     var shelfLight = "auto"      // the 3D shelf: auto (by the clock) | day | night
     var shelfWood = "auto"; var shelfWall = "auto"   // My shelf, see Decor
+    var shelfMarks = true; var shelfConsoles = true; var shelfLabels = true     // stickers, consoles beside their games, names on the edges
+    var roomMenus = true         // menus in the colours of the room, see RoomSkin
     var shelfOrder = "name"      // how a system's games stand, see ORDERS
     var quality3d = "auto"       // auto | high | medium | low
     var tier3d = ""              // where automatic quality ended last time
@@ -208,6 +210,7 @@ class Config(private val file: File) {
         artTint = j.optBoolean("artTint", artTint); systemAccent = j.optBoolean("systemAccent", systemAccent)
         rgb = j.optBoolean("rgb", rgb); nightLight = j.optInt("nightLight", nightLight); glass = j.optBoolean("glass", glass)
         shelfWood = j.optString("shelfWood", shelfWood); shelfWall = j.optString("shelfWall", shelfWall); shelfOrder = j.optString("shelfOrder", shelfOrder)
+        shelfMarks = j.optBoolean("shelfMarks", shelfMarks); shelfConsoles = j.optBoolean("shelfConsoles", shelfConsoles); shelfLabels = j.optBoolean("shelfLabels", shelfLabels); roomMenus = j.optBoolean("roomMenus", roomMenus)
         homeMenu = j.optBoolean("homeMenu", homeMenu); menuCombo = j.optString("menuCombo", menuCombo); menuHold = j.optInt("menuHold", menuHold)
         shelfLight = j.optString("shelfLight", shelfLight); quality3d = j.optString("quality3d", quality3d); tier3d = j.optString("tier3d", tier3d)
         homeLayout = j.optString("homeLayout", "blades"); bootStyle = j.optString("bootStyle", bootStyle)
@@ -272,6 +275,7 @@ class Config(private val file: File) {
         put("companion", companion); put("gameScreen", gameScreen); put("breakMinutes", breakMinutes); put("dailyLimit", dailyLimit)
         put("artTint", artTint); put("systemAccent", systemAccent); put("rgb", rgb); put("nightLight", nightLight); put("glass", glass)
         put("shelfWood", shelfWood); put("shelfWall", shelfWall); put("shelfOrder", shelfOrder)
+        put("shelfMarks", shelfMarks); put("shelfConsoles", shelfConsoles); put("shelfLabels", shelfLabels); put("roomMenus", roomMenus)
         put("homeMenu", homeMenu); put("menuCombo", menuCombo); put("menuHold", menuHold)
         put("shelfLight", shelfLight); put("quality3d", quality3d); put("tier3d", tier3d)
         put("homeLayout", homeLayout); put("bootStyle", bootStyle); put("soundPack", soundPack); put("music", music)

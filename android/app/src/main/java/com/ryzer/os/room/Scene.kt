@@ -8,12 +8,15 @@ import kotlin.math.*
  */
 class Item(val spec: CaseSpec, val name: String, val id: String = name, val color: Int? = null, val spineId: String = id, val open: Boolean = false,
            /** A thing on the desk, see [Desk], not a game. */
-           val desk: String? = null) {
-    fun opened() = Item(spec, name, id, color, spineId, true)
+           val desk: String? = null,
+           /** Its stickers, a letter each: f favourite, b beaten, n new. */
+           val marks: String = "") {
+    fun opened() = Item(spec, name, id, color, spineId, true, marks = marks)
     /** The colour of its cover, or of the poster that stands in for one. */
     val base get() = color ?: (PALETTES[posterStyle(name).palette][0] or (0xFF shl 24))
 }
-class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean)
+/** [console]: the system whose console stands before the first case. [label]: what the card on the shelf's edge says. */
+class ShelfItems(val name: String, val items: List<Item>, val faceOut: Boolean, val console: String? = null, val label: String? = null)
 
 /**
  * What a surface is made of. [tex] and [texNight] name pictures; the second fades in as the lamps come on.
@@ -90,6 +93,43 @@ internal fun case(item: Item, model: Mat4, art: Boolean, out: MutableList<Solid>
         }
         val key = "$id:$part"
         out.add(Solid(key, mesh(key) { CaseMesh.build(s).getValue(part) }, paint, model, if (part == Surface.GLASS) Kind.GLASS else Kind.SOLID))
+    }
+    stickers(item, model, out)
+}
+
+/** A round sticker. */
+private val markMesh = mesh("mark") {
+    val n = 28; val v = FloatArray((n + 1) * 8); val ix = ShortArray(n * 3)
+    for (i in 0..n) {
+        val a = 2 * PI.toFloat() * i / n; val x = if (i == n) 0f else cos(a); val y = if (i == n) 0f else sin(a)
+        floatArrayOf(x, y, 0f, 0f, 0f, 1f, .5f + x / 2, .5f - y / 2).copyInto(v, i * 8)
+        if (i < n) { ix[i * 3] = n.toShort(); ix[i * 3 + 1] = i.toShort(); ix[i * 3 + 2] = ((i + 1) % n).toShort() }
+    }
+    MeshData(v, ix)
+}
+
+/** [item]'s stickers: at the foot of its spine, and in the corner of its front. */
+private fun stickers(item: Item, model: Mat4, out: MutableList<Solid>) {
+    val s = item.spec; if (item.marks.isEmpty() || s.kind == CaseKind.DEVICE || s.kind == CaseKind.MARQUEE) return
+    val w = s.w / 100; val d = s.d / 100; val big = (w * .075f).coerceIn(.05f, .1f); val small = (d * .4f).coerceAtMost(.075f)
+    item.marks.forEachIndexed { i, m ->
+        val paint = Paint("mark:$m", rough = .45f, coat = .3f)
+        out += Solid("mark", markMesh, paint, model * Mat4.translate(w / 2 - big * 1.35f, big * (1.35f + i * 2.25f), d / 2 + .012f) * Mat4.scale(big, big, 1f))
+        out += Solid("mark", markMesh, paint, model * Mat4.translate(-w / 2 - .006f, small * (1.35f + i * 2.25f), 0f) * Mat4.rotateY(-PI.toFloat() / 2) * Mat4.scale(small, small, 1f))
+    }
+}
+
+/** A system's console on the shelf, no bigger than the room there. [right]: where it has to end. */
+private class OnShelf(id: String, right: Float, private val board: Float, tall: Float) {
+    private val spec = Consoles.of(id); private val yaw = if (spec.yaw > 1.5f) .42f else spec.yaw
+    private val wide = (spec.w * cos(yaw) + spec.d * sin(yaw)) / 100; private val deep = (spec.w * sin(yaw) + spec.d * cos(yaw)) / 100
+    private val size = minOf(minOf(1.15f, 1.75f / wide, 2f / deep), tall / (spec.h / 100))
+    private val x = right - wide * size / 2; val left = right - wide * size
+    private val item = Item(Cases.of(id), "", "console")
+    fun solids(slid: Float): List<Solid> {
+        val at = Mat4.translate(x + slid, board, .82f - deep * size / 2) * Mat4.rotateY(yaw) * Mat4.scale(size)
+        return consoleSolids(spec, item, 0f, 0f, at) + Solid("contact", contactMesh, Paint(color = 0x9A000000.toInt()),
+            at * Mat4.translate(0f, .004f / size, 0f) * Mat4.scale(spec.w / 100 + .3f, 1f, spec.d / 100 + .34f), Kind.CONTACT)
     }
 }
 
@@ -282,7 +322,15 @@ class ShelfScene(private val shelves: List<ShelfItems>) {
             if (top > y + halfH + .6f || top < y - halfH - 3f) continue
             out.addAll(board(x, top, ShelfLayout.EDGE_Z, i))
             if (i != shelf) slid[i] = x - if (shelves[i].items.isEmpty()) 0f else layout.place(i, places[i]).x
-            val pulledHere = out(i)
+            val pulledHere = out(i); val row = shelves[i]
+            var from = layout.start(i, pulledHere)
+            if (row.console != null && Consoles.known(row.console)) OnShelf(row.console, from - .24f, top, ((row.items.maxOfOrNull { it.spec.h } ?: 0f) / 100).coerceIn(1.2f, 1.9f)).let {
+                from = it.left; if (from + slid[i] < x + halfW && from + slid[i] + 2f > x - halfW) out += it.solids(slid[i]) }
+            if (row.label != null) {     // where the row begins, or as far left as can be seen
+                val seenFrom = x - tan(FOV / 2) * (dist - ShelfLayout.EDGE_Z) * aspect * (1 - move) + .1f
+                out += Solid("desk:card", cardMesh, Paint("card:${row.label}", color = 0xFFF1E8D4.toInt(), rough = .8f, glow = if (i == shelf) .35f else 0f),
+                    Mat4.translate(maxOf(from + slid[i], seenFrom) + Desk.CARD_W / 2, top - .01f, ShelfLayout.EDGE_Z + .03f))
+            }
             for (k in layout.visible(i, x - slid[i], halfW)) {
                 val item = shelves[i].items[k]
                 val p = stand(i, k, pulledHere); val mine = i == shelf && k == index

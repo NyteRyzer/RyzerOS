@@ -141,8 +141,12 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         val a = art
         deviceTurn = AndroidApps.turn; deviceApps = listOf(true, false).associateWith { AndroidApps.list(app, it) }
         tablet.update(deviceApps[true]!!.map { it.key }); phone.update(deviceApps[false]!!.map { it.key })
-        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label, it.kind == "notifications" && news) }, s.faceOut) }
+        items = shelves.map { s -> ShelfItems(s.name, if (s.tools.isEmpty()) s.games.map { g -> a.item(g).let { if (s.id == "recent" && g == paused) it.opened() else it } } else s.tools.map { if (s.tab == ANDROID) a.device(it.kind == "tablet", deviceTurn, it.label) else a.tool(it.kind, it.label, it.kind == "notifications" && news) }, s.faceOut,
+            if (app.cfg.shelfConsoles) s.id.removePrefix("system:").takeIf { it != s.id } else null, if (app.cfg.shelfLabels && s.games.isNotEmpty()) labelOf(s) else null) }
     }
+
+    /** Long names would be tiny on the card. */
+    private fun labelOf(s: Shelf) = if (s.name.length <= 15) s.name else app.systems.firstOrNull { "system:${it.id}" == s.id }?.short ?: s.name
 
     override fun onResume() { yaw = 0f; rebuild(); lightNow(); findApps() }
 
@@ -219,8 +223,18 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             "select" -> if (!kid) app.push(settingsMenu(app))
             "x" -> random()
             "y" -> app.openSearch()
+            "jump" -> pickShelf()
         }
     }
+
+    // ----- every shelf at once -----
+
+    val row get() = nav.row
+    val canJump get() = !inside && places().size > 1
+    fun places() = shelves.mapIndexedNotNull { i, s -> if (s.games.isEmpty() || s.tab !in 1..2) null else
+        ShelfPlace(i, s.name, s.games.size, app.systems.firstOrNull { "system:${it.id}" == s.id }, when { s.id == "favorites" -> "star"; s.id == "added" -> "recent"; s.id == "played" -> "controller"; else -> "folder" }) }
+    fun goToShelf(i: Int) { if (i in shelves.indices) { moved = true; inside = false; nav.select(i, nav.placeOn(i)) } }
+    private fun pickShelf() { if (canJump) { app.sounds.play("select"); app.push(ShelfPicker(app, this)) } }
 
     private fun open() {
         app.sounds.play("select")
@@ -330,9 +344,9 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
     private val night get() = if (isNight) 1f else 0f
     private val ink get() = ShelfInk.textOn(wall)
     private val dim get() = ShelfInk.dimOn(wall)
-    private val accent get() = ShelfInk.accentOn(th.c("accent"), wall)
+    private val accent get() = ShelfInk.accentOn(th.rawAccent, wall)
     /** On the dark bars, which are dark by day too. */
-    private val barAccent get() = ShelfInk.accent(th.c("accent"), 1f)
+    private val barAccent get() = ShelfInk.accent(th.rawAccent, 1f)
     private val onBar = 0xFFF2E9DE.toInt()
 
     override fun hints(): List<Pair<String, String>> = when {
@@ -353,12 +367,18 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
             inside -> "${grid.index + 1} of $n"
             else -> "${nav.index + 1} of $n"
         }
+        if (canJump) app.hit(RectF(0f, BAR + 2, w * .6f, headerEnd)) { pickShelf() }
         val y = if (single) 80f else 46f; val soft = withAlpha(onBar, .7f)
-        val right = if (status.isEmpty()) w - 18 else G.text(c, status, w - 18, y + 3, 20f, soft, align = 'r').left - 12
+        var right = if (status.isEmpty()) w - 18 else G.text(c, status, w - 18, y + 3, 20f, soft, align = 'r').left - 12
+        if (canJump && nav.tab in 0..2) {   // the way to the list of all shelves
+            val words = Skin.text(c, "GO TO", right - 6, y + 2, 18f, soft, align = 'r'); val key = RectF(words.left - 39, y + 4, words.left - 7, y + 24)
+            Skin.parallelogram(c, key, withAlpha(onBar, .2f), 5f); Skin.text(c, "L2", key.centerX(), y + 4, 17f, onBar, align = 'c')
+            app.hit(RectF(key.left - 8, y - 4, right, y + 32)) { pickShelf() }; right = key.left - 14
+        }
         if (single && !empty) {
             val name = chosenApp?.label ?: game?.let { app.title(it) } ?: tool?.label ?: ""
             val lw = label(c, game?.system?.short ?: TABS[shelf.tab], 16f, 50f, 20f, w * .4f, barAccent)
-            Skin.text(c, name, lw + 12, 44f, 34f, onBar, maxW = battery(c, w - 18, 49f, onBar, ShelfInk.bar(night)) - lw - 12)
+            Skin.text(c, name, lw + 12, 44f, 34f, onBar, maxW = RoomSkin.battery(c, app, w - 18, 49f, onBar, ShelfInk.bar(night)) - lw - 12)
             G.text(c, shelf.name + (game?.let { "  ·  " + lineFor(it) } ?: ""), 18f, y + 3, 20f, soft, maxW = right - 18)
         } else G.text(c, chosenApp?.label ?: if (onDevice) tool!!.label else shelf.name, 18f, y, 26f, onBar, isBold = true, maxW = right - 18)
         if (empty) {
@@ -387,25 +407,6 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         Skin.parallelogram(c, r, col, 7f)
         Skin.text(c, s.uppercase(), x + 14, y + size * .1f, size, ShelfInk.onAccent(col), maxW = tw + 1)
         return r.right
-    }
-
-    private val bolt = android.graphics.Path().apply { moveTo(7f, 0f); lineTo(0f, 11f); lineTo(5f, 11f); lineTo(3f, 20f); lineTo(11f, 8f); lineTo(6f, 8f); close() }
-    private val boltPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-
-    /** Five bars and the percentage, ending at [right]; red when low, a bolt while charging. Returns where the next thing may end. */
-    private fun battery(c: Canvas, right: Float, y: Float, ink: Int, back: Int): Float {
-        val (pct, charging) = app.battery()
-        if (!app.cfg.showBattery || pct < 0) return right
-        val col = if (pct > 20 || charging) ink else listOf(0xFFFF9A7A.toInt(), 0xFFB3261E.toInt()).maxBy { ShelfInk.contrast(it, back) }
-        val x = Skin.text(c, "$pct%", right, y, 24f, col, align = 'r').left - 9
-        val r = RectF(x - 46, y + 3, x - 2, y + 23)
-        G.outline(c, r, col, 2f, 4f); G.rect(c, RectF(r.right + 1, r.centerY() - 4, r.right + 4, r.centerY() + 4), col, 1f)
-        val lit = SkinMath.batteryBars(pct)
-        for (i in 0 until 5) G.rect(c, RectF(r.left + 4 + i * 7.5f, r.top + 4, r.left + 10 + i * 7.5f, r.bottom - 4), if (i < lit) col else withAlpha(col, .2f), 1f)
-        if (!charging) return r.left - 14
-        val b = r.left - 17
-        c.save(); c.translate(b, r.top); boltPaint.color = col; c.drawPath(bolt, boltPaint); c.restore()
-        return b - 12
     }
 
     private fun drawTabs(c: Canvas, w: Float) {
@@ -455,7 +456,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         drawAvatar(c, app, th, 32f, 30f, 16f)
         val now = System.currentTimeMillis()
         var x = Skin.text(c, TimeText.clock(now, app.cfg.clock24), w - 18, 13f, 30f, ink, align = 'r').left - 14
-        x = battery(c, x, 17f, ink, wall)
+        x = RoomSkin.battery(c, app, x, 17f, ink, wall)
         val news = Notifs.unread()
         if (news > 0) x = Skin.text(c, "$news NEW", x, 18f, 22f, accent, align = 'r').left - 14
         Skin.text(c, greeting(app), 57f, 14f, 27f, ink, maxW = x - 67)

@@ -136,6 +136,7 @@ open class Menu(app: Ryzer, override val title: String, var items: List<Item>, p
             } ?: it.glyph?.let { g -> drawIcon(c, g, r.left + 30, r.centerY(), 9f, if (selected) th.c("accent") else col); 30f } ?: 0f
             if (blades) {
                 (it.stripe ?: it.colorKey?.let { k -> th.c(k) })?.let { sc ->
+                    if (th.isRoom) { G.rect(c, RectF(r.left + 5, r.top + 8, r.left + 9, r.bottom - 8), sc, 2f); return@let }
                     val k = SkinMath.skewFor(r.height())   // same lean as the row, 8 px wide along its left edge
                     Skin.parallelogram(c, RectF(r.left - k / 2, r.top, r.left + k / 2 + 8, r.bottom), sc, k)
                 }

@@ -12,7 +12,7 @@ from pathlib import Path
 
 PART, APK, DEMO, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
 PKG = "com.ryzer.os"
-KEY = {"up": 19, "down": 20, "left": 21, "right": 22, "a": 96, "b": 97, "x": 99, "y": 100, "l": 102, "r": 103, "start": 108, "select": 109}
+KEY = {"up": 19, "down": 20, "left": 21, "right": 22, "a": 96, "b": 97, "x": 99, "y": 100, "l": 102, "r": 103, "l2": 104, "start": 108, "select": 109}
 LONG = "The Extraordinarily Long Adventure of the Clockwork Lighthouse Keeper (USA).gba"
 TWO, ONE, SMALL, WIDE = "960x1440", "960x720", "640x480", "1280x720"
 fails = []
@@ -154,8 +154,16 @@ def pictures():
     pic("phone", "tab:3", "right a right down")
     pic("paused", "paused"); pic("kid", "tab:0", kidMode=True); pic("empty", romDirs=["/sdcard/EmptyRoms"])
     pic("menu", "settings", "down"); pic("offer", "offer"); pic("study", "room:2,tab:1", "right right", shelfLight="night"); pic("beach", "room:4,tab:1", "right"); pic("my-shelf", "room:3,tab:1,myshelf"); pic("search-long-title", "tab:1", shelfLight="night")
+    for light, room in (("day", 0), ("night", 0), ("day", 1), ("day", 4), ("night", 5)):
+        pic(f"menu-{light}-{room}", f"room:{room},settings", "down", shelfLight=light)
+    pic("menu-tools", "room:1,tools"); pic("menu-search", "search:mario"); pic("menu-stats", "stats", shelfLight="night"); pic("menu-info", "info:snes"); pic("menu-options", "tab:1", "start")
+    pic("menu-theme", "settings", "down", roomMenus=False); pic("plain", "tab:1", shelfConsoles=False, shelfLabels=False, shelfMarks=False)
+    pic("stickers", "marks,tab:1", "right"); pic("jump-list", "tab:1", "l2 right down")
+    start("tab:1"); time.sleep(4); shot("jump-before"); keys("l2 right right down a"); time.sleep(3); shot("jump-after"); a, b = (OUT / f"jump-{x}.png" for x in ("before", "after"))
+    from PIL import Image, ImageChops, ImageStat
+    moved = sum(ImageStat.Stat(ImageChops.difference(Image.open(a).convert("RGB"), Image.open(b).convert("RGB"))).mean); expect(moved > 5 and room_there("jump-after"), f"L2, then A: on another shelf ({moved:.0f})")
     pic("low", "tab:1", "right", quality3d="low")
-    sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a"); pic("one-screen-my-shelf", "room:4,tab:1,myshelf")
+    sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a"); pic("one-screen-jump-list", "tab:1", "l2"); pic("one-screen-menu", "settings", "down"); pic("one-screen-my-shelf", "room:4,tab:1,myshelf")
     sh("dumpsys battery set level 18"); pic("one-screen-battery-low", "tab:1"); sh("wm size reset"); pic("battery-low", "tab:0")
     sh("dumpsys battery reset"); pic("battery-charging", "tab:0")
     sh(f"wm size {SMALL}"); pic("one-screen-640", "", "right"); pic("one-screen-640-tools", "tab:4")

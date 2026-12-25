@@ -40,23 +40,30 @@ class ShelfArt(private val app: Ryzer) : Pictures {
 
     /** The case a game stands in. Doesn't touch the storage, so it is quick for thousands. */
     fun item(g: Game): Item {
-        val k = known[g.key]; val name = app.title(g)
-        made[g.key]?.let { if (it.known === k && it.title == name && it.game === g) return it.item }
-        return make(g, k, name).also { made[g.key] = Made(g, k, name, it) }
+        val k = known[g.key]; val name = app.title(g); val marks = marks(g)
+        made[g.key]?.let { if (it.known === k && it.title == name && it.game === g && it.item.marks == marks) return it.item }
+        return make(g, k, name, marks).also { made[g.key] = Made(g, k, name, it) }
     }
 
     /** The same case as last time while nothing about the game changed: Home asks for all of them each time it is filled. */
     private class Made(val game: Game, val known: Known?, val title: String, val item: Item)
     private val made = HashMap<String, Made>()      // only used on the app's main thread
 
-    private fun make(g: Game, k: Known?, title: String): Item {
+    /** Its stickers, see [Item.marks]. */
+    private fun marks(g: Game): String {
+        if (!app.cfg.shelfMarks) return ""
+        val st = app.state; val done = st.status[g.key].let { it == "beaten" || it == "completed" }
+        return (if (g.key in st.favorites) "f" else "") + (if (done) "b" else "") + if (app.cfg.newBadges && st.isNew(g.key)) "n" else ""
+    }
+
+    private fun make(g: Game, k: Known?, title: String, marks: String): Item {
         val c = k?.cover?.takeIf { it.usable }
         val plain = Cases.of(g.system.id); val spec = if (c != null) Cases.fitted(plain, c.w, c.h) else plain
         // A new id makes the picture load again: only when it really looks different
         val id = g.key + "|${k?.turn ?: 0}" + if (spec === plain) "" else "|${spec.w.toInt()}x${spec.h.toInt()}"
         val spineId = "$id|${c?.color ?: 0}|$title"
         Source(g, spec, title, c?.color).let { sources[id] = it; sources[spineId] = it }
-        return Item(spec, title, id, c?.color, spineId)
+        return Item(spec, title, id, c?.color, spineId, marks = marks)
     }
 
     /** A tool, standing on the desk as a thing. [news]: it has something new to show. */
@@ -64,10 +71,10 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         val id = "tool:$kind:$label"
         if (kind != "profile") return Item(Desk.SPEC, label, id, CARD, desk = if (news) "$kind:new" else kind)
         // Drawn here and now: the avatar belongs to this thread
-        val now = id + ":" + listOf(app.cfg.avatar, app.cfg.userName, app.activeTheme.c("accent"), profilePicture(app)?.generationId).hashCode()
+        val now = id + ":" + listOf(app.cfg.avatar, app.cfg.userName, app.baseTheme.c("accent"), profilePicture(app)?.generationId).hashCode()
         if (portrait != now) {
             val b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888); val c = Canvas(b)
-            c.drawColor(CARD); drawAvatar(c, app, app.activeTheme, 128f, 128f, 100f)
+            c.drawColor(CARD); drawAvatar(c, app, app.baseTheme, 128f, 128f, 100f)
             boxes[now] = b; portrait?.let { boxes.remove(it) }; portrait = now
         }
         return Item(Desk.SPEC, label, now, CARD, desk = kind)
@@ -82,6 +89,19 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         p.measureText(name).let { if (it > 470) p.textSize *= 470 / it }
         c.drawText(name, 256f, 63f + p.textSize * .355f, p)
         return b
+    }
+
+    /** A sticker, edge to edge: it is cut out round. */
+    private fun mark(kind: String): Bitmap {
+        val b = Bitmap.createBitmap(128, 128, Bitmap.Config.RGB_565); val c = Canvas(b); c.drawColor(0xFFFBF6EA.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = when (kind) { "f" -> 0xFFE3A417; "b" -> 0xFF2E8B57; else -> 0xFFD93A2F }.toInt() }
+        c.drawCircle(64f, 64f, 55f, p); p.color = -1
+        if (kind == "b") { p.style = Paint.Style.STROKE; p.strokeWidth = 15f; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+            c.drawPath(android.graphics.Path().apply { moveTo(38f, 66f); lineTo(57f, 85f); lineTo(91f, 46f) }, p); return b }
+        val points = if (kind == "f") 5 else 4; val inner = if (kind == "f") 18f else 12f; val path = android.graphics.Path()
+        for (i in 0 until points * 2) { val a = Math.PI * i / points - Math.PI / 2; val r = if (i % 2 == 0) 42f else inner
+            val x = 64 + r * kotlin.math.cos(a).toFloat(); val y = 64 + r * kotlin.math.sin(a).toFloat(); if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+        path.close(); c.drawPath(path, p); return b
     }
 
     private val screens = HashMap<Boolean, String>()
@@ -193,6 +213,7 @@ class ShelfArt(private val app: Ryzer) : Pictures {
         if (':' !in key) return stored(key) { Decor.picture(key, 512) ?: Surfaces.plaster(512) }
         val id = key.substringAfter(':')
         if (key.startsWith("card:")) return card(id)
+        if (key.startsWith("mark:")) return mark(id)
         if (key.startsWith("back:")) return backs[id]?.let { back(it) }
         boxes[id]?.let { return if (key.startsWith("front:")) it.copy(Bitmap.Config.RGB_565, false) else label(id.substringAfterLast(':')) }
         val s = sources[id] ?: return null

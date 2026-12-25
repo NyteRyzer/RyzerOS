@@ -76,7 +76,7 @@ object Widgets {
     }
 
     private fun card(c: Canvas, th: Theme, r: RectF, label: String) {
-        if (flat) { G.rect(c, r, withAlpha(th.c("panel"), 0.97f), 4f); Skin.text(c, label, r.left + 18, r.top + 8, 15f, th.c("accent")); return }
+        if (flat) { if (th.isRoom) RoomSkin.panel(c, r, th, false, null) else G.rect(c, r, withAlpha(th.c("panel"), 0.97f), 4f); Skin.text(c, label, r.left + 18, r.top + 8, 15f, th.c("accent")); return }
         Skin.parallelogram(c, r, withAlpha(th.c("panel"), 0.9f * G.panelAlpha), 12f)
         Skin.outlinePara(c, r, th.c("panel_border"), 1f, 12f)
         Skin.text(c, label, r.left + 18, r.top + 8, 15f, th.c("accent"))

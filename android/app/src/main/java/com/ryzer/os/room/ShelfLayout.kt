@@ -49,6 +49,14 @@ class ShelfLayout(private val shelves: List<Shelf>) {
         return Placed(shelf, index, x, boards[shelf], if (mine) z + FORWARD * open else z, yaw)
     }
 
+    /** Where the row begins, also while its cases make room for the [pulled] ones. */
+    fun start(shelf: Int, pulled: Map<Int, Float>): Float {
+        val s = shelves[shelf]; if (s.cases.isEmpty()) return 0f
+        val turned = if (s.faceOut) 0f else QUARTER; var x = middles[shelf][0] - side(s, 0) / 2
+        for ((k, far) in pulled) if (k in s.cases.indices) { val c = s.cases[k]; val a = turned * (1 - far); x -= ((c.w * cos(a) + c.d * sin(a)) / 100 - side(s, k)) / 2 + PULLED_GAP * far }
+        return x
+    }
+
     /** The cases that touch the stretch of shelf from [centreX] - [halfWidth] to [centreX] + [halfWidth]. */
     fun visible(shelf: Int, centreX: Float, halfWidth: Float): IntRange {
         val s = shelves[shelf]; val m = middles[shelf]

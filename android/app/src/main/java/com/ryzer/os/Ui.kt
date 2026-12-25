@@ -340,6 +340,7 @@ object G {
     }
 
     fun panel(c: Canvas, r: RectF, th: Theme, selected: Boolean = false, pulse: Float = 0f, fillColor: Int? = null) {
+        if (th.isRoom) return RoomSkin.panel(c, r, th, selected, fillColor)
         if (Skin.blades) return bladePanel(c, r, th, selected, fillColor)
         val rad = th.radius
         if (selected && th.tileStyle == "glow") {
@@ -405,6 +406,7 @@ object G {
     }
 
     fun topBar(c: Canvas, app: Ryzer, th: Theme, title: String, w: Float) {
+        if (th.isRoom) return RoomSkin.topBar(c, app, th, title, w)
         if (Skin.blades) return bladeTopBar(c, app, th, title, w)
         text(c, title, 16f, 10f, 26f, th.c("text"), isBold = true, theme = th, maxW = w * 0.55f)
         val now = java.util.Date()
@@ -436,6 +438,7 @@ object G {
 
     /** Bottom bar of button prompts. Registers tap targets so touch screens can press them too. */
     fun hints(c: Canvas, th: Theme, items: List<Pair<String, String>>, w: Float, h: Float, hit: (RectF, String) -> Unit) {
+        if (th.isRoom) { RoomSkin.hints(c, Ryzer.instance ?: return, th, items, w, h, hit); return }
         if (Skin.blades) {
             rect(c, RectF(0f, h - 36, w, h), withAlpha(th.c("bg_bottom"), 0.6f))
             var x = w - 16
@@ -474,6 +477,13 @@ object G {
     fun toast(c: Canvas, th: Theme, msg: String, alpha: Float, w: Float, h: Float, rise: Float = 0f) {
         val tw = min(w - 40, measure(msg, 22f) + 32)
         if (rise != 0f) { c.save(); c.translate(0f, rise); toast(c, th, msg, alpha, w, h); c.restore(); return }
+        if (th.isRoom) {
+            val r = RectF(w / 2 - tw / 2, h - 86, w / 2 + tw / 2, h - 46)
+            rect(c, RectF(r.left + 1, r.top + 3, r.right + 1, r.bottom + 3), withAlpha(0, .25f * alpha), 6f); rect(c, r, withAlpha(th.c("panel"), alpha), 6f)
+            rect(c, RectF(r.left, r.top, r.left + 6, r.bottom), withAlpha(th.c("accent"), alpha), 3f)
+            text(c, msg, w / 2 + 3, r.top + 11, 22f, withAlpha(th.c("text"), alpha), align = 'c', maxW = tw - 26)
+            return
+        }
         if (Skin.blades) {
             val r = RectF(w / 2 - tw / 2, h - 86, w / 2 + tw / 2, h - 46)
             Skin.parallelogram(c, RectF(r.left - 8, r.top, r.right + 8, r.bottom), withAlpha(th.c("panel"), 0.94f * alpha), 12f)

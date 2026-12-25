@@ -81,6 +81,8 @@ object Showcase {
                 "offer" -> app.push(ShelfOffer(app))
                 "room" -> com.ryzer.os.room.Decor.ROOMS.getOrNull(arg.toIntOrNull() ?: 0)?.decor?.let { app.cfg.shelfWood = it.wood; app.cfg.shelfWall = it.wall }
                 "myshelf" -> if (app.stack.firstOrNull() is ShelfHome) app.push(ShelfEditor(app))
+                "shelves" -> (app.stack.firstOrNull() as? ShelfHome)?.let { app.push(ShelfPicker(app, it)) }
+                "marks" -> { app.state.favorites.addAll(app.allGames().take(3).map { it.key }.filter { it !in app.state.favorites }); app.allGames().drop(1).take(2).forEach { app.state.status[it.key] = "beaten" }; app.stack.firstOrNull()?.onResume() }
                 "roomfail" -> app.ctx.room.fail(app, "asked for by a test")
                 "light" -> { app.cfg.shelfLight = arg; app.stack.firstOrNull()?.onResume() }
             }

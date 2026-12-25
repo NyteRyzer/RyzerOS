@@ -9,6 +9,15 @@ const val RECENT_MAX = 14
 fun recentKeys(paused: String?, upNext: List<String>, recent: List<String>): List<String> =
     (listOfNotNull(paused) + upNext + recent).distinct().take(RECENT_MAX)
 
+/** The next place on a page of [n] things, [cols] in a row. The last row may be short. */
+fun gridMove(at: Int, n: Int, cols: Int, action: String): Int = when (action) {
+    "right" -> (at + 1).coerceAtMost(n - 1)
+    "left" -> (at - 1).coerceAtLeast(0)
+    "down" -> if (at / cols == (n - 1) / cols) at else (at + cols).coerceAtMost(n - 1)
+    "up" -> if (at < cols) at else at - cols
+    else -> at
+}
+
 /** Which shelf and which game is chosen, and how the buttons move that. */
 class ShelfNav(rows: List<ShelfRow>) {
     var rows = rows; private set
@@ -92,5 +101,14 @@ class ShelfNav(rows: List<ShelfRow>) {
 
     private companion object {
         const val HELD_GAP = 110L; const val HELD_STEPS = 10; const val LONG = 40; const val JUMP_EVERY = 300L
+    }
+}
+
+/** An analog trigger as a button: true once when it is pulled past half, and again only after it was let go. */
+class Trigger {
+    private var down = false
+    fun pulled(v: Float): Boolean {
+        if (down) { if (v < .25f) down = false; return false }
+        down = v > .5f; return down
     }
 }

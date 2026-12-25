@@ -60,7 +60,7 @@ class BoxBack(app: Ryzer, private val home: ShelfHome, private val game: Game, c
         if (x == 0f) { G.text(c, line, 20f, top + 38, 18f, dim, maxW = w - 40); return top + 62 }
         G.text(c, line, x + 20, top + 49, 19f, dim, maxW = w - x - 40)
         val stars = st.ratings[game.key] ?: 0
-        for (i in 0 until 5) G.rect(c, RectF(x + 20 + i * 34, 78f, x + 50 + i * 34, 85f), if (i < stars) ShelfInk.accent(th.c("accent"), 1f) else withAlpha(ink, .22f), 2f)
+        for (i in 0 until 5) G.rect(c, RectF(x + 20 + i * 34, 78f, x + 50 + i * 34, 85f), if (i < stars) ShelfInk.accent(th.rawAccent, 1f) else withAlpha(ink, .22f), 2f)
         G.text(c, if (stars == 0) "Not rated" else "$stars of 5", x + 196, 70f, 18f, dim)
         return top + 100
     }

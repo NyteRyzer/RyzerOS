@@ -600,7 +600,11 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "4.2: One menu in every game. Resume, switch game, quit back to the shelf, volume, brightness and more; the game pauses behind it. " +
+const val WHATS_NEW = "4.3: A better shelf. Settings, search and lists now look like your room. Each system's console stands beside its games, " +
+    "every shelf has its name on the edge, and cases wear stickers: a star for favorites, a tick for games you beat, a red spark for new ones. " +
+    "Press L2 or R2 to see every system at once and go straight there. Your battery shows as five bars and a percentage. " +
+    "Switch any of it off in Settings > Look & feel > My shelf.\n\n" +
+    "4.2: One menu in every game. Resume, switch game, quit back to the shelf, volume, brightness and more; the game pauses behind it. " +
     "Press Home if Ryzer is your home app, tap Menu on the second screen, or hold SELECT + START: switch that on in Settings > Ryzer menu in games. " +
     "RetroArch also gets save states, fast forward and restart there.\n\n" +
     "4.1: My shelf. Settings > Look & feel > My shelf changes the room while you look at it: ready-made rooms, eleven woods and paints, " +
@@ -652,6 +656,7 @@ const val WHATS_NEW = "4.2: One menu in every game. Resume, switch game, quit ba
     "- This What's New screen and Help & tips"
 
 const val HELP_TEXT = "Buttons: A open, B back, X random / favorite, Y search, START options, SELECT themes.\n" +
+    "L2 or R2 on the 3D shelf: every system and collection at once, pick one to go there.\n" +
     "L + R together: quick menu.  L3 / R3: swap the two screens.\n\n" +
     "Games go in ROMs/<system> folders (ROMs/gba, ROMs/3ds...). Pick emulators in Settings > Emulators.\n\n" +
     "Personalize everything in Theme Studio (Themes > X), or make a theme from a photo (Themes > START).\n\n" +

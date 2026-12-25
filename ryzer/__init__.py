@@ -1,4 +1,4 @@
 """Ryzer OS - a console-style frontend and performance layer for Linux and Android handhelds."""
 
 NAME = "Ryzer OS"
-VERSION = "4.2.0"
+VERSION = "4.3.0"
