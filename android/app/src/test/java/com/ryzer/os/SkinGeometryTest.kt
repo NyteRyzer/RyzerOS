@@ -35,6 +35,11 @@ class SkinGeometryTest {
         assertEquals(listOf("MOTHER 3"), SkinMath.twoLines("MOTHER 3", 100f, m))
     }
 
+    @Test fun batteryBars() {
+        assertEquals(listOf(0, 1, 1, 2, 2, 3, 4, 5, 5), listOf(0, 1, 20, 21, 40, 41, 80, 81, 100).map { SkinMath.batteryBars(it) })
+        assertEquals(5, SkinMath.batteryBars(130))   // some devices report more than full
+    }
+
     @Test fun lightColours() {
         assertEquals(true, SkinMath.isLight(0xFFF7CDCD.toInt()))
         assertEquals(false, SkinMath.isLight(0xFF1A1A24.toInt()))

@@ -11,6 +11,9 @@ object SkinMath {
     /** Skew for a panel or row of height [h]: taller shapes lean more, within 8..18 px. */
     fun skewFor(h: Float): Float = (h * 0.3f).coerceIn(8f, 18f)
 
+    /** Lit bars of a battery with [count] bars: every bar that has begun counts, so only an empty battery shows none. */
+    fun batteryBars(pct: Int, count: Int = 5): Int = ((pct * count + 99) / 100).coerceIn(0, count)
+
     /** How many of [count] meter segments are lit for [value] out of [max]. */
     fun segmentsOn(value: Double, max: Double, count: Int = 16): Int = when {
         max <= 0 -> 0

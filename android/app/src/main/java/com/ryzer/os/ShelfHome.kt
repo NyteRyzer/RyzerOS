@@ -358,7 +358,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         if (single && !empty) {
             val name = chosenApp?.label ?: game?.let { app.title(it) } ?: tool?.label ?: ""
             val lw = label(c, game?.system?.short ?: TABS[shelf.tab], 16f, 50f, 20f, w * .4f, barAccent)
-            Skin.text(c, name, lw + 12, 44f, 34f, onBar, maxW = w - lw - 30)
+            Skin.text(c, name, lw + 12, 44f, 34f, onBar, maxW = battery(c, w - 18, 49f, onBar, ShelfInk.bar(night)) - lw - 12)
             G.text(c, shelf.name + (game?.let { "  ·  " + lineFor(it) } ?: ""), 18f, y + 3, 20f, soft, maxW = right - 18)
         } else G.text(c, chosenApp?.label ?: if (onDevice) tool!!.label else shelf.name, 18f, y, 26f, onBar, isBold = true, maxW = right - 18)
         if (empty) {
@@ -387,6 +387,25 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         Skin.parallelogram(c, r, col, 7f)
         Skin.text(c, s.uppercase(), x + 14, y + size * .1f, size, ShelfInk.onAccent(col), maxW = tw + 1)
         return r.right
+    }
+
+    private val bolt = android.graphics.Path().apply { moveTo(7f, 0f); lineTo(0f, 11f); lineTo(5f, 11f); lineTo(3f, 20f); lineTo(11f, 8f); lineTo(6f, 8f); close() }
+    private val boltPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    /** Five bars and the percentage, ending at [right]; red when low, a bolt while charging. Returns where the next thing may end. */
+    private fun battery(c: Canvas, right: Float, y: Float, ink: Int, back: Int): Float {
+        val (pct, charging) = app.battery()
+        if (!app.cfg.showBattery || pct < 0) return right
+        val col = if (pct > 20 || charging) ink else listOf(0xFFFF9A7A.toInt(), 0xFFB3261E.toInt()).maxBy { ShelfInk.contrast(it, back) }
+        val x = Skin.text(c, "$pct%", right, y, 24f, col, align = 'r').left - 9
+        val r = RectF(x - 46, y + 3, x - 2, y + 23)
+        G.outline(c, r, col, 2f, 4f); G.rect(c, RectF(r.right + 1, r.centerY() - 4, r.right + 4, r.centerY() + 4), col, 1f)
+        val lit = SkinMath.batteryBars(pct)
+        for (i in 0 until 5) G.rect(c, RectF(r.left + 4 + i * 7.5f, r.top + 4, r.left + 10 + i * 7.5f, r.bottom - 4), if (i < lit) col else withAlpha(col, .2f), 1f)
+        if (!charging) return r.left - 14
+        val b = r.left - 17
+        c.save(); c.translate(b, r.top); boltPaint.color = col; c.drawPath(bolt, boltPaint); c.restore()
+        return b - 12
     }
 
     private fun drawTabs(c: Canvas, w: Float) {
@@ -436,8 +455,7 @@ class ShelfHome(app: Ryzer) : Screen(app), RoomScreen {
         drawAvatar(c, app, th, 32f, 30f, 16f)
         val now = System.currentTimeMillis()
         var x = Skin.text(c, TimeText.clock(now, app.cfg.clock24), w - 18, 13f, 30f, ink, align = 'r').left - 14
-        val (pct, charging) = app.battery()
-        if (app.cfg.showBattery && pct in 0..20 && !charging) x = Skin.text(c, "$pct%", x, 17f, 24f, if (ShelfInk.contrast(0xFFFF9A7A.toInt(), wall) > ShelfInk.contrast(0xFFB3261E.toInt(), wall)) 0xFFFF9A7A.toInt() else 0xFFB3261E.toInt(), align = 'r').left - 14
+        x = battery(c, x, 17f, ink, wall)
         val news = Notifs.unread()
         if (news > 0) x = Skin.text(c, "$news NEW", x, 18f, 22f, accent, align = 'r').left - 14
         Skin.text(c, greeting(app), 57f, 14f, 27f, ink, maxW = x - 67)

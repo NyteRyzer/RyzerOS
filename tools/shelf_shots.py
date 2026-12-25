@@ -146,6 +146,7 @@ def pictures():
     def pic(name, steps="", press="", wait=3, **extra):
         start(steps, **extra); time.sleep(3 + wait); keys(press); time.sleep(2 if press else 0); shot(name)
 
+    sh("dumpsys battery unplug; dumpsys battery set level 78")
     for light in ("day", "night"):
         for i, tab in enumerate(("continue", "systems", "collections", "android", "tools")):
             pic(f"{light}-{i}-{tab}", f"light:{light},tab:{i}", ["right", "right right", "down", "", "right"][i], shelfLight=light)
@@ -155,6 +156,8 @@ def pictures():
     pic("menu", "settings", "down"); pic("offer", "offer"); pic("study", "room:2,tab:1", "right right", shelfLight="night"); pic("beach", "room:4,tab:1", "right"); pic("my-shelf", "room:3,tab:1,myshelf"); pic("search-long-title", "tab:1", shelfLight="night")
     pic("low", "tab:1", "right", quality3d="low")
     sh(f"wm size {ONE}"); pic("one-screen", "tab:1", "right right"); pic("one-screen-tablet", "tab:3", "a"); pic("one-screen-my-shelf", "room:4,tab:1,myshelf")
+    sh("dumpsys battery set level 18"); pic("one-screen-battery-low", "tab:1"); sh("wm size reset"); pic("battery-low", "tab:0")
+    sh("dumpsys battery reset"); pic("battery-charging", "tab:0")
     sh(f"wm size {SMALL}"); pic("one-screen-640", "", "right"); pic("one-screen-640-tools", "tab:4")
     sh(f"wm size {WIDE}"); pic("wide", "tab:1", "down right", shelfLight="night")
     # A Thor: the menus on the 1240x1080 screen, the game on the big one
