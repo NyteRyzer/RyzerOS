@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A console-style frontend for retro handhelds.</b><br>
-  Your games on a 3D shelf · new in 4.3: consoles, stickers and menus that match your room · one menu in every game · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
+  Your games on a 3D shelf · new in 4.4: 27 consoles rebuilt in detail · menus that match your room · one menu in every game · dual-screen Home · Theme Studio · 32 themes · play stats · mini-games
 </p>
 
 <p align="center">
@@ -100,6 +100,18 @@ More screenshots (2048, Game Roulette, quick menu, the Classic style and the Rib
 <p align="center"><img src="docs/screenshots/thor.png" alt="Ryzer OS on the AYN Thor layout" width="420"></p>
 
 On the AYN Thor (and AYANEO Pocket DS), Ryzer works like a 3DS: menus on the small touch screen, the big banner and box art on the large top screen. Single-screen games open on the big screen with the Now Playing panel below; DS and 3DS games get both.
+
+## New in 4.4: new consoles
+
+All 27 consoles on the shelf and in the launch animation were rebuilt, with real shapes, ports, buttons, sticks and vents. Their power lights brighten when the game goes in, and most handhelds then show your game's cover on their screen.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-gba.png" alt="A handheld with its game going in"><br><sub><b>New consoles</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-arcade.png" alt="The arcade cabinet"><br><sub><b>The arcade cabinet</b></sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/shelf-n64.png" alt="A console with four ports"><br><sub><b>Ports, buttons and lights</b></sub></td>
+  </tr>
+</table>
 
 ## New in 4.3: a better shelf
 

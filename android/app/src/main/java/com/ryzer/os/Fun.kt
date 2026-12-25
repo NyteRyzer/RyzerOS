@@ -600,7 +600,9 @@ fun setSystemBrightness(app: Ryzer, d: Int) {
     }
 }
 
-const val WHATS_NEW = "4.3: A better shelf. Settings, search and lists now look like your room. Each system's console stands beside its games, " +
+const val WHATS_NEW = "4.4: New consoles. All 27 consoles on the shelf and in the launch animation were rebuilt, with real shapes, ports, buttons, " +
+    "sticks and vents. Their power lights come on when the game goes in, and most handhelds show your game's cover on their little screen.\n\n" +
+    "4.3: A better shelf. Settings, search and lists now look like your room. Each system's console stands beside its games, " +
     "every shelf has its name on the edge, and cases wear stickers: a star for favorites, a tick for games you beat, a red spark for new ones. " +
     "Press L2 or R2 to see every system at once and go straight there. Your battery shows as five bars and a percentage. " +
     "Switch any of it off in Settings > Look & feel > My shelf.\n\n" +

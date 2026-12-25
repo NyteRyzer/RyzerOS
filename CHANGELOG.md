@@ -2,6 +2,15 @@
 
 Every version of Ryzer OS, newest first. Downloads for each one are on the [Releases page](https://github.com/NyteRyzer/RyzerOS/releases).
 
+## 4.4.0: New consoles
+
+Every console on the 3D shelf has been rebuilt from scratch.
+
+#### New
+- **27 new 3D consoles**, on the shelf and in the launch animation: curved, stepped and sloped shapes instead of plain boxes, with controller ports, coloured buttons, sticks, vents, speakers, memory card slots and disc lids you can look into. All are our own designs in the spirit of each machine.
+- **More materials**: glossy glass, metal, rubber, wood and several colours on every console.
+- **They switch on**: power lights brighten when the game goes in, and most handhelds then show your game's cover on their screen.
+
 ## 4.3.0: A better shelf
 
 The 3D shelf gets consoles, name cards, stickers and a faster way around, and every menu now looks like your room.

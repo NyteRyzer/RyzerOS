@@ -75,6 +75,7 @@ SHELF = {"shelf": "pictures/day-0-continue", "shelf-night": "pictures/night-0-co
          "shelf-collections": "pictures/day-2-collections", "shelf-open": "play/play-ps2-07", "shelf-phone": "pictures/phone",
          "shelf-play": "play/play-snes", "shelf-back": "play/back", "shelf-desk": "play/desk",
          "shelf-my": "pictures/my-shelf", "shelf-study": "pictures/study", "shelf-beach": "pictures/beach", "shelf-menu": "menu/menu-home-anew",
+         "shelf-gba": "play/play-gba", "shelf-arcade": "play/play-arcade", "shelf-n64": "play/play-n64",
          "shelf-stickers": "pictures/stickers", "shelf-jump": "pictures/jump-list", "shelf-settings": "pictures/menu-day-0",
          "land-shelf": "pictures/one-screen", "land-shelf-play": "play/one-screen-play-14", "land-menu": "menu/menu-wide"}
 
@@ -117,7 +118,7 @@ def hero(shots: dict, out: Path, version: str):
     d.text((x, 160), "YOUR HANDHELD,", font=display(50), fill=(243, 243, 247))
     d.text((x, 214), "YOUR CONSOLE.", font=display(50), fill=(255, 92, 92))
     lines = ["A console-style frontend for", "Anbernic, AYN, Retroid & AYANEO.", "",
-             "3D game shelf · one menu in every game", "Dual-screen Home · automatic box art", "Theme Studio · 32 themes · stats"]
+             "3D game shelf · 27 detailed consoles", "One menu in every game · box art", "Theme Studio · 32 themes · stats"]
     y = 300
     for ln in lines:
         d.text((x, y), ln, font=font(24, "Medium"), fill=(190, 190, 205))
